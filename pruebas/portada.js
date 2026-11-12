@@ -14,7 +14,7 @@ module.exports = async (BASE, FOTOS) => {
   ok('La portada presenta la app', (await p.textContent('#tituloPortada')).includes('Nunca es tarde'));
   ok('La presentación habla de autonomía y de Mi Coach', await p.evaluate(() => { const t = document.querySelector('.bajada').textContent; return t.includes('total autonomía') && t.includes('Mi Coach') && !t.includes('libreta'); }));
   ok('El formulario de acceso está junto a la presentación', await p.isVisible('#formAcceso'));
-  ok('En computador ofrece descargar la versión para Windows', await p.getAttribute('a[href$="MiRutina-Windows.zip"]', 'href') === 'https://github.com/CamiloFuenzalida1996/MiRutina-App/releases/latest/download/MiRutina-Windows.zip');
+  ok('Solo se ofrece la descarga para Android (no hay versión para Windows)', await p.locator('a[href*="Windows"], a[href$=".zip"]').count() === 0 && (await p.textContent('body')).includes('Android'));
   ok('Bootstrap (local) aplica la rejilla', await p.evaluate(() => getComputedStyle(document.querySelector('.portada .row')).display === 'flex'));
   ok('Bootstrap no altera los botones de la app', await p.evaluate(() => getComputedStyle(document.querySelector('#formAcceso .primario')).backgroundColor === 'rgb(255, 212, 0)'));
 

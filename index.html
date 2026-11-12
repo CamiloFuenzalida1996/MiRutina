@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-hS1Nt1uuRdUDRfIri7QbqL6BGLhg+IMgwj49JZGWqJM='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-s+eogrB3BELIK6I9uX+av/9zxoW3oamJcbAvGcAlLW0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -147,6 +147,26 @@ input[aria-invalid="true"]{border-color:var(--err)}
 .acceso-marca strong{display:block;font:600 2.2rem/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
 .acceso-marca strong b{color:var(--accent);font-weight:600}
 .acceso-marca small{display:block;color:var(--muted);font-size:.85rem;margin-top:6px}
+/* ---------- recorrido guiado (product tour) ---------- */
+.tour-velo{position:fixed;inset:0;z-index:80;background:transparent}
+.tour-foco{position:fixed;z-index:81;border:2px solid var(--accent);border-radius:12px;box-shadow:0 0 0 200vmax rgba(0,0,0,.74);pointer-events:none;transition:top .3s ease,left .3s ease,width .3s ease,height .3s ease}
+.tour-foco.sin-objetivo{border:0;width:0!important;height:0!important;top:50%!important;left:50%!important}
+.tour-globo{position:fixed;z-index:82;width:min(360px,calc(100vw - 24px));background:var(--surface);border:1.5px solid var(--accent);border-radius:14px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 18px 50px rgba(0,0,0,.5);transition:top .3s ease,left .3s ease}
+.tour-globo .tour-cab{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tour-globo .tour-emo{font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;font-size:1.9rem;line-height:1;display:inline-block}
+.tour-globo h3{font-size:1.25rem}
+.tour-globo p{color:#d8d6cc;font-size:.9rem;line-height:1.5}
+.tour-puntos{display:flex;gap:6px}
+.tour-puntos i{width:8px;height:8px;border-radius:50%;background:var(--line);transition:background .2s,width .2s}
+.tour-puntos i.sel{background:var(--accent);width:20px;border-radius:99px}
+.tour-puntos i.hecho{background:#6b5a00}
+.tour-acciones{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
+.tour-acciones div{display:flex;gap:8px}
+.tour-acciones button{white-space:nowrap}
+.tour-globo .salta{animation:salta .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes salta{0%{transform:scale(1)}30%{transform:scale(1.45) rotate(-10deg)}60%{transform:scale(.9) rotate(6deg)}100%{transform:scale(1)}}
+@media (max-width:760px){.tour-globo{left:12px!important;right:12px;width:auto;top:auto!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))}}
+@media (prefers-reduced-motion:reduce){.tour-foco,.tour-globo{transition:none}.tour-globo .salta{animation:none}}
 /* ---------- portada: presentación + tutorial (pantalla de entrada) ---------- */
 .app.sin-sesion main .contenido{max-width:1140px}
 .portada{display:flex;flex-direction:column;gap:56px;margin-top:2vh}
@@ -1071,6 +1091,7 @@ async function entrarAlPerfil(id, mensaje, seccion) {
   try { await abrirSesion(id); }
   catch (x) { Seguridad.salir(); ui.acceso = { ...(ui.acceso || {}), modo: "entrar", ident: ui.acceso?.ident || { id, mascara: mascaraDe(almacen.perfiles[id]) }, error: x.message }; render(); return; }
   aviso(mensaje || "Hola de nuevo, " + nombreMostrar(estado.usuario)); ir(seccion || "inicio");
+  if (estado.tour === "pendiente") Tour.iniciar();
 }
 /** Pide la contraseña en un modal (para acciones delicadas). Devuelve la contraseña o null. */
 function pedirClave({ titulo, texto, ok }) {
@@ -1098,6 +1119,7 @@ function crearPerfil(ident) {
     : normalizar({ usuario: contacto, rutinas: [], historial: [], reco: null, recoFecha: null, agente: false, borrador: null });
   if (previos) { try { Disco.escribir(CLAVE, ""); } catch (e) { /* nada */ } } // no deja copia sin cifrar
   almacen.perfiles[ident.id] = { tipo: ident.tipo, mascara: mascara(ident.tipo, ident.valor), creado: hoy() };
+  datos.tour = "pendiente"; // recorrido guiado en la primera entrada
   ui.datosNuevos = { id: ident.id, datos, previos: Boolean(previos) };
   return Boolean(previos);
 }
@@ -1268,10 +1290,11 @@ function render() {
   renderMarcaSdt();
   const v = $("#vista");
   $("#app").classList.toggle("sin-sesion", !estado);
-  if (!estado) { $("#nav").innerHTML = ""; $("#descargaMovil").hidden = true; v.innerHTML = vistaAcceso(); $(".acceso form input:not([type=checkbox]):not([hidden])")?.focus({ preventScroll: true }); return; }
+  if (!estado) { Tour.cerrar(); $("#nav").innerHTML = ""; $("#descargaMovil").hidden = true; v.innerHTML = vistaAcceso(); $(".acceso form input:not([type=checkbox]):not([hidden])")?.focus({ preventScroll: true }); return; }
   renderNav();
   v.innerHTML = { inicio: vistaInicio, entrenar: vistaEntrenar, rutinas: vistaRutinas, historial: vistaHistorial, mejoras: vistaMejoras, perfil: vistaPerfil }[seccionActual()]();
   if (seccionActual() === "entrenar") prepararFormEjercicio();
+  Tour.reubicar();
 }
 window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
 
@@ -1799,6 +1822,121 @@ document.addEventListener("keydown", (e) => {
   if (mover === undefined) return;
   e.preventDefault(); Portada.ir(mover, true);
 });
+// ---------------------------------------------------------------------
+// RECORRIDO GUIADO (product tour): se muestra la primera vez que alguien entra
+// a un perfil recién creado. Recorre las secciones reales de la app y resalta
+// lo que hay que usar en cada una. 5 pasos; se puede saltar y repetir desde Perfil.
+// ---------------------------------------------------------------------
+const Tour = (() => {
+  const PASOS = [
+    { s: "inicio", o: [".cifras"], e: "🏠", t: "Tu inicio",
+      x: "Aquí ves tu resumen: entrenamientos, series, repeticiones y kilos. Se llena solo a medida que entrenas. Usa el menú para moverte entre secciones." },
+    { s: "rutinas", o: ["[data-action=nueva-rutina]", "#formRutina", "#vista .encabezado"], e: "📝", t: "Primero, tu rutina",
+      x: "Toca «Nueva rutina», ponle nombre (por ejemplo PIERNAS) y agrega ejercicios con sus series y repeticiones objetivo." },
+    { s: "entrenar", o: ["#formInicioSesion", "#vista .vacio", "#vista .card"], e: "🏋️", t: "Entrena y anota",
+      x: "En el gimnasio entra aquí: elige la fecha y la rutina, y anota repeticiones y kilos de cada ejercicio. Al finalizar, queda guardado en tu Historial." },
+    { s: "mejoras", o: ["#vista .card"], e: "💡", t: "Mejora con el agente",
+      x: "Genera un informe y activa el agente: mientras entrenas te dirá qué hiciste la última vez y si te conviene subir la carga." },
+    { s: "perfil", o: ["#formPerfil"], e: "👤", t: "Tu perfil",
+      x: "Agrega tu nombre, peso y altura (opcionales). Aquí también cambias tu contraseña, descargas tus datos e instalas la app en tu celular." },
+  ];
+  let i = -1, capa = null, previo = null, origen = null;
+  const activo = () => i >= 0;
+  const movimiento = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const objetivo = () => { for (const sel of PASOS[i].o) { const el = document.querySelector(sel); if (el && el.offsetParent !== null) return el; } return null; };
+
+  function dibujar() {
+    const p = PASOS[i], ultimo = i === PASOS.length - 1;
+    capa.querySelector(".tour-globo").innerHTML = `
+      <div class="tour-cab"><i class="tour-emo ${movimiento() ? "salta" : ""}" aria-hidden="true">${p.e}</i>
+        <div class="tour-puntos" aria-hidden="true">${PASOS.map((_, k) => `<i class="${k === i ? "sel" : k < i ? "hecho" : ""}"></i>`).join("")}</div></div>
+      <p class="eyebrow" id="tourPaso">Paso ${i + 1} de ${PASOS.length}</p>
+      <h3 id="tourTitulo">${esc(p.t)}</h3><p id="tourTexto">${esc(p.x)}</p>
+      <div class="tour-acciones"><button type="button" class="texto chico" data-tour="saltar">Saltar recorrido</button>
+        <div>${i > 0 ? `<button type="button" class="chico" data-tour="atras">Atrás</button>` : ""}
+        <button type="button" class="primario chico" data-tour="${ultimo ? "fin" : "siguiente"}">${ultimo ? "¡Empezar!" : "Siguiente"}</button></div></div>`;
+    capa.querySelector(`[data-tour=${ultimo ? "fin" : "siguiente"}]`).focus({ preventScroll: true });
+  }
+  /** Ubica el foco sobre el elemento del paso y el globo a su lado (en el celular, el globo va abajo). */
+  function reubicar() {
+    if (!activo() || !capa) return;
+    const foco = capa.querySelector(".tour-foco"), globo = capa.querySelector(".tour-globo"), el = objetivo();
+    foco.classList.toggle("sin-objetivo", !el);
+    if (!el) { Object.assign(globo.style, { top: "50%", left: "50%", transform: "translate(-50%,-50%)" }); return; }
+    globo.style.transform = "";
+    const r = el.getBoundingClientRect(), m = 6;
+    Object.assign(foco.style, { top: r.top - m + "px", left: r.left - m + "px", width: r.width + m * 2 + "px", height: r.height + m * 2 + "px" });
+    if (innerWidth <= 760) return; // en el celular el globo queda fijo abajo (CSS)
+    const g = globo.getBoundingClientRect(), hueco = 14;
+    let top = r.bottom + hueco;
+    if (top + g.height > innerHeight - 12) top = r.top - g.height - hueco;
+    if (top < 12) top = Math.min(innerHeight - g.height - 12, Math.max(12, r.top + 12));
+    const left = Math.min(Math.max(12, r.left), innerWidth - g.width - 12);
+    Object.assign(globo.style, { top: top + "px", left: left + "px" });
+  }
+  function irA(k) {
+    i = k; dibujar();
+    const p = PASOS[i];
+    if (seccionActual() !== p.s) ir(p.s);
+    // Espera a que la sección se dibuje y deja el elemento a la vista
+    let intentos = 0;
+    const listo = () => {
+      if (i !== k) return; // el recorrido se cerró o cambió de paso mientras tanto
+      const el = objetivo();
+      if (!el && intentos++ < 20) return setTimeout(listo, 50);
+      if (el) {
+        const r = el.getBoundingClientRect(), alto = innerWidth <= 760 ? innerHeight * 0.45 : innerHeight;
+        if (r.top < 70 || r.bottom > alto - 20) window.scrollTo({ top: Math.max(0, scrollY + r.top - 90), behavior: "auto" });
+      }
+      reubicar();
+    };
+    setTimeout(listo, 60);
+  }
+  function terminar(completo) {
+    if (!activo()) return;
+    i = -1; capa?.remove(); capa = null;
+    window.removeEventListener("resize", reubicar); window.removeEventListener("scroll", reubicar, true);
+    document.removeEventListener("keydown", tecla, true);
+    if (estado && estado.tour !== "visto") { estado.tour = "visto"; guardar(); }
+    if (completo) { aviso("¡Listo! Crea tu primera rutina para empezar 💪"); ir("rutinas"); }
+    else if (estado && origen && seccionActual() !== origen) ir(origen); // al saltarlo vuelves a donde estabas
+    else previo?.focus?.();
+  }
+  function tecla(e) {
+    if (!activo()) return;
+    if (e.key === "Escape") { e.preventDefault(); terminar(false); }
+    else if (e.key === "ArrowRight" && i < PASOS.length - 1) { e.preventDefault(); irA(i + 1); }
+    else if (e.key === "ArrowLeft" && i > 0) { e.preventDefault(); irA(i - 1); }
+    else if (e.key === "Tab") { // el foco no sale del globo
+      const b = [...capa.querySelectorAll(".tour-globo button")]; if (!b.length) return;
+      const pos = b.indexOf(document.activeElement);
+      e.preventDefault(); b[(pos + (e.shiftKey ? -1 : 1) + b.length) % b.length].focus();
+    }
+  }
+  return {
+    activo,
+    reubicar,
+    iniciar() {
+      if (!estado) return;
+      if (activo()) terminar(false);
+      previo = document.activeElement; origen = seccionActual();
+      capa = document.createElement("div"); capa.className = "tour";
+      capa.innerHTML = `<div class="tour-velo"></div><div class="tour-foco" aria-hidden="true"></div>
+        <div class="tour-globo" role="dialog" aria-modal="true" aria-labelledby="tourTitulo" aria-describedby="tourTexto"></div>`;
+      capa.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-tour]"); if (!b) return;
+        e.preventDefault(); e.stopPropagation();
+        ({ siguiente: () => irA(i + 1), atras: () => irA(i - 1), saltar: () => terminar(false), fin: () => terminar(true) })[b.dataset.tour]();
+      });
+      document.body.appendChild(capa);
+      window.addEventListener("resize", reubicar); window.addEventListener("scroll", reubicar, true);
+      document.addEventListener("keydown", tecla, true);
+      irA(0);
+    },
+    /** Cierra sin marcar nada (por ejemplo, al cerrarse la sesión). */
+    cerrar() { if (!activo()) return; i = -1; capa?.remove(); capa = null; document.removeEventListener("keydown", tecla, true); window.removeEventListener("resize", reubicar); window.removeEventListener("scroll", reubicar, true); },
+  };
+})();
 function vistaAcceso() {
   const a = ui.acceso;
   const marca = `<div class="acceso-marca">${pesa("")}<div><strong>Mi <b>Rutina</b></strong><small>Nunca es tarde para empezar un nuevo entrenamiento</small></div></div>`;
@@ -1900,6 +2038,8 @@ function vistaPerfil() {
     <div class="acciones"><button data-action="descargar-datos">${ic("arrow")}Descargar mis datos</button>
       <button class="texto" data-action="ver-legal" data-doc="privacidad">Política de privacidad</button>
       <button class="texto" data-action="ver-legal" data-doc="terminos">Términos de uso</button></div></div>
+  <div class="card"><h3>¿Cómo se usa?</h3><p class="muted">Repasa en 5 pasos las secciones principales de Mi Rutina.</p>
+    <div><button data-action="ver-recorrido"><span aria-hidden="true">🧭</span>Ver el recorrido de la app</button></div></div>
   <div class="card"><h3>Eliminar mi perfil</h3><p class="muted">Borra este perfil, su contraseña y todos sus registros de este dispositivo; así también retiras tu consentimiento. Los demás perfiles no se tocan.</p>
     <div><button class="peligro" data-action="eliminar-perfil">${ic("trash")}Eliminar mi perfil</button></div></div>`;
 }
@@ -1997,6 +2137,7 @@ const acciones = {
   "rechazar-terminos": () => { Seguridad.salir(); ui.acceso = null; ui.datosNuevos = null; render(); aviso("Sin aceptar los términos no es posible usar tu perfil."); },
   "ver-legal": (b) => verLegal(b.dataset.doc),
   "instalar-app": () => Instalar.instalar(),
+  "ver-recorrido": () => Tour.iniciar(),
   // --- portada y tutorial
   "ir-acceso": () => Portada.irAlFormulario(),
   "ver-tutorial": () => $("#tutorial")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }),

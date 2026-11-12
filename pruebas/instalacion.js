@@ -20,7 +20,7 @@ module.exports = async (BASE, FOTOS) => {
   await p.fill('#acceso', 'cel@correo.cl'); await p.click('#formAcceso button[type=submit]');
   await p.fill('#clave', 'Trote2026x'); await p.fill('#clave2', 'Trote2026x');
   for (const c of ['#cEdad', '#cTerminos', '#cSalud']) await p.check(c);
-  await p.click('#formCrear button[type=submit]'); await p.waitForSelector('#codigoMostrado'); await p.click('[data-action=codigo-listo]');
+  await p.click('#formCrear button[type=submit]'); await p.waitForSelector('#codigoMostrado'); await p.click('[data-action=codigo-listo]'); await p.waitForSelector('[data-tour=saltar]'); await p.click('[data-tour=saltar]');
   ok('crea perfil en el celular', await p.evaluate(() => estado !== null));
   await p.screenshot({ path: FOTOS + '/22-celular.png' });
   // Simula que Chrome ofrece instalar

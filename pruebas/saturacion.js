@@ -12,7 +12,7 @@ async function crearPerfil(p, contacto, clave) {
   await p.fill('#clave', clave); await p.fill('#clave2', clave);
   for (const c of ['#cEdad', '#cTerminos', '#cSalud']) await p.check(c);
   await p.click('#formCrear button[type=submit]'); await p.waitForSelector('#codigoMostrado');
-  await p.click('[data-action=codigo-listo]'); await p.waitForFunction(() => estado !== null);
+  await p.click('[data-action=codigo-listo]'); await p.waitForFunction(() => estado !== null); await p.waitForSelector('[data-tour=saltar]'); await p.click('[data-tour=saltar]');
 }
 // Lee lo que quedó guardado en el navegador (los datos están cifrados: se descifran con la sesión abierta).
 const LEER_GUARDADO = async (id) => {

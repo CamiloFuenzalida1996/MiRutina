@@ -6,6 +6,7 @@ App para crear rutinas de entrenamiento, registrar cada sesión (series, repetic
 
 ## Funciones
 
+- **Recorrido guiado (product tour):** la primera vez que alguien entra a su perfil nuevo, 5 pasos cortos lo llevan por Inicio, Rutinas, Entrenar, Mejoras y Perfil resaltando lo que tiene que usar. Se maneja con botones o flechas del teclado, se puede saltar (Esc) y repetir desde Perfil → «Ver el recorrido de la app».
 - **Portada con presentación y tutorial interactivo:** la primera pantalla presenta la app, muestra el acceso al lado y enseña a usarla en 5 pasos con emojis que se tocan (también con las flechas del teclado), tarjetas que se abren y un selector de "¿con qué energía llegas hoy?".
 - Acceso por **correo o celular + contraseña** (hash PBKDF2 con WebCrypto, bloqueo tras 5 intentos, código de recuperación de un solo uso).
 - Rutinas con ejercicios, series y repeticiones objetivo (`10`, `8-12` o `FALLO`).
@@ -94,7 +95,7 @@ npx playwright install chromium
 npm test
 ```
 
-Prueban la portada y el tutorial (clics, teclado, celular), el cifrado (nada legible en el navegador), la migración de perfiles antiguos, la CSP, el cierre por inactividad, 1.100 y 9.000 entrenamientos, el almacenamiento lleno, textos extremos y XSS, pantallas de celular Android y iPhone, dos pestañas a la vez, doble toque en "Entrar", navegador sin almacenamiento, instalación (PWA) y modo sin internet. Las capturas quedan en `pruebas/capturas/` (no se suben a GitHub).
+Prueban la portada y el tutorial (clics, teclado, celular), el recorrido guiado, el cifrado (nada legible en el navegador), la migración de perfiles antiguos, la CSP, el cierre por inactividad, 1.100 y 9.000 entrenamientos, el almacenamiento lleno, textos extremos y XSS, pantallas de celular Android y iPhone, dos pestañas a la vez, doble toque en "Entrar", navegador sin almacenamiento, instalación (PWA) y modo sin internet. Las capturas quedan en `pruebas/capturas/` (no se suben a GitHub).
 
 ## Estructura
 
@@ -112,4 +113,4 @@ pruebas/                → pruebas automáticas (Playwright)
 
 ---
 
-**Mi Rutina 1.4.0** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).
+**Mi Rutina 1.5.0** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).

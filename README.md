@@ -11,6 +11,7 @@ App para crear rutinas de entrenamiento, registrar cada sesión (series, repetic
 - Acceso por **correo o celular + contraseña** (hash PBKDF2 con WebCrypto, bloqueo tras 5 intentos, código de recuperación de un solo uso).
 - Rutinas con ejercicios, series y repeticiones objetivo (`10`, `8-12` o `FALLO`).
 - Entrenamiento guiado: cada ejercicio se guarda al instante, se puede pausar y retomar.
+- **Progreso diario, semanal o mensual** en Historial: totales de entrenamientos, series, repeticiones y kilos por periodo, comparación con el periodo anterior y barras por periodo. La elección queda guardada en el perfil.
 - Historial con tablas, estadísticas y búsqueda por fecha (se muestra de a 30 entrenamientos).
 - **Mi Coach** (agente de mejoras): informes de rutinas y de historiales, y sugerencias de carga en cada ejercicio.
 - Privacidad: consentimiento al crear el perfil, política y términos dentro de la app, descargar mis datos y eliminar el perfil.
@@ -95,7 +96,7 @@ npx playwright install chromium
 npm test
 ```
 
-Prueban la portada y el tutorial (clics, teclado, celular), el recorrido guiado, el cifrado (nada legible en el navegador), la migración de perfiles antiguos, la CSP, el cierre por inactividad, 1.100 y 9.000 entrenamientos, el almacenamiento lleno, textos extremos y XSS, pantallas de celular Android y iPhone, dos pestañas a la vez, doble toque en "Entrar", navegador sin almacenamiento, instalación (PWA) y modo sin internet. Las capturas quedan en `pruebas/capturas/` (no se suben a GitHub).
+Prueban la portada y el tutorial (clics, teclado, celular), el recorrido guiado, el progreso por periodo, el cifrado (nada legible en el navegador), la migración de perfiles antiguos, la CSP, el cierre por inactividad, 1.100 y 9.000 entrenamientos, el almacenamiento lleno, textos extremos y XSS, pantallas de celular Android y iPhone, dos pestañas a la vez, doble toque en "Entrar", navegador sin almacenamiento, instalación (PWA) y modo sin internet. Las capturas quedan en `pruebas/capturas/` (no se suben a GitHub).
 
 ## Estructura
 
@@ -113,4 +114,4 @@ pruebas/                → pruebas automáticas (Playwright)
 
 ---
 
-**Mi Rutina 1.5.0** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).
+**Mi Rutina 1.6.0** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).

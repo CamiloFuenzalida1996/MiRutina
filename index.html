@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-idurehm3s0heYkG+P9PgG245oMjsjH+wXBpJk4O6ESA='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-l7nV6yyx1hyXpt51Dx15zOIo2RYcknz212wv5BgBuC8='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -312,6 +312,32 @@ tr.total td{font-weight:700;background:var(--bg);color:var(--accent)}
 .lista-check label{padding:8px 10px;border-radius:8px}
 .lista-check label:hover{background:var(--surface-2)}
 .segmentado{display:flex;gap:6px;flex-wrap:wrap}
+/* ---------- progreso por periodo (Historial) ---------- */
+.periodos{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px;gap:4px;flex-wrap:wrap}
+.periodos button{min-height:36px;border:0;background:none;color:var(--muted);padding:6px 14px;border-radius:7px;font-size:.84rem}
+.periodos button:hover{color:var(--ink)}
+.periodos button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.progreso-resumen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.progreso-resumen div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.progreso-resumen b{font:600 1.5rem/1 var(--display);color:var(--accent)}
+.progreso-resumen span{font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.progreso-resumen small{font-size:.76rem;font-weight:600}
+.sube{color:var(--ok)}.baja{color:var(--err)}.igual{color:var(--muted)}
+.progreso-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.progreso-lista li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.6fr) minmax(0,1.5fr);gap:14px;align-items:center;padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.progreso-lista li.sin-datos{opacity:.55}
+.progreso-lista .per{font-weight:600;font-size:.88rem;min-width:0;overflow-wrap:anywhere}
+.progreso-lista .per small{display:block;color:var(--muted);font-weight:500;font-size:.74rem}
+.progreso-lista .barra{height:10px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.progreso-lista .barra i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.progreso-lista .num{font-size:.8rem;color:var(--muted);text-align:right}
+.progreso-lista .num b{color:var(--ink);font-weight:700}
+@media (max-width:620px){
+  .progreso-resumen{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .progreso-lista li{grid-template-columns:minmax(0,1fr);gap:6px}
+  .progreso-lista .num{text-align:left}
+  .progreso-lista .barra{order:3}
+}
 .segmentado label{flex:1;min-width:150px;border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
 .segmentado label{position:relative}
 .segmentado input{position:absolute;top:0;left:0;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
@@ -1474,6 +1500,81 @@ function fechasCercanas(h, fecha) {
   const i = f.findIndex((x) => x > fecha), corte = i < 0 ? f.length : i;
   return [...f.slice(Math.max(0, corte - 5), corte), ...f.slice(corte, corte + 5)];
 }
+// ---------------------------------------------------------------------
+// PROGRESO POR PERIODO (Historial): diario, semanal o mensual.
+// Junta los entrenamientos por día, semana (lunes a domingo) o mes y compara
+// cada periodo con el anterior. La elección se guarda en el perfil.
+// ---------------------------------------------------------------------
+const Progreso = {
+  TIPOS: [["diario", "Diario"], ["semanal", "Semanal"], ["mensual", "Mensual"]],
+  CANTIDAD: { diario: 14, semanal: 12, mensual: 12 },
+  fecha: (f) => new Date(f + "T12:00:00"),
+  iso: (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"),
+  lunes(d) { const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; },
+  clave(tipo, f) {
+    if (tipo === "diario") return f;
+    if (tipo === "mensual") return f.slice(0, 7);
+    return this.iso(this.lunes(this.fecha(f)));
+  },
+  etiqueta(tipo, k) {
+    if (tipo === "diario") return { t: fechaLarga(k).replace(/^\w/, (c) => c.toUpperCase()), s: "" };
+    if (tipo === "mensual") { const t = this.fecha(k + "-01").toLocaleDateString("es-CL", { month: "long", year: "numeric" }); return { t: t.charAt(0).toUpperCase() + t.slice(1), s: "" }; }
+    const ini = this.fecha(k), fin = new Date(ini); fin.setDate(fin.getDate() + 6);
+    const corto = (d) => d.toLocaleDateString("es-CL", { day: "numeric", month: "short" }).replace(".", "");
+    const desde = ini.getMonth() === fin.getMonth() ? String(ini.getDate()) : corto(ini);
+    return { t: "Semana del " + desde + " al " + corto(fin), s: k === this.iso(this.lunes(new Date())) ? "Esta semana" : "" };
+  },
+  /** Periodos más recientes primero. Semanas y meses incluyen los periodos sin entrenar (se ven como pausa). */
+  periodos(h, tipo) {
+    const grupos = new Map();
+    for (const s of h) {
+      const k = this.clave(tipo, s.fecha);
+      const g = grupos.get(k) || { k, sesiones: 0, series: 0, reps: 0, kg: 0 };
+      g.sesiones++; g.series += Ses.series(s); g.reps += Ses.reps(s); g.kg += Ses.vol(s);
+      grupos.set(k, g);
+    }
+    const n = this.CANTIDAD[tipo];
+    if (tipo === "diario") return [...grupos.values()].sort((a, b) => (a.k < b.k ? 1 : -1)).slice(0, n + 1);
+    const lista = [], vacio = (k) => ({ k, sesiones: 0, series: 0, reps: 0, kg: 0 });
+    const d = tipo === "semanal" ? this.lunes(new Date()) : new Date(new Date().getFullYear(), new Date().getMonth(), 1, 12);
+    for (let i = 0; i <= n; i++) {
+      const k = tipo === "semanal" ? this.iso(d) : this.iso(d).slice(0, 7);
+      lista.push(grupos.get(k) || vacio(k));
+      if (tipo === "semanal") d.setDate(d.getDate() - 7); else d.setMonth(d.getMonth() - 1);
+    }
+    return lista;
+  },
+  cambio(actual, previo, enCurso) {
+    if (enCurso && !actual.kg) return { c: "igual", t: "En curso: aún sin entrenar" };
+    if (!previo || !previo.kg) return actual.kg ? { c: "sube", t: "Primer registro" } : { c: "igual", t: "Sin datos" };
+    const p = Math.round(((actual.kg - previo.kg) / previo.kg) * 100);
+    if (p === 0) return { c: "igual", t: "= igual que el anterior" };
+    return p > 0 ? { c: "sube", t: "▲ " + p + "% vs. anterior" } : { c: "baja", t: "▼ " + Math.abs(p) + "% vs. anterior" };
+  },
+  html(h) {
+    const tipo = this.TIPOS.some(([v]) => v === estado.periodoProgreso) ? estado.periodoProgreso : "semanal";
+    const todos = this.periodos(h, tipo), lista = todos.slice(0, this.CANTIDAD[tipo]);
+    const actual = lista[0], cambio = this.cambio(actual, todos[1], tipo !== "diario");
+    const max = Math.max(1, ...lista.map((g) => g.kg));
+    const nombre = { diario: "Último día entrenado", semanal: "Esta semana", mensual: "Este mes" }[tipo];
+    return `<div class="card" id="progresoPeriodo"><div class="card-head"><div><p class="eyebrow">Tu progreso</p><h3>${tipo === "diario" ? "Por día" : tipo === "semanal" ? "Por semana" : "Por mes"}</h3></div>
+      <div class="periodos" role="group" aria-label="Ver progreso por periodo">${this.TIPOS.map(([v, t]) =>
+        `<button type="button" data-action="periodo" data-p="${v}" aria-pressed="${v === tipo}">${t}</button>`).join("")}</div></div>
+      <div class="progreso-resumen" aria-label="${esc(nombre)}">
+        <div><span>${esc(nombre)}</span><b>${actual.sesiones}</b><small class="muted">entrenamiento(s)</small></div>
+        <div><span>Series</span><b>${miles(actual.series)}</b><small class="muted">${miles(actual.reps)} repeticiones</small></div>
+        <div><span>Kg levantados</span><b>${miles(actual.kg)}</b><small class="${cambio.c}">${esc(cambio.t)}</small></div>
+        <div><span>Promedio por ${tipo === "diario" ? "día" : tipo === "semanal" ? "semana" : "mes"}</span><b>${miles(lista.reduce((a, g) => a + g.kg, 0) / lista.length)}</b><small class="muted">kg en ${lista.length} ${tipo === "diario" ? "días" : tipo === "semanal" ? "semanas" : "meses"}</small></div>
+      </div>
+      <ul class="progreso-lista">${lista.map((g, i) => {
+        const e = this.etiqueta(tipo, g.k), c = this.cambio(g, todos[i + 1]);
+        return `<li class="${g.sesiones ? "" : "sin-datos"}"><span class="per">${esc(e.t)}${e.s ? `<small>${esc(e.s)}</small>` : ""}</span>
+          <span class="barra" role="img" aria-label="${miles(g.kg)} kg"><i style="width:${(g.kg / max) * 100}%"></i></span>
+          <span class="num">${g.sesiones ? `<b>${miles(g.kg)} kg</b> · ${g.sesiones} entr. · ${miles(g.series)} series${tipo !== "diario" && g.kg ? ` <span class="${c.c}">${c.c === "sube" ? "▲" : c.c === "baja" ? "▼" : "="}</span>` : ""}` : "Sin entrenar"}</span></li>`;
+      }).join("")}</ul>
+      <p class="ayuda">${tipo === "diario" ? "Tus últimos " + lista.length + " días con entrenamiento." : tipo === "semanal" ? "Semanas de lunes a domingo; las sin entrenamiento aparecen atenuadas." : "Los meses sin entrenamiento aparecen atenuados."} Tu elección queda guardada.</p></div>`;
+  },
+};
 function vistaHistorial() {
   const h = estado.historial;
   if (!h.length) return `<div class="encabezado"><div><h1>Historial</h1></div></div>` + vacio("Sin entrenamientos todavía", "Cuando guardes un entrenamiento aparecerá aquí con sus tablas y estadísticas.", `<button class="primario" data-action="ir" data-a="entrenar">${ic("play")}Comenzar entrenamiento</button>`);
@@ -1487,6 +1588,7 @@ function vistaHistorial() {
     <div class="cifra"><b>${miles(h.reduce((a, s) => a + Ses.reps(s), 0))}</b><span>Total repeticiones</span></div>
     <div class="cifra"><b>${miles(h.reduce((a, s) => a + Ses.vol(s), 0))}</b><span>Volumen (kg)</span></div>
   </div>
+  ${Progreso.html(h)}
   <div class="card"><div class="acciones" style="align-items:flex-end">
     <div class="campo" style="flex:1;max-width:240px"><label for="filtroFecha">Buscar por fecha</label><input type="date" id="filtroFecha" placeholder="AAAA-MM-DD" value="${ui.filtroFecha}" max="${hoy()}"></div>
     ${ui.filtroFecha ? `<button class="texto" data-action="limpiar-filtro">${ic("x")}Ver todos</button>` : ""}</div>
@@ -2089,6 +2191,7 @@ const acciones = {
   },
   // --- historial
   alternar: (b) => { const id = b.dataset.id; ui.abiertos.has(id) ? ui.abiertos.delete(id) : ui.abiertos.add(id); render(); },
+  periodo: (b) => { estado.periodoProgreso = b.dataset.p; guardar(); render(); $("#progresoPeriodo [aria-pressed=true]")?.focus({ preventScroll: true }); },
   "limpiar-filtro": () => { ui.filtroFecha = ""; ui.verHistorial = PAGINA_INICIAL; render(); },
   "ver-mas-historial": () => { ui.verHistorial += PAGINA; render(); },
   "ver-mas-seleccion": () => { ui.verSeleccion += 60; render(); },

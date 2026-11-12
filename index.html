@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-y3vLnGrfTbs7DPCTu450DVkv7kbWmEPQ5KJOlA4LyXw='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a0a0a">
@@ -618,14 +620,18 @@ function normalizar(d) {
   return e;
 }
 /* Perfiles en este dispositivo:
-   { perfiles: { "<id>": { tipo: "correo"|"celular", valor, creado, consentimiento, datos } }, activo: "<id>"|null, ultimo }
-   Las contraseñas NO están aquí: las guarda Java en datos/credenciales.json (hash PBKDF2).
+   { perfiles: { "h:<sha256>": { tipo: "correo"|"celular", mascara, creado, consentimiento, cifrado } }, activo }
+   - El identificador es un hash del correo o celular: no quedan escritos a la vista.
+   - "cifrado" son los datos del perfil cifrados con su llave (AES-256-GCM): sin la contraseña
+     o el código de recuperación no se pueden leer. Perfiles antiguos traen "valor" y "datos"
+     sin cifrar hasta que su dueño entra la primera vez.
+   - Las contraseñas y llaves NO están aquí (Java: datos/credenciales.json; navegador: mirutina-credenciales).
    Cada perfil guarda sus propias rutinas, historial y entrenamiento en curso. */
 const CLAVE_APP = "mirutina-web-v3";
 function leerAlmacen() {
   // Nunca se entra directo: siempre se pide la contraseña al abrir la app.
-  try { const t = Disco.leer(CLAVE_APP); if (t) { const a = JSON.parse(t); return { perfiles: a.perfiles || {}, activo: null, ultimo: a.ultimo || null }; } } catch (e) { /* sin almacenamiento */ }
-  return { perfiles: {}, activo: null, ultimo: null };
+  try { const t = Disco.leer(CLAVE_APP); if (t) { const a = JSON.parse(t); return { perfiles: a.perfiles || {}, activo: null }; } } catch (e) { /* sin almacenamiento */ }
+  return { perfiles: {}, activo: null };
 }
 /** Escribe todos los perfiles. Devuelve true si quedó guardado; si no, muestra una alerta fija. */
 function escribirAlmacen() {
@@ -640,7 +646,25 @@ function escribirAlmacen() {
     return false;
   }
 }
-function guardar() { if (!almacen.activo || !estado) return false; almacen.perfiles[almacen.activo].datos = estado; return escribirAlmacen(); }
+/**
+ * Guarda los datos del perfil en sesión, cifrados. Las escrituras van en fila (una a la vez y en
+ * orden) y devuelve una promesa con true si quedó guardado.
+ */
+let colaGuardado = Promise.resolve(true);
+function guardar() {
+  if (!almacen.activo || !estado) return Promise.resolve(false);
+  const id = almacen.activo, texto = JSON.stringify(estado);
+  colaGuardado = colaGuardado.then(async () => {
+    try {
+      const cifrado = await Seguridad.cifrar(texto);
+      const pf = almacen.perfiles[id];
+      if (!pf) return false;
+      pf.cifrado = cifrado; delete pf.datos; delete pf.valor;
+      return escribirAlmacen();
+    } catch (e) { alertaDatos(e.message); return false; }
+  });
+  return colaGuardado;
+}
 let ultimoGuardado = null;
 /** Alerta fija (no desaparece sola) cuando los datos no se pueden guardar. null = ocultar. */
 function alertaDatos(texto) {
@@ -663,13 +687,33 @@ function identificar(texto) {
   if (t.includes("@")) {
     const correo = t.toLowerCase();
     if (correo.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) fallo("Revisa tu correo (ej: nombre@correo.cl).");
-    return { tipo: "correo", valor: correo, id: "correo:" + correo };
+    return { tipo: "correo", valor: correo, id: idPerfil("correo", correo), idAntiguo: "correo:" + correo };
   }
   if (/[a-z]/i.test(t)) fallo("Ingresa un correo válido o un celular de 9 dígitos.");
   let d = t.replace(/\D/g, "");
   if (d.length === 11 && d.startsWith("569")) d = d.slice(2);
   if (d.length !== 9 || !d.startsWith("9")) fallo("Ingresa un celular chileno de 9 dígitos que empiece con 9 (ej: 9 1234 5678).");
-  return { tipo: "celular", valor: "+56" + d, id: "celular:+56" + d };
+  return { tipo: "celular", valor: "+56" + d, id: idPerfil("celular", "+56" + d), idAntiguo: "celular:+56" + d };
+}
+/** El identificador guardado es un hash: el correo o celular no queda escrito en el dispositivo. */
+const idPerfil = (tipo, valor) => "h:" + sha256("mirutina|" + tipo + ":" + valor);
+/** Versión enmascarada para mostrar en la lista de perfiles: c•••@correo.cl / +56 9 •••• 5678. */
+function mascara(tipo, valor) {
+  if (tipo === "correo") { const [u, dom] = valor.split("@"); return u.charAt(0) + "•••@" + dom; }
+  return "+56 9 •••• " + valor.slice(-4);
+}
+const mascaraDe = (pf) => pf.mascara || (pf.valor ? mascara(pf.tipo, pf.valor) : "Perfil");
+/** Perfil guardado con el formato antiguo (correo o celular a la vista): se pasa al identificador con hash. */
+async function migrarPerfil(viejo) {
+  const pf = almacen.perfiles[viejo];
+  if (!pf || viejo.startsWith("h:") || !pf.valor) return viejo;
+  const nuevo = idPerfil(pf.tipo, pf.valor);
+  await Seguridad.renombrar(viejo, nuevo);
+  const { valor, ...resto } = pf;
+  almacen.perfiles[nuevo] = { ...resto, mascara: mascara(pf.tipo, valor) };
+  delete almacen.perfiles[viejo];
+  escribirAlmacen();
+  return nuevo;
 }
 const formatoCelular = (v) => v.replace(/^\+56(\d)(\d{4})(\d{4})$/, "+56 $1 $2 $3");
 const contactoDe = (u) => (u.correo ? u.correo : formatoCelular(u.celular || ""));
@@ -686,26 +730,54 @@ function nombreMostrar(u) {
 const TERMINOS_VERSION = "1.0";
 const CONTACTO_PRIVACIDAD = "[completar: correo de contacto]";
 const Seguridad = (() => {
+  // En la ventana de escritorio todo lo hace Java (Credenciales.java y CifradoDatos.java).
   const java = () => Boolean(window.javaApp && window.javaApp.entrar);
   const llamar = (m, ...a) => JSON.parse(String(window.javaApp[m](...a)));
-  // --- navegador
+  // --- Navegador: misma lógica con WebCrypto (PBKDF2 + HMAC + AES-256-GCM).
   const CLAVE_CRED = "mirutina-credenciales";
+  const ITER = 210000;
   const leerC = () => { try { return JSON.parse(Disco.leer(CLAVE_CRED) || "{}"); } catch (e) { return {}; } };
   const escribirC = (c) => Disco.escribir(CLAVE_CRED, JSON.stringify(c));
-  const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
-  const deb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const ALFA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const normCod = (c) => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  async function derivar(clave, sal) {
-    if (!window.crypto || !crypto.subtle) fallo("Este navegador no permite proteger contraseñas. Usa la app de escritorio.");
-    const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(clave), "PBKDF2", false, ["deriveBits"]);
-    return b64(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: sal, iterations: 210000 }, k, 256));
+  const txt = (s) => new TextEncoder().encode(s);
+  function sutil() { if (!window.crypto || !crypto.subtle) fallo("Este navegador no permite proteger tus datos. Ábrela con https:// o usa la app de escritorio."); return crypto.subtle; }
+  async function derivar(clave, sal, it) {
+    const k = await sutil().importKey("raw", txt(clave), "PBKDF2", false, ["deriveBits"]);
+    return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: sal, iterations: it }, k, 256));
   }
-  async function asignar(c, clave) { const sal = crypto.getRandomValues(new Uint8Array(16)); c.sal = b64(sal); c.hash = await derivar(clave, sal); }
-  async function nuevoCodigo(c) {
+  async function hmac(llave, etiqueta) {
+    const k = await crypto.subtle.importKey("raw", llave, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    return new Uint8Array(await crypto.subtle.sign("HMAC", k, txt(etiqueta)));
+  }
+  const verificador = (h) => hmac(h, "mirutina-verificar");
+  const llaveAes = async (bytes, usos) => crypto.subtle.importKey("raw", bytes, "AES-GCM", false, usos);
+  async function envolver(llave, h) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const k = await llaveAes(await hmac(h, "mirutina-llave"), ["encrypt"]);
+    return b64(iv) + ":" + b64(new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, llave)));
+  }
+  async function desenvolver(envuelta, h) {
+    const [iv, ct] = envuelta.split(":");
+    const k = await llaveAes(await hmac(h, "mirutina-llave"), ["decrypt"]);
+    return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: deb64(iv) }, k, deb64(ct)));
+  }
+  /** H si la clave coincide con el verificador guardado (v2) o con el hash antiguo; si no, null. */
+  async function comprobar(clave, sal, it, version, hash) {
+    if (!sal || !hash) return null;
+    const h = await derivar(clave, deb64(sal), it || ITER);
+    const calc = version >= 2 ? await verificador(h) : h;
+    return b64(calc) === hash ? h : null;
+  }
+  async function asignarClave(c, clave, llave) {
+    const sal = crypto.getRandomValues(new Uint8Array(16)), h = await derivar(clave, sal, ITER);
+    Object.assign(c, { sal: b64(sal), it: ITER, v: 2, hash: b64(await verificador(h)), llaveClave: await envolver(llave, h) });
+  }
+  async function asignarCodigo(c, llave) {
     const r = crypto.getRandomValues(new Uint32Array(12));
     const cod = [...r].map((n, i) => (i && i % 4 === 0 ? "-" : "") + ALFA[n % ALFA.length]).join("");
-    const sal = crypto.getRandomValues(new Uint8Array(16)); c.salCod = b64(sal); c.hashCod = await derivar(normCod(cod), sal);
+    const sal = crypto.getRandomValues(new Uint8Array(16)), h = await derivar(normCod(cod), sal, ITER);
+    Object.assign(c, { salCod: b64(sal), vCod: 2, hashCod: b64(await verificador(h)), llaveCodigo: await envolver(llave, h) });
     return cod;
   }
   const segBloqueo = (c) => Math.max(0, Math.ceil((((c && c.hasta) || 0) - Date.now()) / 1000));
@@ -720,8 +792,15 @@ const Seguridad = (() => {
     return { ok: false, mensaje: msg + " Te queda" + (q === 1 ? " 1 intento" : "n " + q + " intentos") + " antes de un bloqueo temporal." };
   }
   const limpiar = (c) => { c.fallidos = 0; c.bloqueos = 0; c.hasta = 0; };
-  let sesionWeb = null;
   const valida = (clave, contacto) => { try { V.clave(clave, contacto); return null; } catch (x) { return { ok: false, mensaje: x.message }; } };
+  let sesionWeb = null, llaveWeb = null; // la llave de datos vive solo en memoria y no se puede exportar
+  async function abrir(id, llave) { sesionWeb = id; llaveWeb = await llaveAes(llave, ["encrypt", "decrypt"]); llave.fill(0); }
+  // --- Compresión (los datos ocupan menos) y Base64 por trozos (sirve para datos grandes)
+  async function procesar(bytes, Clase, formato) {
+    const flujo = new Blob([bytes]).stream().pipeThrough(new Clase(formato));
+    return new Uint8Array(await new Response(flujo).arrayBuffer());
+  }
+  const hayCompresion = () => typeof CompressionStream === "function" && typeof DecompressionStream === "function";
   return {
     async estado(id) {
       if (java()) return llamar("estadoClave", id);
@@ -731,25 +810,36 @@ const Seguridad = (() => {
       if (java()) return llamar("crearClave", id, clave, contacto);
       const malo = valida(clave, contacto); if (malo) return malo;
       const todas = leerC(); if (todas[id]) return { ok: false, mensaje: "Este perfil ya tiene contraseña. Entra con ella." };
-      const c = {}; await asignar(c, clave); const codigo = await nuevoCodigo(c);
-      todas[id] = c; escribirC(todas); sesionWeb = id; return { ok: true, codigo };
+      const c = {}, llave = crypto.getRandomValues(new Uint8Array(32));
+      await asignarClave(c, clave, llave); const codigo = await asignarCodigo(c, llave);
+      todas[id] = c; escribirC(todas); await abrir(id, llave); return { ok: true, codigo };
     },
+    /** Entra y abre la llave de datos. Una cuenta antigua recibe llave y un código de recuperación nuevo. */
     async entrar(id, clave, contacto) {
-      if (java()) return llamar("entrar", id, clave, contacto);
+      if (java()) return llamar("entrar", id, clave, contacto || "");
       const todas = leerC(), c = todas[id];
       if (!c) return { ok: false, mensaje: "Este perfil todavía no tiene contraseña." };
       const s = segBloqueo(c); if (s) return { ok: false, mensaje: msgBloqueo(s) };
-      if (await derivar(clave, deb64(c.sal)) !== c.hash) return fallar(todas, id, "Contraseña incorrecta.");
-      limpiar(c); escribirC(todas); sesionWeb = id; return { ok: true };
+      const h = await comprobar(clave, c.sal, c.it, c.v, c.hash);
+      if (!h) return fallar(todas, id, "Contraseña incorrecta.");
+      limpiar(c);
+      let llave, codigo;
+      if (!c.llaveClave) { llave = crypto.getRandomValues(new Uint8Array(32)); await asignarClave(c, clave, llave); codigo = await asignarCodigo(c, llave); }
+      else { llave = await desenvolver(c.llaveClave, h); if (c.v !== 2 || (c.it || 0) < ITER) await asignarClave(c, clave, llave); }
+      escribirC(todas); await abrir(id, llave);
+      return codigo ? { ok: true, codigo } : { ok: true };
     },
     async recuperar(id, codigo, nueva, contacto) {
-      if (java()) return llamar("recuperarClave", id, codigo, nueva, contacto);
+      if (java()) return llamar("recuperarClave", id, codigo, nueva, contacto || "");
       const todas = leerC(), c = todas[id];
       if (!c) return { ok: false, mensaje: "Este perfil todavía no tiene contraseña." };
       const s = segBloqueo(c); if (s) return { ok: false, mensaje: msgBloqueo(s) };
       const malo = valida(nueva, contacto); if (malo) return malo;
-      if (!normCod(codigo) || await derivar(normCod(codigo), deb64(c.salCod)) !== c.hashCod) return fallar(todas, id, "Código de recuperación incorrecto.");
-      await asignar(c, nueva); limpiar(c); const nuevo = await nuevoCodigo(c); escribirC(todas); sesionWeb = id;
+      const h = normCod(codigo) ? await comprobar(normCod(codigo), c.salCod, c.it, c.vCod, c.hashCod) : null;
+      if (!h) return fallar(todas, id, "Código de recuperación incorrecto.");
+      const llave = c.llaveCodigo ? await desenvolver(c.llaveCodigo, h) : crypto.getRandomValues(new Uint8Array(32));
+      await asignarClave(c, nueva, llave); limpiar(c); const nuevo = await asignarCodigo(c, llave);
+      escribirC(todas); await abrir(id, llave);
       return { ok: true, codigo: nuevo };
     },
     async cambiar(actual, nueva, contacto) {
@@ -758,29 +848,85 @@ const Seguridad = (() => {
       const todas = leerC(), c = todas[sesionWeb];
       if (!c) return { ok: false, mensaje: "Inicia sesión para cambiar tu contraseña." };
       const s = segBloqueo(c); if (s) return { ok: false, mensaje: msgBloqueo(s) };
-      if (await derivar(actual, deb64(c.sal)) !== c.hash) return fallar(todas, sesionWeb, "Tu contraseña actual no es correcta.");
-      await asignar(c, nueva); limpiar(c); escribirC(todas); return { ok: true };
+      const h = await comprobar(actual, c.sal, c.it, c.v, c.hash);
+      if (!h) return fallar(todas, sesionWeb, "Tu contraseña actual no es correcta.");
+      const llave = await desenvolver(c.llaveClave, h);
+      await asignarClave(c, nueva, llave); llave.fill(0); limpiar(c); escribirC(todas); return { ok: true };
     },
     async eliminar(clave) {
       if (java()) return llamar("eliminarCuenta", clave);
-      const id = sesionWeb, r = await this.entrar(id, clave);
-      if (!r.ok) return r;
-      const todas = leerC(); delete todas[id]; escribirC(todas); sesionWeb = null; return { ok: true, id };
+      const id = sesionWeb, todas = leerC(), c = todas[id];
+      if (!c) return { ok: false, mensaje: "Inicia sesión para eliminar tu perfil." };
+      if (!(await comprobar(clave, c.sal, c.it, c.v, c.hash))) return fallar(todas, id, "Contraseña incorrecta.");
+      delete todas[id]; escribirC(todas); sesionWeb = null; llaveWeb = null; return { ok: true, id };
+    },
+    /** Cambia el identificador de un perfil (de "correo:..." a uno con hash). */
+    async renombrar(viejo, nuevo) {
+      if (viejo === nuevo) return;
+      if (java()) { const r = String(window.javaApp.renombrarCuenta(viejo, nuevo)); if (r !== "ok") fallo(r); return; }
+      const todas = leerC(); if (!todas[viejo]) return;
+      todas[nuevo] = todas[viejo]; delete todas[viejo]; escribirC(todas);
+    },
+    /** Cifra los datos del perfil en sesión: "mr1:z:iv:cifrado" (AES-256-GCM, comprimido con gzip). */
+    async cifrar(texto) {
+      if (java()) { const r = window.javaApp.cifrar(texto); if (r == null) fallo("La sesión se cerró: no se pudieron proteger tus datos."); return String(r); }
+      if (!llaveWeb) fallo("La sesión se cerró: no se pudieron proteger tus datos.");
+      let bytes = txt(texto), modo = "n";
+      if (hayCompresion()) { bytes = await procesar(bytes, CompressionStream, "gzip"); modo = "z"; }
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      return "mr1:" + modo + ":" + b64(iv) + ":" + b64(new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, llaveWeb, bytes)));
+    },
+    async descifrar(texto) {
+      if (java()) { const r = window.javaApp.descifrar(texto); return r == null ? null : String(r); }
+      if (!llaveWeb) return null;
+      try {
+        const [, modo, iv, ct] = String(texto).split(":");
+        let bytes = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: deb64(iv) }, llaveWeb, deb64(ct)));
+        if (modo === "z") bytes = await procesar(bytes, DecompressionStream, "gzip");
+        return new TextDecoder().decode(bytes);
+      } catch (e) { return null; }
     },
     async exportar(texto, nombre) {
       if (java()) return llamar("exportarDatos", texto);
       // En el navegador: se copia el JSON (pégalo en un archivo .json).
       copiar(texto, nombre); return { ok: true, copiado: true };
     },
-    salir() { if (java()) window.javaApp.salir(); sesionWeb = null; },
+    salir() { if (java()) window.javaApp.salir(); sesionWeb = null; llaveWeb = null; },
   };
 })();
+/** Base64 de bytes en trozos (String.fromCharCode con millones de argumentos falla). */
+function b64(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function deb64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+/** SHA-256 en hexadecimal (síncrono: sirve también en la app de escritorio). */
+function sha256(texto) {
+  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const m = new TextEncoder().encode(texto), l = m.length, n = ((l + 9 + 63) >> 6) << 6, b = new Uint8Array(n);
+  b.set(m); b[l] = 0x80; const dv = new DataView(b.buffer); dv.setUint32(n - 4, l * 8); dv.setUint32(n - 8, Math.floor(l / 0x20000000));
+  let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const w = new Uint32Array(64), r = (x, k) => (x >>> k) | (x << (32 - k));
+  for (let o = 0; o < n; o += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+    for (let i = 16; i < 64; i++) w[i] = (w[i - 16] + (r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3)) + w[i - 7] + (r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10))) | 0;
+    let [a, bb, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+      const t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & bb) ^ (a & c) ^ (bb & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = bb; bb = a; a = (t1 + t2) | 0;
+    }
+    H = [H[0] + a, H[1] + bb, H[2] + c, H[3] + d, H[4] + e, H[5] + f, H[6] + g, H[7] + h].map((x) => x | 0);
+  }
+  return H.map((x) => (x >>> 0).toString(16).padStart(8, "0")).join("");
+}
 const LEGAL = {
   privacidad: { titulo: "Política de privacidad", html: `
-    <p><b>Versión ${TERMINOS_VERSION}, vigente desde el 8 de noviembre de 2026.</b> En esta versión de Mi Rutina tus datos se guardan solo en tu dispositivo; nadie más los recibe, salvo Anthropic cuando tú pides un análisis de Claude.</p>
+    <p><b>Versión ${TERMINOS_VERSION}, vigente desde el 8 de noviembre de 2026 (sección de seguridad actualizada el 11 de noviembre de 2026).</b> En esta versión de Mi Rutina tus datos se guardan solo en tu dispositivo; nadie más los recibe, salvo Anthropic cuando tú pides un análisis de Claude.</p>
     <h4>1. Responsable</h4><p>Camilo Fuenzalida. Contacto para privacidad: ${CONTACTO_PRIVACIDAD}.</p>
     <h4>2. Datos que tratamos</h4><ul>
-      <li>Correo o celular (para identificar tu perfil) y tu contraseña, guardada solo como hash PBKDF2, nunca la contraseña.</li>
+      <li>Correo o celular (para identificar tu perfil, guardado de forma cifrada o como código irreversible) y tu contraseña, de la que solo se guarda un verificador, nunca la contraseña.</li>
       <li>Nombre, apellido, peso y altura (opcionales).</li>
       <li>Rutinas, entrenamientos, series, repeticiones y cargas.</li>
       <li>Fecha y versión de los términos que aceptaste, y cuántas consultas a Claude haces por día y mes.</li></ul>
@@ -791,7 +937,12 @@ const LEGAL = {
       <li>Claude (Anthropic, Estados Unidos): solo si la función está activada y tú pides un informe. Se envían tu peso, altura, rutinas e historiales elegidos; nunca tu nombre, correo ni celular. Es una transferencia internacional que ocurre solo con tu acción en cada consulta.</li>
       <li>Nadie más, salvo obligación legal o requerimiento de una autoridad competente.</li></ul>
     <h4>5. Conservación</h4><p>Mientras mantengas tu perfil. Si lo eliminas, se borran de inmediato tus datos y tu contraseña de este dispositivo.</p>
-    <h4>6. Seguridad</h4><p>Contraseña con hash PBKDF2-HMAC-SHA256 y sal aleatoria; bloqueo temporal tras 5 intentos fallidos; código de recuperación de un solo uso; conexión cifrada con Claude. Los archivos de datos no están cifrados en el disco: protege tu computador con su propia contraseña.</p>
+    <h4>6. Seguridad</h4><ul>
+      <li>Tus datos se guardan <b>cifrados (AES-256)</b> con una llave propia de tu perfil, que solo se abre con tu contraseña o tu código de recuperación. Ni otras personas que usen el mismo dispositivo ni quien copie los archivos pueden leerlos.</li>
+      <li>Tu correo o celular no queda escrito a la vista: el perfil se identifica con un código irreversible (hash).</li>
+      <li>Tu contraseña nunca se guarda: solo un verificador derivado con PBKDF2-HMAC-SHA256 y sal aleatoria. Tras 5 intentos fallidos el perfil se bloquea temporalmente.</li>
+      <li>La sesión se cierra sola tras 20 minutos sin uso o 5 minutos con la app en segundo plano.</li>
+      <li>La conexión con Claude es cifrada (HTTPS). La copia que descargas con "Descargar mis datos" no va cifrada: guárdala en un lugar seguro.</li></ul>
     <h4>7. Tus derechos</h4><p>Acceso, rectificación, supresión, oposición, portabilidad y bloqueo. En la app: Perfil → Descargar mis datos (acceso y portabilidad), Perfil → Mis datos (rectificación) y Perfil → Eliminar mi perfil (supresión y retiro del consentimiento). Para oposición o bloqueo, o cualquier consulta, escribe a ${CONTACTO_PRIVACIDAD}. Respondemos dentro de 30 días corridos, prorrogables una vez por otros 30. Puedes reclamar ante la Agencia de Protección de Datos Personales.</p>
     <h4>8. Retiro del consentimiento</h4><p>Lo retiras con la misma facilidad con que lo diste, eliminando tu perfil. No afecta lo tratado antes.</p>
     <h4>9. Menores de edad</h4><p>Mi Rutina es solo para mayores de 18 años.</p>
@@ -828,22 +979,23 @@ function leerConsentimiento() {
   return { version: TERMINOS_VERSION, fecha: new Date().toISOString(), mayorDeEdad: true, datosSalud: true };
 }
 const necesitaTerminos = (id) => (almacen.perfiles[id]?.consentimiento?.version !== TERMINOS_VERSION);
-async function irAEntrar(id) {
+async function irAEntrar(id, valor) {
+  id = await migrarPerfil(id);
   const pf = almacen.perfiles[id]; if (!pf) return;
-  const ident = { tipo: pf.tipo, valor: pf.valor, id };
-  const nombre = nombreMostrar({ ...(pf.datos?.usuario || {}), [pf.tipo]: pf.valor });
+  const ident = { tipo: pf.tipo, valor: valor || "", id, mascara: mascaraDe(pf) };
   const e = await Seguridad.estado(id);
-  ui.acceso = { modo: e.tiene ? "entrar" : "migrar", ident, nombre,
+  ui.acceso = { modo: e.tiene ? "entrar" : "migrar", ident, nombre: "",
     error: e.bloqueo ? "Por seguridad, el perfil está bloqueado. Intenta de nuevo en " + Math.max(1, Math.ceil(e.bloqueo / 60)) + " minuto(s)." : "" };
   render();
 }
 /** Abre el perfil después de verificar la contraseña. */
-function entrarAlPerfil(id, mensaje, seccion) {
+async function entrarAlPerfil(id, mensaje, seccion) {
   if (necesitaTerminos(id)) {
     const pf = almacen.perfiles[id];
-    ui.acceso = { modo: "terminos", ident: { tipo: pf.tipo, valor: pf.valor, id }, mensaje, seccion }; render(); return;
+    ui.acceso = { modo: "terminos", ident: { tipo: pf.tipo, valor: "", id, mascara: mascaraDe(pf) }, mensaje, seccion }; render(); return;
   }
-  abrirSesion(id); almacen.ultimo = almacen.perfiles[id].valor; escribirAlmacen();
+  try { await abrirSesion(id); }
+  catch (x) { Seguridad.salir(); ui.acceso = { ...(ui.acceso || {}), modo: "entrar", ident: ui.acceso?.ident || { id, mascara: mascaraDe(almacen.perfiles[id]) }, error: x.message }; render(); return; }
   aviso(mensaje || "Hola de nuevo, " + nombreMostrar(estado.usuario)); ir(seccion || "inicio");
 }
 /** Pide la contraseña en un modal (para acciones delicadas). Devuelve la contraseña o null. */
@@ -863,21 +1015,36 @@ function pedirClave({ titulo, texto, ok }) {
     $("#mClave").focus();
   });
 }
+/** Crea el perfil (sin datos a la vista: se cifran al entrar). Devuelve los datos iniciales. */
 function crearPerfil(ident) {
   const contacto = { [ident.tipo]: ident.valor };
   const previos = Object.keys(almacen.perfiles).length === 0 ? datosAnteriores() : null;
   const datos = previos
     ? normalizar({ ...previos, usuario: { ...(previos.usuario || {}), ...contacto } })
     : normalizar({ usuario: contacto, rutinas: [], historial: [], reco: null, recoFecha: null, agente: false, borrador: null });
-  almacen.perfiles[ident.id] = { tipo: ident.tipo, valor: ident.valor, creado: hoy(), datos };
+  if (previos) { try { Disco.escribir(CLAVE, ""); } catch (e) { /* nada */ } } // no deja copia sin cifrar
+  almacen.perfiles[ident.id] = { tipo: ident.tipo, mascara: mascara(ident.tipo, ident.valor), creado: hoy() };
+  ui.datosNuevos = { id: ident.id, datos, previos: Boolean(previos) };
   return Boolean(previos);
 }
-function abrirSesion(id) {
-  almacen.activo = id; estado = normalizar(almacen.perfiles[id].datos); escribirAlmacen();
+/** Abre el perfil con su llave ya cargada: descifra sus datos (o cifra los de un perfil antiguo). */
+async function abrirSesion(id) {
+  const pf = almacen.perfiles[id];
+  let datos;
+  if (ui.datosNuevos && ui.datosNuevos.id === id) datos = ui.datosNuevos.datos;
+  else if (pf.cifrado) {
+    const texto = await Seguridad.descifrar(pf.cifrado);
+    if (texto == null) fallo("No se pudieron abrir tus datos. Si el problema sigue, usa tu código de recuperación.");
+    datos = JSON.parse(texto);
+  } else datos = pf.datos || {};
+  ui.datosNuevos = null;
+  almacen.activo = id; estado = normalizar(datos);
+  await guardar(); // perfiles antiguos o nuevos: desde ahora quedan cifrados
   Object.assign(ui, { rutinaActiva: null, abiertos: new Set(), filtroFecha: "", creando: false, nuevaRutina: null, seleccion: null, seleccionManual: false, informeNuevo: false, acceso: null, consultaIA: null, consultandoIA: false, verHistorial: PAGINA_INICIAL, verSeleccion: 60 });
 }
-function cerrarSesion() {
-  guardar(); almacen.activo = null; estado = null; escribirAlmacen(); Seguridad.salir();
+async function cerrarSesion() {
+  if (estado) await guardar();
+  almacen.activo = null; estado = null; escribirAlmacen(); Seguridad.salir();
   ui.acceso = null; ui.consultaIA = null; ui.consultandoIA = false; history.replaceState(null, "", location.pathname + location.search); render();
 }
 function nombreArchivo(s) {
@@ -893,7 +1060,8 @@ const almacen = leerAlmacen();
 let estado = null; // se abre un perfil solo después de su contraseña
 const ui = {
   acceso: null,                // pantalla de acceso: { modo: entrar|crear|migrar|recuperar|codigo|terminos, ident, ... }
-  ultimoAcceso: almacen.ultimo || "",
+  ultimoAcceso: "",              // no se recuerda el último correo/celular (privacidad)
+  datosNuevos: null,             // datos de un perfil recién creado, hasta cifrarlos al entrar
   seleccionManual: false,      // true cuando el usuario eligió historiales a mano
   consultaIA: null,            // consulta a Claude en curso { id, perfil, titulo, local }
   consultandoIA: false,
@@ -1398,8 +1566,8 @@ function vistaAcceso() {
   const lista = Object.entries(almacen.perfiles);
   const a = ui.acceso;
   const marca = `<div class="acceso-marca">${pesa("")}<div><strong>Mi <b>Rutina</b></strong><small>Nunca es tarde para empezar un nuevo entrenamiento</small></div></div>`;
-  const contacto = a ? esc(a.ident.tipo === "correo" ? a.ident.valor : formatoCelular(a.ident.valor)) : "";
-  const usuarioOculto = a ? `<input type="text" autocomplete="username" value="${esc(a.ident.valor)}" hidden>` : "";
+  const contacto = a ? esc(a.ident.valor ? (a.ident.tipo === "correo" ? a.ident.valor : formatoCelular(a.ident.valor)) : (a.ident.mascara || "")) : "";
+  const usuarioOculto = a && a.ident.valor ? `<input type="text" autocomplete="username" value="${esc(a.ident.valor)}" hidden>` : "";
   const error = `<p class="error" id="errAcceso" role="alert">${esc(a?.error || "")}</p>`;
   let cuerpo;
   if (!a) {
@@ -1410,7 +1578,7 @@ function vistaAcceso() {
         <button class="primario" type="submit">${ic("arrow")}Continuar</button>
         <p class="ayuda">Solo necesitas uno de los dos. Después te pediremos tu contraseña.</p></form>`;
   } else if (a.modo === "entrar") {
-    cuerpo = `<form class="card" id="formEntrar" novalidate><p class="eyebrow">Entrar</p><h2>Hola, ${esc(a.nombre)}</h2>
+    cuerpo = `<form class="card" id="formEntrar" novalidate><p class="eyebrow">Entrar</p><h2>${a.nombre ? "Hola, " + esc(a.nombre) : "Ingresa tu contraseña"}</h2>
         <p class="muted">${contacto}</p>${usuarioOculto}
         ${campoClave("clave", "Contraseña", "current-password")}
         ${error}
@@ -1451,12 +1619,12 @@ function vistaAcceso() {
   }
   return `<div class="acceso">${marca}${cuerpo}
     ${lista.length && !a ? `<div class="card"><p class="eyebrow">Perfiles en este dispositivo</p><div class="perfiles">${lista.map(([id, pf]) => {
-        const u = pf.datos?.usuario || {}, nombre = nombreMostrar({ ...u, [pf.tipo]: pf.valor });
-        return `<button class="perfil-btn" data-action="entrar-perfil" data-id="${esc(id)}"><span class="avatar">${esc(nombre.charAt(0).toUpperCase())}</span>
-          <span><b>${esc(nombre)}</b><small>${esc(pf.tipo === "correo" ? pf.valor : formatoCelular(pf.valor))}</small></span></button>`;
+        const m = mascaraDe(pf);
+        return `<button class="perfil-btn" data-action="entrar-perfil" data-id="${esc(id)}"><span class="avatar">${ic(pf.tipo === "correo" ? "user" : "user")}</span>
+          <span><b>${esc(m)}</b><small>Perfil protegido con contraseña</small></span></button>`;
       }).join("")}</div></div>` : ""}
     ${a ? "" : Instalar.html()}
-    <p class="ayuda">Tus datos se guardan en este dispositivo y se protegen con tu contraseña. <a href="#" data-action="ver-legal" data-doc="privacidad">Privacidad</a> · <a href="#" data-action="ver-legal" data-doc="terminos">Términos</a></p>
+    <p class="ayuda">Tus datos se guardan cifrados en este dispositivo: solo se abren con tu contraseña. <a href="#" data-action="ver-legal" data-doc="privacidad">Privacidad</a> · <a href="#" data-action="ver-legal" data-doc="terminos">Términos</a></p>
   </div>`;
 }
 function vistaPerfil() {
@@ -1486,7 +1654,7 @@ function vistaPerfil() {
     <div class="acciones"><button class="peligro" data-action="desde-cero">${ic("trash")}Empezar mis registros desde cero</button>
     <button data-action="reiniciar">${ic("undo")}Volver a los datos de prueba</button></div></div>
   <form class="card" id="formClave" novalidate><h3>Seguridad</h3><p class="muted">Cambia tu contraseña. Tu código de recuperación sigue siendo el mismo.</p>
-    <input type="text" autocomplete="username" value="${esc(almacen.perfiles[almacen.activo]?.valor || "")}" hidden>
+    <input type="text" autocomplete="username" value="${esc(estado.usuario?.correo || estado.usuario?.celular || "")}" hidden>
     <div class="rejilla">
       ${campoClave("cActual", "Contraseña actual", "current-password")}
       ${campoClave("cNueva", "Nueva contraseña", "new-password", AYUDA_CLAVE)}
@@ -1587,24 +1755,25 @@ const acciones = {
   },
   // --- acceso
   "entrar-perfil": (b) => irAEntrar(b.dataset.id),
-  "otro-perfil": () => { Seguridad.salir(); ui.acceso = null; render(); },
+  "salir": async () => {
+    if (!(await confirmar({ titulo: "¿Cerrar sesión?", texto: "Tus datos quedan guardados y cifrados en este dispositivo. Para volver, entra con tu correo o celular y tu contraseña.", ok: "Cerrar sesión" }))) return;
+    await cerrarSesion(); aviso("Sesión cerrada.");
+  },
+  "otro-perfil": () => { if (!estado) Seguridad.salir(); ui.acceso = null; render(); },
   "olvide-clave": () => { ui.acceso = { ...ui.acceso, modo: "recuperar", error: "" }; render(); },
   "copiar-codigo": () => copiar(ui.acceso.codigo, "código de recuperación"),
-  "codigo-listo": () => { const a = ui.acceso; entrarAlPerfil(a.ident.id, a.mensaje, a.seccion); },
-  "rechazar-terminos": () => { Seguridad.salir(); ui.acceso = null; render(); aviso("Sin aceptar los términos no es posible usar tu perfil."); },
+  "codigo-listo": () => { const a = ui.acceso; return entrarAlPerfil(a.ident.id, a.mensaje, a.seccion); },
+  "rechazar-terminos": () => { Seguridad.salir(); ui.acceso = null; ui.datosNuevos = null; render(); aviso("Sin aceptar los términos no es posible usar tu perfil."); },
   "ver-legal": (b) => verLegal(b.dataset.doc),
   "instalar-app": () => Instalar.instalar(),
   "copiar-enlace": () => Instalar.copiarEnlace(),
   "descargar-datos": async () => {
+    if (!(await confirmar({ titulo: "¿Descargar tus datos?", texto: "La copia incluye tus datos personales y de entrenamiento SIN cifrar. Guárdala en un lugar seguro y no la compartas.", ok: "Descargar" }))) return;
     const pf = almacen.perfiles[almacen.activo];
     const texto = JSON.stringify({ app: "Mi Rutina", exportado: new Date().toISOString(),
-      perfil: { tipo: pf.tipo, contacto: pf.valor, creado: pf.creado, consentimiento: pf.consentimiento || null }, datos: estado }, null, 2);
+      perfil: { tipo: pf.tipo, contacto: estado.usuario?.correo || estado.usuario?.celular || "", creado: pf.creado, consentimiento: pf.consentimiento || null }, datos: estado }, null, 2);
     const r = await Seguridad.exportar(texto, "mis_datos_mirutina_" + hoy() + ".json");
     if (!r.copiado) aviso(r.ok ? "Tus datos se guardaron en " + r.ruta : r.mensaje);
-  },
-  salir: async () => {
-    if (!(await confirmar({ titulo: "¿Cerrar sesión?", texto: "Tus datos quedan guardados en este dispositivo. Para volver, entra con tu correo o celular y tu contraseña.", ok: "Cerrar sesión" }))) return;
-    cerrarSesion();
   },
   // --- perfil
   "eliminar-perfil": async () => {
@@ -1614,8 +1783,7 @@ const acciones = {
     const r = await Seguridad.eliminar(clave);
     if (!r.ok) { aviso(r.mensaje); return; }
     delete almacen.perfiles[almacen.activo];
-    if (almacen.ultimo === contacto || almacen.ultimo === estado.usuario?.correo || almacen.ultimo === estado.usuario?.celular) almacen.ultimo = null;
-    almacen.activo = null; estado = null; escribirAlmacen();
+    almacen.activo = null; estado = null; escribirAlmacen(); Seguridad.salir();
     ui.acceso = null; ui.ultimoAcceso = ""; ui.consultaIA = null; ui.consultandoIA = false;
     history.replaceState(null, "", location.pathname + location.search);
     render(); aviso("Perfil eliminado.");
@@ -1654,7 +1822,8 @@ const envios = {
     ui.ultimoAcceso = valor;
     try {
       const ident = identificar(valor);
-      if (almacen.perfiles[ident.id]) await irAEntrar(ident.id);
+      if (almacen.perfiles[ident.id]) await irAEntrar(ident.id, ident.valor);
+      else if (almacen.perfiles[ident.idAntiguo]) await irAEntrar(ident.idAntiguo, ident.valor);
       else { ui.acceso = { modo: "crear", ident }; render(); }
     } catch (x) { err.textContent = x.message; $("#acceso").setAttribute("aria-invalid", "true"); }
   },
@@ -1663,7 +1832,10 @@ const envios = {
     if (!campo.value) { err.textContent = "Ingresa tu contraseña."; return; }
     const r = await Seguridad.entrar(a.ident.id, campo.value, a.ident.valor);
     if (!r.ok) { err.textContent = r.mensaje; campo.value = ""; campo.setAttribute("aria-invalid", "true"); campo.focus(); return; }
-    entrarAlPerfil(a.ident.id);
+    if (r.codigo) { // cuenta anterior al cifrado: se activó la protección y hay un código de recuperación nuevo
+      ui.acceso = { modo: "codigo", ident: a.ident, codigo: r.codigo, mensaje: "Tus datos ahora se guardan cifrados con tu contraseña." }; render(); return;
+    }
+    await entrarAlPerfil(a.ident.id);
   },
   async formCrear() {
     const a = ui.acceso, err = $("#errAcceso"), clave = $("#clave").value;
@@ -1673,7 +1845,7 @@ const envios = {
     if (!consentimiento) { err.textContent = "Para continuar, marca las tres casillas."; return; }
     const r = await Seguridad.crear(a.ident.id, clave, a.ident.valor);
     if (!r.ok) { err.textContent = r.mensaje; return; }
-    let mensaje = "Contraseña creada. ¡Hola de nuevo!", seccion = "inicio";
+    let mensaje = "Contraseña creada: tus datos ahora se guardan cifrados.", seccion = "inicio";
     if (a.modo === "crear") {
       const conDatos = crearPerfil(a.ident);
       mensaje = conDatos ? "Perfil creado con los datos que ya tenías en este dispositivo." : "¡Perfil creado! Completa tus datos cuando quieras.";
@@ -1691,15 +1863,15 @@ const envios = {
     if (!r.ok) { err.textContent = r.mensaje; return; }
     ui.acceso = { modo: "codigo", ident: a.ident, codigo: r.codigo, mensaje: "Contraseña cambiada. Tu código de recuperación anterior ya no sirve." }; render();
   },
-  formTerminos() {
+  async formTerminos() {
     const a = ui.acceso, consentimiento = leerConsentimiento();
     if (!consentimiento) { $("#errAcceso").textContent = "Para continuar, marca las tres casillas."; return; }
     almacen.perfiles[a.ident.id].consentimiento = consentimiento; escribirAlmacen();
-    entrarAlPerfil(a.ident.id, a.mensaje, a.seccion);
+    await entrarAlPerfil(a.ident.id, a.mensaje, a.seccion);
   },
   async formClave(form) {
     const err = $("#errClave"), actual = $("#cActual").value, nueva = $("#cNueva").value;
-    const contacto = almacen.perfiles[almacen.activo].valor;
+    const contacto = estado.usuario?.correo || estado.usuario?.celular || "";
     if (!actual) { err.textContent = "Ingresa tu contraseña actual."; return; }
     try { V.clave(nueva, contacto); } catch (x) { err.textContent = x.message; return; }
     if (nueva !== $("#cNueva2").value) { err.textContent = "Las contraseñas nuevas no coinciden."; return; }
@@ -1822,19 +1994,40 @@ document.addEventListener("change", (e) => {
 });
 
 // Otra pestaña (o ventana) de Mi Rutina guardó cambios: se cargan aquí para no pisarlos.
-window.addEventListener("storage", (e) => {
+window.addEventListener("storage", async (e) => {
   if (e.key !== CLAVE_APP || e.newValue === null || e.newValue === ultimoGuardado) return;
   let nuevo; try { nuevo = JSON.parse(e.newValue); } catch (x) { return; }
-  almacen.perfiles = nuevo.perfiles || {}; almacen.ultimo = nuevo.ultimo || almacen.ultimo;
+  almacen.perfiles = nuevo.perfiles || {};
   if (almacen.activo) {
     const pf = almacen.perfiles[almacen.activo];
     if (!pf) { almacen.activo = null; estado = null; Seguridad.salir(); ui.acceso = null; render(); aviso("Tu perfil se eliminó en otra pestaña."); return; }
-    estado = normalizar(pf.datos);
+    if (!pf.cifrado) return;
+    const texto = await Seguridad.descifrar(pf.cifrado);
+    if (texto == null || !almacen.activo) return;
+    estado = normalizar(JSON.parse(texto));
     if (ui.rutinaActiva && !buscarRutina(ui.rutinaActiva)) ui.rutinaActiva = null;
     if (ui.creando || document.activeElement?.matches("input, textarea")) { aviso("Se actualizaron tus datos desde otra pestaña."); return; }
   }
   render();
 });
+// Cierre de sesión automático: 20 minutos sin usar la app, o 5 minutos en segundo plano
+// (por ejemplo, si dejas el celular desbloqueado o cambias de app).
+const INACTIVIDAD_MS = 20 * 60 * 1000, SEGUNDO_PLANO_MS = 5 * 60 * 1000;
+let ultimaActividad = Date.now(), ocultaDesde = 0;
+["pointerdown", "keydown", "touchstart", "wheel", "scroll"].forEach((ev) =>
+  window.addEventListener(ev, () => { ultimaActividad = Date.now(); }, { passive: true, capture: true }));
+async function bloquearPorInactividad() {
+  if (!estado) return;
+  document.querySelector("#capaModal").innerHTML = "";
+  await cerrarSesion();
+  aviso("Por seguridad cerramos tu sesión por inactividad. Todo quedó guardado.");
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { ocultaDesde = Date.now(); return; }
+  if (estado && ocultaDesde && Date.now() - ocultaDesde > SEGUNDO_PLANO_MS) bloquearPorInactividad();
+  ocultaDesde = 0; ultimaActividad = Date.now();
+});
+setInterval(() => { if (estado && !ui.consultandoIA && Date.now() - ultimaActividad > INACTIVIDAD_MS) bloquearPorInactividad(); }, 30000);
 alertaDatos(null);
 render();
 </script>

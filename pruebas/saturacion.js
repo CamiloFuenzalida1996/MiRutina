@@ -14,6 +14,12 @@ async function crearPerfil(p, contacto, clave) {
   await p.click('#formCrear button[type=submit]'); await p.waitForSelector('#codigoMostrado');
   await p.click('[data-action=codigo-listo]'); await p.waitForFunction(() => estado !== null);
 }
+// Lee lo que quedó guardado en el navegador (los datos están cifrados: se descifran con la sesión abierta).
+const LEER_GUARDADO = async (id) => {
+  const a = JSON.parse(localStorage.getItem('mirutina-web-v3'));
+  const pf = a.perfiles[id || almacen.activo];
+  return JSON.parse(await Seguridad.descifrar(pf.cifrado));
+};
 async function medir(p, fn) { const t = Date.now(); await fn(); return Date.now() - t; }
 
 // Genera N entrenamientos con R rutinas grandes (en la página, para usar su modelo).
@@ -73,7 +79,7 @@ module.exports = async (base, fotos) => {
 
   // 1b. Hasta llenar el almacenamiento del navegador
   resultado = await p.evaluate(GENERAR, { sesiones: 9000, rutinas: 30, ejercicios: 15 });
-  const guardado = await p.evaluate(() => { try { return JSON.parse(localStorage.getItem('mirutina-web-v3')).perfiles['correo:usuario.prueba@correo.cl'].datos.historial.length; } catch (e) { return -1; } });
+  const guardado = await p.evaluate(async (f) => { try { return (await eval('(' + f + ')')()).historial.length; } catch (e) { return -1; } }, LEER_GUARDADO.toString());
   const avisoLleno = await p.evaluate(() => document.body.textContent);
   ok('Almacenamiento lleno: la app avisa en vez de perder datos en silencio', guardado === 9000 || /almacenamiento de este navegador está lleno/.test(avisoLleno), 'guardados ' + guardado + ' de 9000');
   ok('Almacenamiento lleno: guardar() informa el fallo', resultado === false || guardado === 9000, String(resultado));
@@ -119,7 +125,7 @@ module.exports = async (base, fotos) => {
   await a2.evaluate(() => { estado.rutinas.push({ nombre: 'DESDE PESTAÑA 2', objetivo: 'X', ejercicios: [{ grupo: 'G', nombre: 'E', series: 3, objetivo: '10' }] }); guardar(); });
   await a1.waitForTimeout(400);
   await a1.evaluate(() => { estado.rutinas.push({ nombre: 'DESDE PESTAÑA 1', objetivo: 'X', ejercicios: [{ grupo: 'G', nombre: 'E', series: 3, objetivo: '10' }] }); guardar(); });
-  const finales = await a1.evaluate(() => JSON.parse(localStorage.getItem('mirutina-web-v3')).perfiles['correo:pestanas@correo.cl'].datos.rutinas.map((x) => x.nombre).join(', '));
+  const finales = await a1.evaluate(async (f) => (await eval('(' + f + ')')()).rutinas.map((x) => x.nombre).join(', '), LEER_GUARDADO.toString());
   ok('Dos pestañas abiertas: ninguna borra lo que guardó la otra', finales.includes('DESDE PESTAÑA 2') && finales.includes('DESDE PESTAÑA 1'), finales);
 
   // ---------------------------------------------------------------- 5. Doble toque con contraseña equivocada
@@ -128,7 +134,7 @@ module.exports = async (base, fotos) => {
   await dp.fill('#clave', 'Mala2026x');
   await dp.evaluate(() => { const f = document.querySelector('#formEntrar'); f.requestSubmit(); f.requestSubmit(); });
   await dp.waitForTimeout(1500);
-  const fallidos = await dp.evaluate(() => JSON.parse(localStorage.getItem('mirutina-credenciales'))['correo:dobletoque@correo.cl'].fallidos);
+  const fallidos = await dp.evaluate(() => JSON.parse(localStorage.getItem('mirutina-credenciales'))[idPerfil('correo', 'dobletoque@correo.cl')].fallidos);
   ok('Doble toque en "Entrar" cuenta un solo intento fallido', fallidos === 1, fallidos + ' intento(s)');
 
   // ---------------------------------------------------------------- 6. Navegador que bloquea el almacenamiento

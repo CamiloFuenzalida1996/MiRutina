@@ -54,8 +54,8 @@ En el **almacenamiento del navegador** de cada dispositivo (`localStorage`), baj
 
 | Clave | Contenido |
 |---|---|
-| `mirutina-web-v3` | Perfiles, rutinas, historial, entrenamiento en curso, informes y consentimientos |
-| `mirutina-credenciales` | Hash de contraseñas y códigos de recuperación, y bloqueos |
+| `mirutina-web-v3` | Perfiles (identificados por hash) con sus datos **cifrados**: rutinas, historial, entrenamiento en curso, informes y consentimientos |
+| `mirutina-credenciales` | Verificadores de contraseñas y códigos de recuperación, llaves de datos envueltas y bloqueos |
 
 - No hay servidor: los datos no salen del dispositivo y no se sincronizan entre celulares.
 - Si se borran los datos del navegador, se pierden. Respaldo: **Perfil → Descargar mis datos**.
@@ -67,6 +67,22 @@ En el **almacenamiento del navegador** de cada dispositivo (`localStorage`), baj
 - [ ] Reemplazar `[completar: correo de contacto]` (constante `CONTACTO_PRIVACIDAD` en `index.html`) por el correo de contacto de Mi Rutina.
 - [ ] Hacer revisar la política de privacidad y los términos por un abogado (Ley 19.628 / Ley 21.719).
 
+## Seguridad de los datos
+
+- **Datos cifrados:** cada perfil tiene su propia llave (AES-256-GCM). Rutinas, historial, nombre, peso, altura y todo lo demás se guardan cifrados (y comprimidos). Sin la contraseña o el código de recuperación no se pueden leer, aunque alguien copie los archivos o use el mismo dispositivo.
+- **Sin correo ni celular a la vista:** cada perfil se identifica con un hash (SHA-256); la lista de perfiles muestra solo una versión enmascarada (`c•••@correo.cl`, `+56 9 •••• 5678`).
+- **Contraseña:** nunca se guarda. PBKDF2-HMAC-SHA256 (600.000 iteraciones en escritorio, 210.000 en el navegador) con sal aleatoria; en disco solo queda un verificador derivado que no sirve para descifrar. La llave de datos va envuelta dos veces: con la contraseña y con el código de recuperación.
+- **Bloqueo:** 5 intentos fallidos bloquean el perfil 5 minutos (el doble en cada bloqueo siguiente, máximo 1 hora). Un doble toque cuenta un solo intento.
+- **Cierre automático:** la sesión se cierra tras 20 minutos sin uso o 5 minutos con la app en segundo plano.
+- **Perfiles antiguos:** la primera vez que entran con la nueva versión, sus datos se cifran solos y reciben un **código de recuperación nuevo** (el anterior deja de servir).
+- **"Descargar mis datos"** entrega una copia **sin cifrar** (la pide la persona): la app avisa antes.
+
+### Política de seguridad del sitio (CSP)
+
+`index.html` trae una política CSP que solo deja ejecutar su propio código (por huella SHA-256), bloquea código inyectado y conexiones a otros servidores. Cloudflare Pages además recibe las cabeceras de `_headers` (HSTS, `nosniff`, sin `iframe`, sin referer, sin cámara/micrófono/ubicación).
+
+> **Si cambias el JavaScript de `index.html`, ejecuta `npm run seguridad` antes de publicar** para recalcular las huellas. Si no, el navegador bloqueará la app. `npm test` lo revisa.
+
 ## Pruebas
 
 Requieren Node 18 o superior:
@@ -77,7 +93,7 @@ npx playwright install chromium
 npm test
 ```
 
-Prueban 1.100 y 9.000 entrenamientos, el almacenamiento lleno, textos extremos y XSS, pantallas de celular Android y iPhone, dos pestañas a la vez, doble toque en "Entrar", navegador sin almacenamiento, instalación (PWA) y modo sin internet. Las capturas quedan en `pruebas/capturas/` (no se suben a GitHub).
+Prueban el cifrado (nada legible en el navegador), la migración de perfiles antiguos, la CSP, el cierre por inactividad, 1.100 y 9.000 entrenamientos, el almacenamiento lleno, textos extremos y XSS, pantallas de celular Android y iPhone, dos pestañas a la vez, doble toque en "Entrar", navegador sin almacenamiento, instalación (PWA) y modo sin internet. Las capturas quedan en `pruebas/capturas/` (no se suben a GitHub).
 
 ## Estructura
 
@@ -87,9 +103,11 @@ manifest.webmanifest    → nombre, colores e íconos para instalarla
 sw.js                   → modo sin internet (service worker)
 iconos/                 → ícono de la pesa rusa (192, 512, maskable y Apple)
 fuentes/                → Oswald y Montserrat (SIL Open Font License 1.1)
+_headers                → cabeceras de seguridad para Cloudflare Pages
+herramientas/           → actualizar-seguridad.js (npm run seguridad: recalcula la CSP)
 pruebas/                → pruebas automáticas (Playwright)
 ```
 
 ---
 
-**Mi Rutina 1.2.0** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).
+**Mi Rutina 1.3.0** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).

@@ -40,14 +40,14 @@ Luego abre `http://localhost:8000` (o la dirección que indique `serve`) en Chro
 
 ## Publicarla
 
-1. Sube el contenido de esta carpeta a un hosting estático con **HTTPS** (sin HTTPS no se puede instalar en el celular). Sirven, por ejemplo, GitHub Pages, Netlify, Cloudflare Pages o Vercel.
+1. Está publicada en **Cloudflare Pages** (proyecto `mirutina`, https://mirutina-at5.pages.dev), conectado a este repositorio **privado**: cada cambio que llega a la rama `main` se publica solo en unos segundos. Si algún día la mueves, sirve cualquier hosting estático con **HTTPS** (sin HTTPS no se puede instalar en el celular).
 2. Si el hosting es Apache y el manifest no carga, agrega en `.htaccess`:
    ```
    AddType application/manifest+json .webmanifest
    ```
 3. **Cada vez que publiques cambios**, sube el número de `VERSION` en `sw.js` (por ejemplo `mirutina-1.1.1`): así los celulares que ya la instalaron reciben la actualización.
 
-> GitHub Pages gratis requiere que el repositorio sea **público**, y el código quedaría visible. Si el repositorio es privado, usa otro hosting o un plan de pago de GitHub.
+> La antigua dirección de GitHub Pages (`camilofuenzalida1996.github.io/MiRutina`) ya no funciona: GitHub Pages gratis exige repositorio público y este es privado. La dirección oficial es https://mirutina-at5.pages.dev.
 
 ## Instalarla en el celular
 

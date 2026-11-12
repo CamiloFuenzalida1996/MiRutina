@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-YBHprT7JQOi1XL6Y4d3WiY3nqoxYTBLCXEcHbFwUv84='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-Lrz7CEpOtp5qg+n3RxMz/BE5lXGGP3rZjO3Ig2/kP10=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -1056,6 +1056,7 @@ const LEGAL = {
     <h4>4. Dónde se guardan y quién los recibe</h4><ul>
       <li>En tu dispositivo, en la carpeta de la app. No se envían a servidores de Mi Rutina.</li>
       <li>Claude (Anthropic, Estados Unidos): solo si la función está activada y tú pides un informe. Se envían tu peso, altura, rutinas e historiales elegidos; nunca tu nombre, correo ni celular. Es una transferencia internacional que ocurre solo con tu acción en cada consulta.</li>
+      <li>Estadísticas de visitas (solo en la versión web): Cloudflare Web Analytics cuenta las visitas de forma anónima (páginas vistas, país, tipo de dispositivo y navegador), sin cookies ni identificadores. Nunca recibe tu nombre, correo, celular ni tus entrenamientos.</li>
       <li>Nadie más, salvo obligación legal o requerimiento de una autoridad competente.</li></ul>
     <h4>5. Conservación</h4><p>Mientras mantengas tu perfil. Si lo eliminas, se borran de inmediato tus datos y tu contraseña de este dispositivo.</p>
     <h4>6. Seguridad</h4><ul>
@@ -1714,6 +1715,8 @@ function modalInstalar(titulo, cuerpo) {
   $("#mCerrar").onclick = cerrar; $(".velo").onclick = (e) => { if (e.target.classList.contains("velo")) cerrar(); };
   $("#mCerrar").focus();
 }
+// Versión de escritorio para Windows (GitHub Releases cuenta cada descarga)
+const DESCARGA_WINDOWS = "https://github.com/CamiloFuenzalida1996/MiRutina-App/releases/latest/download/MiRutina-Windows.zip";
 const Instalar = (() => {
   let pedido = null; // evento beforeinstallprompt (Android / Chrome / Edge)
   const instalada = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -1739,7 +1742,9 @@ const Instalar = (() => {
       if (pedido || android()) return `<div class="card instalar"><div><b>Descarga Mi Rutina en tu Android</b><p class="muted">Queda como app en tu pantalla de inicio y funciona sin internet.</p></div>
         <button class="primario" data-action="instalar-app">${ic("arrow")}Descargar Mi Rutina para Android</button></div>`;
       return `<div class="card instalar"><div><b>Mi Rutina para tu celular Android</b><p class="muted">Abre <b>${esc(direccion())}</b> en Chrome de tu celular y toca <b>Descargar Mi Rutina para Android</b>.</p></div>
-        <button data-action="copiar-enlace">${ic("copy")}Copiar enlace</button></div>`;
+        <button data-action="copiar-enlace">${ic("copy")}Copiar enlace</button></div>
+        <div class="card instalar"><div><b>Mi Rutina para Windows</b><p class="muted">La app de escritorio: descomprime el .zip y abre <b>Mi Rutina.exe</b>. Trae todo lo necesario.</p></div>
+        <a class="btn" href="${DESCARGA_WINDOWS}" rel="noopener">${ic("arrow")}Descargar para Windows</a></div>`;
     },
     async instalar() {
       if (archivo()) {
@@ -2515,6 +2520,15 @@ document.addEventListener("visibilitychange", () => {
 setInterval(() => { if (estado && !ui.consultandoIA && Date.now() - ultimaActividad > INACTIVIDAD_MS) bloquearPorInactividad(); }, 30000);
 alertaDatos(null);
 render();
+
+// Estadísticas anónimas de visitas (Cloudflare Web Analytics): sin cookies ni datos personales.
+// Solo en los sitios publicados; nunca al abrir la app como archivo ni en pruebas locales.
+if (/(^|\.)mirutina-at5\.pages\.dev$|\.github\.io$/.test(location.hostname)) {
+  const s = document.createElement("script");
+  s.defer = true; s.src = "https://static.cloudflareinsights.com/beacon.min.js";
+  s.dataset.cfBeacon = JSON.stringify({ token: "8983e7201414438ea119309ec7679807" });
+  document.body.appendChild(s);
+}
 </script>
 
 </body>

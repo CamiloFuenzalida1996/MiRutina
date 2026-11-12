@@ -17,6 +17,11 @@ App para crear rutinas de entrenamiento, registrar cada sesión (series, repetic
 - Privacidad: consentimiento al crear el perfil, política y términos dentro de la app, descargar mis datos y eliminar el perfil.
 - **Descargar en Android:** botón "Descargar" arriba en el celular, en Inicio y en Perfil; en iPhone muestra cómo agregarla a inicio.
 
+## Estadísticas
+
+- **Visitas a la web:** Cloudflare Web Analytics (panel de Cloudflare → Web analytics → mirutina-at5.pages.dev). Es anónimo: sin cookies ni datos personales. Solo se carga en los sitios publicados, y la CSP autoriza únicamente `static.cloudflareinsights.com` y `cloudflareinsights.com`.
+- **Descargas de la app de Windows:** GitHub cuenta cada descarga de las versiones publicadas en [MiRutina-App](https://github.com/CamiloFuenzalida1996/MiRutina-App/releases).
+
 ## Probarla en tu computador
 
 Con Python:
@@ -114,4 +119,4 @@ pruebas/                → pruebas automáticas (Playwright)
 
 ---
 
-**Mi Rutina 1.7.0** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).
+**Mi Rutina 1.8.0** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).

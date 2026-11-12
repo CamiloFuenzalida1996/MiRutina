@@ -11,11 +11,12 @@ function politica(html) {
     .map((m) => `'sha256-${crypto.createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
   return [
     "default-src 'self'",
-    `script-src 'self' ${huellas.join(' ')}`,
+    // static.cloudflareinsights.com / cloudflareinsights.com: estadísticas anónimas de visitas
+    `script-src 'self' ${huellas.join(' ')} https://static.cloudflareinsights.com`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
-    "connect-src 'self'",
+    "connect-src 'self' https://cloudflareinsights.com",
     "manifest-src 'self'",
     "worker-src 'self'",
     "object-src 'none'",

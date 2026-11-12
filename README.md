@@ -70,7 +70,7 @@ En el **almacenamiento del navegador** de cada dispositivo (`localStorage`), baj
 ## Seguridad de los datos
 
 - **Datos cifrados:** cada perfil tiene su propia llave (AES-256-GCM). Rutinas, historial, nombre, peso, altura y todo lo demás se guardan cifrados (y comprimidos). Sin la contraseña o el código de recuperación no se pueden leer, aunque alguien copie los archivos o use el mismo dispositivo.
-- **Sin correo ni celular a la vista:** cada perfil se identifica con un hash (SHA-256); la lista de perfiles muestra solo una versión enmascarada (`c•••@correo.cl`, `+56 9 •••• 5678`).
+- **Sin correo ni celular a la vista:** cada perfil se identifica con un hash (SHA-256); la pantalla de inicio no lista los perfiles guardados: para entrar hay que escribir el correo o celular, y luego se muestra solo enmascarado (`c•••@correo.cl`, `+56 9 •••• 5678`).
 - **Contraseña:** nunca se guarda. PBKDF2-HMAC-SHA256 (600.000 iteraciones en escritorio, 210.000 en el navegador) con sal aleatoria; en disco solo queda un verificador derivado que no sirve para descifrar. La llave de datos va envuelta dos veces: con la contraseña y con el código de recuperación.
 - **Bloqueo:** 5 intentos fallidos bloquean el perfil 5 minutos (el doble en cada bloqueo siguiente, máximo 1 hora). Un doble toque cuenta un solo intento.
 - **Cierre automático:** la sesión se cierra tras 20 minutos sin uso o 5 minutos con la app en segundo plano.

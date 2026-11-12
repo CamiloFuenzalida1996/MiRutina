@@ -4,6 +4,7 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const { politica } = require('../herramientas/actualizar-seguridad.js');
 
+const entrarCon = async (pg, contacto) => { await pg.fill('#acceso', contacto); await pg.click('#formAcceso button[type=submit]'); await pg.waitForSelector('#formEntrar'); };
 module.exports = async (BASE, FOTOS) => {
   const r = [];
   const ok = (n, c, d) => r.push((c ? 'OK    ' : 'FALLA ') + n + (d !== undefined ? '  [' + d + ']' : ''));
@@ -34,16 +35,16 @@ module.exports = async (BASE, FOTOS) => {
   ok('Los datos quedan como texto cifrado (AES-256-GCM)', /"cifrado":"mr1:[zn]:/.test(almacenado));
   ok('El perfil se identifica con un hash', /"h:[0-9a-f]{64}"/.test(almacenado) && !/correo:/.test(almacenado));
 
-  // 3. Al cerrar sesión y volver, se descifra bien; la lista muestra el correo enmascarado
+  // 3. Al cerrar sesión y volver, no se listan perfiles; escribiendo el correo se entra y se descifra bien
   await p.evaluate(() => cerrarSesion()); await p.reload();
-  const lista = await p.textContent('.perfiles');
-  ok('La lista de perfiles muestra el correo enmascarado', lista.includes('p•••@correo.cl') && !lista.includes('privado.total'), lista.trim().slice(0, 60));
-  await p.click('.perfil-btn'); await p.waitForSelector('#formEntrar');
+  const pantalla = await p.textContent('.acceso');
+  ok('La pantalla de inicio no muestra los perfiles guardados', !(await p.$('.perfil-btn, .perfiles')) && !pantalla.includes('p•••@correo.cl') && !pantalla.includes('privado.total') && !pantalla.includes('Perfiles en este dispositivo'));
+  await entrarCon(p, 'privado.total@correo.cl');
   await p.fill('#clave', 'Secreta2026x'); await p.click('#formEntrar button[type=submit]'); await p.waitForFunction(() => estado !== null);
   ok('Con la contraseña se recuperan los datos', await p.evaluate(() => estado.usuario.nombre === 'Valentina' && estado.rutinas.length === 1));
 
   // 4. Recuperar con el código mantiene los datos
-  await p.evaluate(() => cerrarSesion()); await p.click('.perfil-btn'); await p.waitForSelector('#formEntrar');
+  await p.evaluate(() => cerrarSesion()); await entrarCon(p, 'privado.total@correo.cl');
   await p.click('[data-action=olvide-clave]');
   await p.fill('#codigoRec', codigo); await p.fill('#clave', 'NuevaLlave77'); await p.fill('#clave2', 'NuevaLlave77');
   await p.click('#formRecuperar button[type=submit]'); await p.waitForSelector('#codigoMostrado');

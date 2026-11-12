@@ -1,5 +1,6 @@
 const { chromium, devices } = require('playwright');
 // Prueba de instalación en el celular (PWA): service worker, manifest, botón Android, iPhone y modo sin internet.
+const entrarCon = async (pg, contacto) => { await pg.fill('#acceso', contacto); await pg.click('#formAcceso button[type=submit]'); await pg.waitForSelector('#formEntrar'); };
 module.exports = async (BASE, FOTOS) => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ ...devices['Pixel 7'] });
@@ -29,7 +30,8 @@ module.exports = async (BASE, FOTOS) => {
   ok('al instalar avisa', await p.evaluate(() => document.querySelector('#capaAviso').textContent.includes('pantalla de inicio')));
   await p.evaluate(() => cerrarSesion());
   await ctx.setOffline(true); await p.reload();
-  ok('abre sin internet y conserva el perfil', await p.evaluate(() => !!document.querySelector('.perfil-btn')));
+  await entrarCon(p, 'cel@correo.cl');
+  ok('abre sin internet y conserva el perfil', await p.evaluate(() => !!document.querySelector('#formEntrar')));
   await ctx.setOffline(false);
   const ios = await b.newContext({ ...devices['iPhone 14'] }); const pi = await ios.newPage(); await pi.goto(BASE + '/');
   ok('iPhone: muestra "Agregar a inicio"', (await pi.textContent('body')).includes('Agregar a inicio'));

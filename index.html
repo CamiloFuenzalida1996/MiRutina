@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-y3vLnGrfTbs7DPCTu450DVkv7kbWmEPQ5KJOlA4LyXw='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-oi7jjt4dl5vK8cfMnWUNfZV9No7zI7hKlmCCWfaQYr0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -145,11 +145,6 @@ input[aria-invalid="true"]{border-color:var(--err)}
 .acceso-marca strong{display:block;font:600 2.2rem/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
 .acceso-marca strong b{color:var(--accent);font-weight:600}
 .acceso-marca small{display:block;color:var(--muted);font-size:.85rem;margin-top:6px}
-.perfiles{display:flex;flex-direction:column;gap:8px}
-.perfil-btn{justify-content:flex-start;gap:12px;text-align:left;width:100%}
-.perfil-btn .avatar{width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:600 1rem var(--display);flex:none}
-.perfil-btn span{display:flex;flex-direction:column;min-width:0}
-.perfil-btn small{color:var(--muted);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nav .salir{margin-top:auto}
 .nav .descargar{margin-top:auto;color:var(--accent)}
 .nav .descargar + .salir{margin-top:0}
@@ -697,7 +692,7 @@ function identificar(texto) {
 }
 /** El identificador guardado es un hash: el correo o celular no queda escrito en el dispositivo. */
 const idPerfil = (tipo, valor) => "h:" + sha256("mirutina|" + tipo + ":" + valor);
-/** Versión enmascarada para mostrar en la lista de perfiles: c•••@correo.cl / +56 9 •••• 5678. */
+/** Versión enmascarada para mostrar en pantalla: c•••@correo.cl / +56 9 •••• 5678. */
 function mascara(tipo, valor) {
   if (tipo === "correo") { const [u, dom] = valor.split("@"); return u.charAt(0) + "•••@" + dom; }
   return "+56 9 •••• " + valor.slice(-4);
@@ -1563,7 +1558,6 @@ const Instalar = (() => {
   };
 })();
 function vistaAcceso() {
-  const lista = Object.entries(almacen.perfiles);
   const a = ui.acceso;
   const marca = `<div class="acceso-marca">${pesa("")}<div><strong>Mi <b>Rutina</b></strong><small>Nunca es tarde para empezar un nuevo entrenamiento</small></div></div>`;
   const contacto = a ? esc(a.ident.valor ? (a.ident.tipo === "correo" ? a.ident.valor : formatoCelular(a.ident.valor)) : (a.ident.mascara || "")) : "";
@@ -1617,12 +1611,8 @@ function vistaAcceso() {
         ${casillasConsentimiento()}${error}
         <div class="acciones"><button class="primario" type="submit">${ic("check")}Aceptar y entrar</button><button type="button" data-action="rechazar-terminos">No acepto</button></div></form>`;
   }
+  // Los perfiles guardados no se listan: para entrar hay que escribir el correo o celular.
   return `<div class="acceso">${marca}${cuerpo}
-    ${lista.length && !a ? `<div class="card"><p class="eyebrow">Perfiles en este dispositivo</p><div class="perfiles">${lista.map(([id, pf]) => {
-        const m = mascaraDe(pf);
-        return `<button class="perfil-btn" data-action="entrar-perfil" data-id="${esc(id)}"><span class="avatar">${ic(pf.tipo === "correo" ? "user" : "user")}</span>
-          <span><b>${esc(m)}</b><small>Perfil protegido con contraseña</small></span></button>`;
-      }).join("")}</div></div>` : ""}
     ${a ? "" : Instalar.html()}
     <p class="ayuda">Tus datos se guardan cifrados en este dispositivo: solo se abren con tu contraseña. <a href="#" data-action="ver-legal" data-doc="privacidad">Privacidad</a> · <a href="#" data-action="ver-legal" data-doc="terminos">Términos</a></p>
   </div>`;
@@ -1754,7 +1744,6 @@ const acciones = {
     estado.agente = false; guardar(); aviso("Mejora desactivada."); render();
   },
   // --- acceso
-  "entrar-perfil": (b) => irAEntrar(b.dataset.id),
   "salir": async () => {
     if (!(await confirmar({ titulo: "¿Cerrar sesión?", texto: "Tus datos quedan guardados y cifrados en este dispositivo. Para volver, entra con tu correo o celular y tu contraseña.", ok: "Cerrar sesión" }))) return;
     await cerrarSesion(); aviso("Sesión cerrada.");

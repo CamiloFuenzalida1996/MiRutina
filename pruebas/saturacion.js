@@ -44,6 +44,7 @@ const GENERAR = ({ sesiones, rutinas, ejercicios }) => {
   return guardar();
 };
 
+const entrarCon = async (pg, contacto) => { await pg.fill('#acceso', contacto); await pg.click('#formAcceso button[type=submit]'); await pg.waitForSelector('#formEntrar'); };
 module.exports = async (base, fotos) => {
   BASE = base; FOTOS = fotos; r.length = 0;
   const b = await chromium.launch();
@@ -58,7 +59,7 @@ module.exports = async (base, fotos) => {
   // 1a. Volumen normal-alto: 3 años de entrenamientos
   let resultado = await p.evaluate(GENERAR, { sesiones: 1100, rutinas: 12, ejercicios: 10 });
   let tam = await p.evaluate(() => localStorage.getItem('mirutina-web-v3').length);
-  await p.reload(); await p.click('.perfil-btn'); await p.waitForSelector('#formEntrar'); await p.fill('#clave', 'Pesas2026x'); await p.click('#formEntrar button[type=submit]'); await p.waitForFunction(() => estado !== null);
+  await p.reload(); await entrarCon(p, 'usuario.prueba@correo.cl'); await p.fill('#clave', 'Pesas2026x'); await p.click('#formEntrar button[type=submit]'); await p.waitForFunction(() => estado !== null);
   ok('1.100 entrenamientos (3 años) se guardan y sobreviven a recargar', await p.evaluate(() => estado.historial.length === 1100), (tam / 1e6).toFixed(2) + ' M caracteres');
   for (const [sec, lim] of [['inicio', 500], ['entrenar', 500], ['rutinas', 500], ['historial', 1500], ['mejoras', 1500], ['perfil', 500]]) {
     const t = await medir(p, () => p.evaluate((s) => { location.hash = s; render(); }, sec));
@@ -120,7 +121,7 @@ module.exports = async (base, fotos) => {
   // ---------------------------------------------------------------- 4. Dos pestañas a la vez
   const t1 = await b.newContext(); const a1 = await t1.newPage(); await crearPerfil(a1, 'pestanas@correo.cl', 'Pestana2026');
   await a1.evaluate(() => { estado.rutinas.push({ nombre: 'BASE', objetivo: 'X', ejercicios: [{ grupo: 'G', nombre: 'E', series: 3, objetivo: '10' }] }); guardar(); });
-  const a2 = await t1.newPage(); await a2.goto(BASE + '/'); await a2.click('.perfil-btn'); await a2.waitForSelector('#formEntrar');
+  const a2 = await t1.newPage(); await a2.goto(BASE + '/'); await entrarCon(a2, 'pestanas@correo.cl');
   await a2.fill('#clave', 'Pestana2026'); await a2.click('#formEntrar button[type=submit]'); await a2.waitForFunction(() => estado !== null);
   await a2.evaluate(() => { estado.rutinas.push({ nombre: 'DESDE PESTAÑA 2', objetivo: 'X', ejercicios: [{ grupo: 'G', nombre: 'E', series: 3, objetivo: '10' }] }); guardar(); });
   await a1.waitForTimeout(400);
@@ -130,7 +131,7 @@ module.exports = async (base, fotos) => {
 
   // ---------------------------------------------------------------- 5. Doble toque con contraseña equivocada
   const d1 = await b.newContext(); const dp = await d1.newPage(); await crearPerfil(dp, 'dobletoque@correo.cl', 'Toque2026x');
-  await dp.evaluate(() => cerrarSesion()); await dp.click('.perfil-btn'); await dp.waitForSelector('#formEntrar');
+  await dp.evaluate(() => cerrarSesion()); await entrarCon(dp, 'dobletoque@correo.cl');
   await dp.fill('#clave', 'Mala2026x');
   await dp.evaluate(() => { const f = document.querySelector('#formEntrar'); f.requestSubmit(); f.requestSubmit(); });
   await dp.waitForTimeout(1500);

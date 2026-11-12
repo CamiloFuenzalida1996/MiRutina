@@ -1,0 +1,16 @@
+# Dependencias y resultados de pruebas
+node_modules/
+pruebas/capturas/
+test-results/
+playwright-report/
+
+# Datos personales que nunca deben subirse
+mis_datos_mirutina_*.json
+*.respaldo_*
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+*.log
+*.zip
+.idea/

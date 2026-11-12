@@ -1,0 +1,1807 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
+<title>Mi Rutina</title>
+<!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="description" content="Crea tus rutinas, registra tus entrenamientos y recibe mejoras. Nunca es tarde para empezar un nuevo entrenamiento.">
+<link rel="icon" href="iconos/icono-192.png" type="image/png">
+<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mi Rutina">
+<!-- Fuentes incluidas en el proyecto (licencia SIL OFL 1.1): funcionan sin internet -->
+<style>
+@font-face{font-family:"Oswald";font-style:normal;font-weight:500;font-display:swap;src:url("fuentes/oswald-latin-500-normal.woff2") format("woff2"),url("fuentes/oswald-latin-500-normal.woff") format("woff")}
+@font-face{font-family:"Oswald";font-style:normal;font-weight:600;font-display:swap;src:url("fuentes/oswald-latin-600-normal.woff2") format("woff2"),url("fuentes/oswald-latin-600-normal.woff") format("woff")}
+@font-face{font-family:"Oswald";font-style:normal;font-weight:700;font-display:swap;src:url("fuentes/oswald-latin-700-normal.woff2") format("woff2"),url("fuentes/oswald-latin-700-normal.woff") format("woff")}
+@font-face{font-family:"Montserrat";font-style:normal;font-weight:400;font-display:swap;src:url("fuentes/montserrat-latin-400-normal.woff2") format("woff2"),url("fuentes/montserrat-latin-400-normal.woff") format("woff")}
+@font-face{font-family:"Montserrat";font-style:normal;font-weight:500;font-display:swap;src:url("fuentes/montserrat-latin-500-normal.woff2") format("woff2"),url("fuentes/montserrat-latin-500-normal.woff") format("woff")}
+@font-face{font-family:"Montserrat";font-style:normal;font-weight:600;font-display:swap;src:url("fuentes/montserrat-latin-600-normal.woff2") format("woff2"),url("fuentes/montserrat-latin-600-normal.woff") format("woff")}
+@font-face{font-family:"Montserrat";font-style:normal;font-weight:700;font-display:swap;src:url("fuentes/montserrat-latin-700-normal.woff2") format("woff2"),url("fuentes/montserrat-latin-700-normal.woff") format("woff")}
+</style>
+<style>
+/* Layout: app de entrenamiento — barra lateral en escritorio, barra inferior en el teléfono; contenido en una columna de 920px. Rótulos condensados tipo pizarra de gimnasio.
+   Identidad: negro y amarillo en toda la app (tema único, deliberado). */
+:root{
+  --bg:#0a0a0a; --surface:#141414; --surface-2:#1e1e1c; --ink:#f6f5ef; --muted:#a6a499; --line:#2f2e29;
+  --accent:#ffd400; --accent-ink:#0a0a0a; --accent-soft:#2c2600;
+  --agent:#ffd400; --agent-soft:#211d00;
+  --ok:#5fd38d; --ok-soft:#10301d; --err:#ff6b5e; --err-soft:#3a1512;
+  color-scheme:dark;
+  --display:"Oswald","Arial Narrow",Impact,system-ui,sans-serif;
+  --body:"Montserrat","Segoe UI",system-ui,sans-serif;
+  --radius:10px; --shadow:none; --hueco:var(--surface);
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);font-variant-numeric:tabular-nums}
+.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+/* ---------- navegación ---------- */
+.nav{--hueco:#000;position:sticky;top:env(safe-area-inset-top,0px);height:100vh;padding:28px 14px;border-right:1px solid var(--line);background:#000;display:flex;flex-direction:column;gap:4px;padding-left:max(14px,env(safe-area-inset-left,0px))}
+.nav .logo{margin:0 0 30px;padding:4px 6px 22px;border-bottom:1px solid var(--line);border-radius:0;display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--accent);background:none}
+.nav .logo:hover{background:none;color:var(--accent)}
+.nav .logo svg{width:46px;height:46px;flex:none;display:block}
+.nav .logo span{font:700 1.5rem/1 var(--display);text-transform:uppercase;letter-spacing:.01em;color:var(--ink);white-space:nowrap}
+.nav .logo span b{color:var(--accent);font-weight:700}
+.nav a{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:8px;color:var(--muted);text-decoration:none;font-weight:600;font-size:.92rem;letter-spacing:.01em;transition:background .15s,color .15s}
+.nav a svg{width:21px;height:21px;flex:none}
+.nav a:hover{background:var(--surface-2);color:var(--ink)}
+.nav a[aria-current="page"]{background:var(--surface);color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.nav .punto{width:8px;height:8px;border-radius:50%;background:var(--agent);margin-left:auto}
+main{padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));min-width:0}
+.contenido{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+@media (max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .nav{position:fixed;inset:auto 0 0 0;top:auto;height:auto;z-index:20;flex-direction:row;justify-content:space-around;gap:0;border-right:0;border-top:1px solid var(--line);
+    padding:6px max(6px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))}
+  .nav .logo{display:none}
+  .nav a{flex-direction:column;gap:2px;padding:6px 4px;font-size:.68rem;flex:1;justify-content:center;position:relative}
+  .nav a[aria-current="page"]{background:none;box-shadow:inset 0 2px 0 var(--accent);border-radius:0}
+  .nav .punto{position:absolute;top:6px;right:calc(50% - 16px);margin:0}
+  main{padding-block:18px calc(96px + env(safe-area-inset-bottom,0px))}
+}
+/* ---------- tipografía ---------- */
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.1;margin:0;text-wrap:balance;letter-spacing:.02em}
+h3{text-transform:uppercase}
+h1{font-size:clamp(1.9rem,4.2vw,2.6rem);text-transform:uppercase;letter-spacing:.01em}
+h2{font-size:1.55rem;text-transform:uppercase;letter-spacing:.02em}
+h3{font-size:1.25rem}
+p{margin:0}
+.eyebrow{font:600 .72rem var(--body);text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.muted{color:var(--muted)}
+.encabezado{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.encabezado>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+/* ---------- tarjetas ---------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow);min-width:0}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.destacada{border:1.5px solid var(--accent);box-shadow:none}
+.agente-card{border-color:#4a3f00;background:var(--agent-soft);box-shadow:inset 4px 0 0 var(--agent)}
+.agente-card .eyebrow{color:var(--agent)}
+.vacio{text-align:center;padding:36px 20px;align-items:center}
+.vacio p{max-width:46ch}
+/* ---------- cifras ---------- */
+.cifras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.cifra{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;display:flex;flex-direction:column-reverse;gap:8px}
+.cifra b{display:block;font:600 2.1rem/1 var(--display);color:var(--accent);letter-spacing:.01em}
+.cifra span{font-size:.7rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
+@media (max-width:620px){.cifras{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* ---------- botones y formularios ---------- */
+button,.btn{font:600 .88rem var(--body);letter-spacing:.02em;transition:border-color .15s,background .15s,filter .15s;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;min-height:44px}
+button:hover,.btn:hover{border-color:var(--accent)}
+.primario{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);text-transform:uppercase;letter-spacing:.06em;font-size:.8rem;font-weight:700}
+.primario:hover{filter:brightness(1.08)}
+.peligro{color:var(--err);border-color:var(--err-soft)}
+.peligro:hover{border-color:var(--err)}
+.lleno-peligro{background:var(--err);border-color:var(--err);color:#fff}
+.texto{background:none;border-color:transparent;color:var(--accent);padding-inline:8px}
+.chico{min-height:34px;padding:6px 12px;font-size:.85rem}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.acciones{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.campo{display:flex;flex-direction:column;gap:6px;min-width:0}
+.campo label,.etq{font-weight:600;font-size:.88rem}
+input,select{font:500 .95rem var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%;min-width:0}
+input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+input[aria-invalid="true"]{border-color:var(--err)}
+.ayuda{font-size:.82rem;color:var(--muted)}
+.error{color:var(--err);font-size:.88rem;font-weight:600}
+.error:empty{display:none}
+.rejilla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.rejilla-4{display:grid;grid-template-columns:1.2fr 1.6fr .7fr .9fr auto;gap:10px;align-items:end}
+@media (max-width:620px){.rejilla{grid-template-columns:minmax(0,1fr)}.rejilla-4{grid-template-columns:1fr 1fr}.rejilla-4 .ancho{grid-column:1/-1}}
+.check{display:flex;align-items:center;gap:10px;font-weight:500;cursor:pointer}
+.check input{width:20px;height:20px;min-height:0;accent-color:var(--accent)}
+/* ---------- chips ---------- */
+.ic{width:18px;height:18px;flex:none}
+.chico .ic{width:16px;height:16px}
+.eyebrow.con-ic{display:flex;align-items:center;gap:6px}
+.eyebrow.con-ic .ic{width:15px;height:15px}
+.pesa{display:inline-block;color:var(--accent);flex:none}
+.pesa svg{width:100%;height:100%;display:block}
+.pesa-vacio{width:52px;height:52px;opacity:.9}
+.pesa-xs{width:26px;height:26px}
+.marca-movil{display:none}
+@media (max-width:760px){.marca-movil{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);margin-bottom:4px}
+  .marca-movil .pesa{width:32px;height:32px;--hueco:var(--bg)}
+  .marca-movil span{font:600 1.3rem/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+  .marca-movil b{color:var(--accent);font-weight:600}}
+.marca-txt{display:flex;flex-direction:column;min-width:0}
+.nav .logo .lema,.marca-movil .lema{display:block;font:500 .68rem/1.35 var(--body);text-transform:none;letter-spacing:.02em;color:var(--muted);white-space:normal;margin-top:5px}
+.nav .logo .marca-txt,.marca-movil .marca-txt{font:inherit;color:inherit}
+/* ---------- acceso ---------- */
+.app.sin-sesion{grid-template-columns:minmax(0,1fr)}
+.app.sin-sesion .nav,.app.sin-sesion .marca-movil{display:none}
+.acceso{max-width:460px;margin:6vh auto 0;display:flex;flex-direction:column;gap:20px}
+.acceso-marca{display:flex;align-items:center;gap:14px;--hueco:var(--bg)}
+.acceso-marca .pesa{width:64px;height:64px}
+.acceso-marca strong{display:block;font:600 2.2rem/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.acceso-marca strong b{color:var(--accent);font-weight:600}
+.acceso-marca small{display:block;color:var(--muted);font-size:.85rem;margin-top:6px}
+.perfiles{display:flex;flex-direction:column;gap:8px}
+.perfil-btn{justify-content:flex-start;gap:12px;text-align:left;width:100%}
+.perfil-btn .avatar{width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:600 1rem var(--display);flex:none}
+.perfil-btn span{display:flex;flex-direction:column;min-width:0}
+.perfil-btn small{color:var(--muted);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav .salir{margin-top:auto}
+.nav .descargar{margin-top:auto;color:var(--accent)}
+.nav .descargar + .salir{margin-top:0}
+@media (max-width:760px){.nav .salir,.nav .descargar{display:none}}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.chip.plan{font-family:var(--display);font-size:.95rem;letter-spacing:.03em;color:var(--ink)}
+.chip.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.chip.curso{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.chip.agente{background:var(--agent-soft);color:var(--agent);border-color:transparent}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+/* ---------- tablas ---------- */
+.tabla-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th{font:600 .68rem var(--body);text-transform:uppercase;letter-spacing:.12em;color:var(--muted);text-align:left;background:var(--bg);padding:10px 14px;white-space:nowrap}
+td{padding:10px 14px;border-top:1px solid var(--line);vertical-align:top}
+tbody tr:hover td{background:var(--surface-2)}
+td.num,th.num{text-align:right}
+tr.total td{font-weight:700;background:var(--bg);color:var(--accent)}
+.no-hecho{color:var(--muted);font-style:italic}
+.bloque-rutina{display:flex;flex-direction:column;gap:8px}
+.bloque-rutina h4{margin:0;font:700 1.05rem var(--display);text-transform:uppercase;letter-spacing:.04em}
+/* ---------- entrenar ---------- */
+.selector-rutinas{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.opcion-rutina{flex-direction:column;align-items:flex-start;text-align:left;gap:4px;padding:14px;min-height:0}
+.opcion-rutina strong{font:700 1.15rem var(--display);text-transform:uppercase}
+.opcion-rutina[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.lista-ej{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.lista-ej li{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line);flex-wrap:wrap}
+.lista-ej li:first-child{border-top:0}
+.lista-ej li.actual{background:var(--accent-soft)}
+.lista-ej .nombre{font-weight:600;flex:1;min-width:140px}
+.lista-ej .esf{font-size:.85rem;color:var(--muted);flex-basis:100%}
+.marca{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:.7rem;font-weight:700}
+.marca.ok{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.marca.saltado{border-style:dashed}
+.ejercicio-form{border:2px solid var(--accent)}
+.stepper{display:inline-flex;align-self:flex-start;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface-2)}
+.stepper button{border:0;border-radius:0;min-width:48px;font-size:1.3rem;background:none}
+.stepper output{min-width:56px;text-align:center;font:700 1.6rem var(--display)}
+.series-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.serie{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;background:var(--surface-2)}
+.serie .etq{font-family:var(--display);text-transform:uppercase;letter-spacing:.05em}
+.serie input{background:var(--surface)}
+.consejo{display:flex;gap:10px;padding:12px 14px;border-radius:10px;background:var(--agent-soft);color:var(--ink);font-size:.92rem}
+.consejo b{color:var(--agent)}
+.consejo>.ic{color:var(--agent);margin-top:2px}
+.barra-sesion{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.progreso{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden;border:1px solid var(--line)}
+.progreso i{display:block;height:100%;background:var(--accent)}
+/* ---------- historial ---------- */
+.sesion-item{padding:0;gap:0;overflow:hidden}
+.sesion-cab{display:flex;align-items:center;gap:14px;padding:14px 18px;background:none;border:0;border-radius:0;width:100%;text-align:left;min-height:0;flex-wrap:wrap}
+.sesion-cab:hover{background:var(--surface-2)}
+.fecha-bloque{display:flex;flex-direction:column;align-items:center;min-width:54px;line-height:1}
+.fecha-bloque b{font:700 1.9rem var(--display)}
+.fecha-bloque span{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.sesion-info{flex:1;min-width:160px;display:flex;flex-direction:column;gap:6px}
+.sesion-datos{font-size:.88rem;color:var(--muted)}
+.chevron{transition:transform .2s;color:var(--muted)}
+[aria-expanded="true"] .chevron{transform:rotate(180deg)}
+.sesion-detalle{padding:4px 18px 18px;display:flex;flex-direction:column;gap:16px;border-top:1px solid var(--line)}
+.archivo{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:.82rem;color:var(--muted)}
+/* ---------- informe ---------- */
+.informe{white-space:pre-wrap;font-size:.93rem;line-height:1.55;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:16px;max-height:460px;overflow:auto;margin:0;font-family:var(--body)}
+.lista-check{display:flex;flex-direction:column;gap:2px;max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
+.lista-check label{padding:8px 10px;border-radius:8px}
+.lista-check label:hover{background:var(--surface-2)}
+.segmentado{display:flex;gap:6px;flex-wrap:wrap}
+.segmentado label{flex:1;min-width:150px;border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.segmentado label{position:relative}
+.segmentado input{position:absolute;top:0;left:0;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
+.segmentado label.sel{border-color:var(--accent);background:var(--accent-soft)}
+.segmentado label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.segmentado label:has(input:focus-visible){outline:2px solid var(--accent)}
+.segmentado b{font-weight:600}
+.segmentado span{font-size:.82rem;color:var(--muted)}
+/* ---------- modal y aviso ---------- */
+.velo{position:fixed;inset:0;background:rgba(0,0,0,.72);display:grid;place-items:center;z-index:50;padding:16px}
+.modal{background:var(--surface);border-radius:14px;max-width:460px;width:100%;padding:22px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal textarea{width:100%;min-height:220px;font:.8rem ui-monospace,Consolas,monospace;background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px}
+.modal.ancho{max-width:720px}
+.legal{max-height:62vh;overflow:auto;padding-right:6px;font-size:.92rem;line-height:1.55}
+.legal h4{margin:16px 0 6px;font:600 1rem var(--display);text-transform:uppercase;letter-spacing:.03em;color:var(--accent)}
+.legal p,.legal li{color:var(--ink)}
+.legal ul{padding-left:20px;margin:6px 0}
+.check.arriba{align-items:flex-start}
+.check.arriba input{margin-top:2px;flex:none}
+.check a,.acceso .ayuda a{color:var(--accent)}
+.instalar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border-color:var(--accent)}
+.instalar p{margin:4px 0 0}
+.codigo-rec{font:600 1.6rem/1.2 ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:.08em;text-align:center;padding:16px;border:1px dashed var(--accent);border-radius:10px;background:var(--surface-2);user-select:all}
+.aviso{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));background:var(--accent);color:var(--accent-ink);padding:12px 18px;border-radius:10px;font-weight:600;z-index:60;box-shadow:var(--shadow);max-width:calc(100% - 32px)}
+@media (max-width:760px){.aviso{bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
+.alerta-datos{position:sticky;top:0;z-index:55;display:flex;gap:12px;align-items:flex-start;justify-content:space-between;background:#3a0d0d;color:#ffd7d7;border:1px solid #ff6b6b;border-radius:10px;padding:12px 14px;margin:0 0 16px;font-weight:600}
+.alerta-datos button{flex:none}
+.medidor{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin:8px 0 4px}
+.medidor i{display:block;height:100%;background:var(--accent)}
+.medidor.alto i{background:#ff6b6b}
+.mas-items{display:flex;justify-content:center;margin-top:4px}
+.pasos{margin:8px 0;padding-left:22px;line-height:1.7}
+main .contenido{position:relative}
+.descarga-movil{display:none}
+@media (max-width:760px){.descarga-movil:not([hidden]){display:inline-flex;position:absolute;top:2px;right:0;border-color:var(--accent);color:var(--accent)}.marca-movil.con-descarga{padding-right:118px}}
+h1,h2,h3,h4,.chip,.nombre,.sesion-info,.opcion-rutina strong{overflow-wrap:anywhere}
+/* La vista ocupa el ancho disponible: así una tabla ancha se desplaza dentro de su recuadro
+   en vez de ensanchar toda la página (en el celular eso achicaba todo). */
+#vista{width:100%;min-width:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="app" id="app">
+  <nav class="nav" id="nav" aria-label="Secciones"></nav>
+  <main><div class="contenido"><a class="marca-movil" id="marcaMovil" href="#inicio" aria-label="Mi Rutina, ir al inicio"></a><button type="button" class="chico descarga-movil" id="descargaMovil" data-action="instalar-app" hidden></button><div class="contenido" id="vista"></div></div></main>
+</div>
+<div id="capaAlerta" aria-live="assertive"></div>
+<div id="capaModal"></div>
+<div id="capaAviso" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* Almacenamiento de Mi Rutina.
+   - En la app de escritorio Java (MiRutinaApp) los datos llegan desde
+     datos/mirutina_app.json (window.__MIRUTINA__) y cada cambio se envía a Java
+     (window.javaApp.guardar) para guardarlo en disco.
+   - Abierto en un navegador, usa localStorage. */
+const Disco = (() => {
+  const escritorio = typeof window.__MIRUTINA__ === "object" && window.__MIRUTINA__ !== null;
+  const memoria = escritorio ? Object.assign({}, window.__MIRUTINA__.claves || {}) : null;
+  let pendiente = false;
+  function enviar() {
+    if (!window.javaApp) { pendiente = true; return; }
+    pendiente = false;
+    const r = String(window.javaApp.guardar(JSON.stringify(memoria)));
+    if (r !== "ok") {
+      console.error("No se pudo guardar: " + r);
+      setTimeout(() => { if (typeof aviso === "function") aviso("No se pudieron guardar tus datos: " + r); }, 0);
+    }
+  }
+  // Java llama a esta función cuando el puente está listo.
+  window.__mirutinaListo = () => {
+    if (pendiente) enviar();
+    if (typeof render === "function") render(); // muestra el estado de Claude
+  };
+  // Errores de la interfaz: en la app de escritorio se muestran en la terminal.
+  window.addEventListener("error", (e) => {
+    if (window.javaApp) window.javaApp.registrarError(String(e.message) + " (línea " + e.lineno + ")");
+  });
+  // Navegador: ¿permite guardar? (modo privado antiguo, cookies bloqueadas…). Si no, se trabaja en memoria.
+  let disponible = true;
+  const temporal = {};
+  if (!escritorio) {
+    try { const k = "__mirutina_prueba__"; localStorage.setItem(k, "1"); localStorage.removeItem(k); }
+    catch (e) { disponible = false; }
+  }
+  return {
+    escritorio,
+    get disponible() { return disponible; },
+    leer(clave) {
+      if (escritorio) return Object.prototype.hasOwnProperty.call(memoria, clave) ? memoria[clave] : null;
+      if (!disponible) return Object.prototype.hasOwnProperty.call(temporal, clave) ? temporal[clave] : null;
+      try { return localStorage.getItem(clave); } catch (e) { return null; }
+    },
+    /** Guarda. Lanza un Error con un mensaje para el usuario si el navegador no pudo guardar. */
+    escribir(clave, valor) {
+      if (escritorio) { memoria[clave] = String(valor); enviar(); return; }
+      if (!disponible) { temporal[clave] = String(valor); return; }
+      try { localStorage.setItem(clave, valor); }
+      catch (e) {
+        const lleno = e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22 || e.code === 1014);
+        throw new Error(lleno
+          ? "El almacenamiento de este navegador está lleno y tu último cambio NO se guardó. Descarga tus datos (Perfil) y elimina entrenamientos antiguos para liberar espacio."
+          : "El navegador no permitió guardar tu último cambio (" + (e && e.name || "error") + ").");
+      }
+    },
+    /** Caracteres usados por Mi Rutina en este navegador (para el medidor de espacio). */
+    usado() {
+      if (escritorio || !disponible) return 0;
+      let n = 0;
+      try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || "").length; } } catch (e) { /* nada */ }
+      return n;
+    },
+  };
+})();
+</script>
+<script>
+"use strict";
+/* =====================================================================
+   MiRutina · versión web
+   Misma lógica que la app Java: modelo, validaciones, formato "||",
+   agente de mejoras y persistencia (aquí en el navegador).
+   ===================================================================== */
+
+// ---------------------------------------------------------------------
+// UTILIDADES
+// ---------------------------------------------------------------------
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const num = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0+$/, ""));
+const miles = (n) => Math.round(n).toLocaleString("es-CL");
+const fallo = (m) => { throw new Error(m); };
+function hoy() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+const fechaLarga = (f) => new Date(f + "T12:00:00").toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const dia = (f) => new Date(f + "T12:00:00").getDate();
+const mes = (f) => new Date(f + "T12:00:00").toLocaleDateString("es-CL", { month: "short" }).replace(".", "");
+const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+// ---------------------------------------------------------------------
+// VALIDACIONES (ValidadorEntrada.java)
+// ---------------------------------------------------------------------
+const V = {
+  texto(t, campo, max) {
+    if (!t || !t.trim()) fallo(campo + " no puede estar vacío.");
+    const l = t.trim().replace(/\s+/g, " ");
+    if (l.length > max) fallo(campo + " no puede superar " + max + " caracteres.");
+    if (l.includes("|")) fallo(campo + " no puede contener el carácter '|'.");
+    return l;
+  },
+  objetivo(t) {
+    if (!t || !t.trim()) fallo("Indica las repeticiones por serie (ej: 10, 8-12 o FALLO).");
+    const l = t.trim().toUpperCase().replace(/ /g, "");
+    if (!/^(\d{1,3}(-\d{1,3})?|FALLO)$/.test(l)) fallo("Repeticiones inválidas. Usa un número (10), un rango (8-12) o FALLO.");
+    if (l.includes("-")) { const [a, b] = l.split("-").map(Number); if (a <= 0 || a > b) fallo("El rango debe ser válido (ej: 8-12)."); }
+    else if (l !== "FALLO" && Number(l) <= 0) fallo("Las repeticiones deben ser mayores que 0.");
+    return l;
+  },
+  reps(valores, series) {
+    if (valores.length !== series) fallo("Ingresa las repeticiones de las " + series + " series.");
+    return valores.map((x, i) => {
+      if (!/^\d+$/.test(String(x).trim())) fallo("Serie " + (i + 1) + ": ingresa un número entero de repeticiones.");
+      const n = Number(x); if (n > 300) fallo("Serie " + (i + 1) + ": máximo 300 repeticiones.");
+      return String(n);
+    }).join(",");
+  },
+  pesos(valores, series) {
+    const n = valores.map((x, i) => {
+      const t = String(x).trim().replace(",", ".");
+      const p = Number(t);
+      if (t === "" || !isFinite(p)) fallo(valores.length > 1 ? "Serie " + (i + 1) + ": ingresa el peso en kg (0 = peso corporal)." : "Ingresa el peso en kg (0 = peso corporal).");
+      if (p < 0 || p > 1000) fallo("Cada peso debe estar entre 0 y 1000 kg.");
+      return num(p);
+    });
+    return (n.length === 1 ? Array(series).fill(n[0]) : n).join(",");
+  },
+  /** Reglas de contraseña (las mismas de Credenciales.java). */
+  clave(c, contacto) {
+    if (!c || c.length < 8) fallo("La contraseña debe tener al menos 8 caracteres.");
+    if (c.length > 64) fallo("La contraseña no puede superar 64 caracteres.");
+    if (!/\p{L}/u.test(c) || !/\d/.test(c)) fallo("La contraseña debe tener letras y números.");
+    if (new Set(c).size < 4) fallo("La contraseña es demasiado simple.");
+    const k = c.toLowerCase(), ct = String(contacto || "").toLowerCase();
+    const usuario = ct.includes("@") ? ct.split("@")[0] : ct.replace(/\D/g, "");
+    if (ct && (k === ct || (usuario.length >= 4 && k.includes(usuario)) || (!ct.includes("@") && usuario.length >= 8 && k.includes(usuario.slice(-8)))))
+      fallo("La contraseña no puede contener tu correo o tu celular.");
+    return c;
+  },
+  decimal(t, campo, min, max) {
+    const n = Number(String(t).replace(",", "."));
+    if (String(t).trim() === "" || !isFinite(n)) fallo(campo + ": ingresa un número.");
+    if (n < min || n > max) fallo(campo + " debe estar entre " + min + " y " + max + ".");
+    return n;
+  },
+  fecha(t) {
+    t = String(t || "").trim();
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+    if (!m) fallo("Elige una fecha válida (formato AAAA-MM-DD, ej: " + hoy() + ").");
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    if (d.getFullYear() !== Number(m[1]) || d.getMonth() !== Number(m[2]) - 1 || d.getDate() !== Number(m[3])) fallo("Esa fecha no existe en el calendario.");
+    if (t > hoy()) fallo("La fecha no puede ser futura.");
+    if (t < "2000-01-01") fallo("La fecha debe ser posterior al año 2000.");
+    return t;
+  },
+};
+
+// ---------------------------------------------------------------------
+// MODELO (Ejercicio, RegistroEjercicio, SesionEntrenamiento)
+// ---------------------------------------------------------------------
+const Ej = {
+  plan: (e) => e.series + "X" + e.objetivo,
+  clave: (e) => (e.grupo + "|" + e.nombre).toUpperCase(),
+  objNum: (e) => (e.objetivo === "FALLO" ? -1 : Number(String(e.objetivo).split("-").pop()) || -1),
+};
+const nums = (s) => String(s || "").split(/[,;]/).map((x) => x.trim()).filter((x) => x !== "" && isFinite(Number(x))).map(Number);
+const Reg = {
+  hecho: (r) => r.series > 0,
+  totalReps: (r) => nums(r.reps).reduce((a, b) => a + Math.trunc(b), 0),
+  volumen(r) { const re = nums(r.reps), p = nums(r.pesos); if (!re.length || !p.length) return 0; return re.reduce((a, x, i) => a + x * (i < p.length ? p[i] : p[p.length - 1]), 0); },
+  pesoMax: (r) => { const p = nums(r.pesos); return p.length ? Math.max(...p) : -1; },
+  repsMin: (r) => { const re = nums(r.reps); return re.length ? Math.min(...re) : -1; },
+  esfuerzo: (r) => (r.series > 0 ? r.series + " series | reps: " + r.reps.replace(/,/g, "/") + " | kg: " + r.pesos.replace(/,/g, "/") : "NO REALIZADO"),
+};
+const Ses = {
+  porRutina(s) { const m = new Map(); for (const r of s.registros) { if (!m.has(r.rutina)) m.set(r.rutina, []); m.get(r.rutina).push(r); } return m; },
+  registro: (s, rutina, e) => s.registros.find((r) => r.rutina.toUpperCase() === rutina.toUpperCase() && Ej.clave(r.ej) === Ej.clave(e)),
+  series: (s) => s.registros.reduce((a, r) => a + r.series, 0),
+  reps: (s) => s.registros.reduce((a, r) => a + Reg.totalReps(r), 0),
+  vol: (s) => s.registros.reduce((a, r) => a + Reg.volumen(r), 0),
+  hechos: (s) => s.registros.filter(Reg.hecho).length,
+};
+const ordenar = (h) => [...h].sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
+
+// ---------------------------------------------------------------------
+// FORMATO DE TEXTO "||" (archivo entrenamiento_fecha.txt y PDF)
+// ---------------------------------------------------------------------
+function tablaTexto(filas) {
+  const n = filas[0].length, w = Array(n).fill(0);
+  filas.forEach((f) => f.forEach((c, i) => (w[i] = Math.max(w[i], String(c).length))));
+  const total = w.reduce((a, b) => a + b, 0) + 4 * (n - 1), out = [];
+  filas.forEach((f, fi) => { out.push(f.map((c, i) => (i === n - 1 ? String(c) : String(c).padEnd(w[i]))).join(" || ")); if (fi === 0) out.push("=".repeat(total)); });
+  return out;
+}
+function filasEstadisticas(s) {
+  const filas = []; let h = 0;
+  for (const [nombre, regs] of Ses.porRutina(s)) {
+    const hechos = regs.filter(Reg.hecho).length; h += hechos;
+    filas.push([nombre, hechos + "/" + regs.length, regs.reduce((a, r) => a + r.series, 0), regs.reduce((a, r) => a + Reg.totalReps(r), 0), num(regs.reduce((a, r) => a + Reg.volumen(r), 0))]);
+  }
+  filas.push(["TOTAL", h + "/" + s.registros.length, Ses.series(s), Ses.reps(s), num(Ses.vol(s))]);
+  return filas;
+}
+function textoSesion(s) {
+  const l = ["ENTRENAMIENTO DEL " + s.fecha, ""];
+  for (const [n, regs] of Ses.porRutina(s)) {
+    l.push("MIRUTINA: " + n, "FECHA DE ENTRENAMIENTO: " + s.fecha,
+      ...tablaTexto([["EJERCICIO", "SERIES Y SUS REPETICIONES", "MI ESFUERZO"], ...regs.map((r) => [r.ej.nombre, Ej.plan(r.ej), Reg.esfuerzo(r)])]), "");
+  }
+  l.push("ESTADÍSTICAS DEL ENTRENAMIENTO", ...tablaTexto([["RUTINA", "EJERCICIOS HECHOS", "TOTAL SERIES", "TOTAL REPETICIONES", "VOLUMEN (KG)"], ...filasEstadisticas(s)]));
+  return l.join("\n");
+}
+function textoArchivo(s) {
+  const u = estado.usuario;
+  return ["MI RUTINA - HISTORIAL DE ENTRENAMIENTO", u ? "USUARIO: " + nombreMostrar(u) : "", "ARCHIVO: " + s.archivo, "", textoSesion(s)].join("\n");
+}
+function textoHistorialCompleto() {
+  const o = ordenar(estado.historial), u = estado.usuario;
+  const partes = ["MiRutina - Historial completo de mis entrenamientos", u ? "Usuario: " + nombreMostrar(u) : "", "",
+    "RESUMEN DE TODOS MIS ENTRENAMIENTOS", ...tablaTexto([["SESIONES", "TOTAL SERIES", "TOTAL REPETICIONES", "VOLUMEN (KG)"],
+      [o.length, o.reduce((a, s) => a + Ses.series(s), 0), o.reduce((a, s) => a + Ses.reps(s), 0), num(o.reduce((a, s) => a + Ses.vol(s), 0))]])];
+  for (const s of o) partes.push("", "Entrenamiento " + s.fecha + "  (" + s.archivo + ")", textoSesion(s).split("\n").slice(1).join("\n"));
+  return partes.join("\n");
+}
+
+// ---------------------------------------------------------------------
+// AGENTE DE MEJORAS (MotorRecomendaciones.java)
+// ---------------------------------------------------------------------
+const kg = (p) => (p === 0 ? "peso corporal" : num(p) + " kg");
+function accion(plan, u) {
+  if (!Reg.hecho(u)) return "No lo realizaste la última vez: retómalo con una carga que te permita completar las " + plan.series + " series.";
+  const peso = Reg.pesoMax(u) >= 0 ? kg(Reg.pesoMax(u)) : "tu carga actual";
+  if (u.series < plan.series) return "Completaste " + u.series + " de " + plan.series + " series: mantén " + peso + " y prioriza completar todas las series antes de subir carga.";
+  const obj = Ej.objNum(plan);
+  if (obj <= 0) return "Plan al fallo: intenta superar tus " + Reg.totalReps(u) + " repeticiones totales con " + peso + ".";
+  if (Reg.repsMin(u) >= obj) return "Llegaste a " + obj + "+ repeticiones en todas las series con " + peso + ": puedes subir la carga con el incremento mínimo disponible.";
+  return "Completaste las series, pero no todas llegaron a " + obj + " repeticiones: mantén " + peso + " y busca sumar repeticiones.";
+}
+function registrosDe(e, h) { return ordenar(h).flatMap((s) => s.registros.filter((r) => Ej.clave(r.ej) === Ej.clave(e))); }
+function sugerencia(e) {
+  const regs = registrosDe(e, estado.historial); if (!regs.length) return null;
+  const u = regs[regs.length - 1];
+  return { ultimo: Reg.esfuerzo(u), accion: accion(e, u) };
+}
+function informeSesiones(h) {
+  const o = ordenar(h), grupos = new Map();
+  for (const s of o) for (const r of s.registros) { const k = Ej.clave(r.ej); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(r); }
+  const l = ["ANÁLISIS DEL AGENTE MIRUTINA", "Sesiones analizadas: " + o.length + " (del " + o[0].fecha + " al " + o[o.length - 1].fecha + ")", "Ejercicios distintos: " + grupos.size, ""];
+  let i = 1;
+  for (const regs of grupos.values()) {
+    const u = regs[regs.length - 1], e = u.ej;
+    l.push(i++ + ". " + e.nombre + " [" + e.grupo + "] - plan " + Ej.plan(e) + " - " + regs.length + " registro(s)", "   - Último registro: " + Reg.esfuerzo(u) + ".", "   - " + accion(e, u));
+    const hechos = regs.filter(Reg.hecho);
+    if (hechos.length >= 2) {
+      const a = hechos[hechos.length - 2], b = hechos[hechos.length - 1], pa = Reg.pesoMax(a), pb = Reg.pesoMax(b);
+      if (pb > pa) l.push("   - Progresión de carga: subiste de " + kg(pa) + " a " + kg(pb) + ".");
+      else if (pb < pa) l.push("   - Tu carga máxima bajó de " + kg(pa) + " a " + kg(pb) + ". Observa si se repite en los próximos entrenamientos.");
+      else if (Reg.totalReps(b) > Reg.totalReps(a)) l.push("   - Mismo peso (" + kg(pb) + ") pero más repeticiones totales (" + Reg.totalReps(a) + " -> " + Reg.totalReps(b) + "): hay progreso.");
+      else l.push("   - Mismo peso (" + kg(pb) + ") sin aumento de repeticiones respecto al registro anterior.");
+    }
+    if (hechos.length >= 3) {
+      const t = hechos.slice(-3), p = Reg.pesoMax(t[0]);
+      if (t.every((r) => Reg.pesoMax(r) === p) && Reg.totalReps(t[1]) <= Reg.totalReps(t[0]) && Reg.totalReps(t[2]) <= Reg.totalReps(t[1]))
+        l.push("   - Posible estancamiento: 3 registros seguidos con " + kg(p) + " sin aumentar repeticiones. Considera variar el estímulo (descanso, rango de repeticiones o técnica).");
+    }
+    l.push("");
+  }
+  return l.join("\n").trim();
+}
+function informeRutinas(rutinas) {
+  const l = ["ANÁLISIS DEL AGENTE MIRUTINA - RUTINAS", ""], g = new Map();
+  for (const r of rutinas) {
+    l.push("Rutina " + r.nombre + " (objetivo: " + r.objetivo + ")", "   - " + r.ejercicios.length + " ejercicio(s), " + r.ejercicios.reduce((a, e) => a + e.series, 0) + " series planificadas por sesión.", "");
+    for (const e of r.ejercicios) g.set(e.grupo.toUpperCase(), (g.get(e.grupo.toUpperCase()) || 0) + e.series);
+  }
+  l.push("Series planificadas por grupo muscular (sumando todas las rutinas):");
+  let menor = null, min = Infinity;
+  for (const [k, v] of g) { l.push("   - " + k + ": " + v + " series"); if (v < min) { min = v; menor = k; } }
+  if (g.size > 1) l.push("", "El grupo con menos series planificadas es " + menor + " (" + min + "). Revisa si eso coincide con tu objetivo.");
+  return l.join("\n");
+}
+
+// ---------------------------------------------------------------------
+// PERSISTENCIA (datos_mirutina.json + sesion_en_curso.json)
+// ---------------------------------------------------------------------
+const CLAVE = "mirutina-web-v2";
+const CLAVE_ANTERIOR = "mirutina-demo-v1";
+const USUARIO_BASE = { nombre: "Usuario", apellido: "de prueba", peso: 75, altura: 175 };
+
+/* Datos ficticios de prueba: 3 rutinas y 15 entrenamientos (sep-nov 2026).
+   Incluyen progresión de cargas, series incompletas, un ejercicio no realizado,
+   un estancamiento y una baja de peso, para probar el agente de mejoras. */
+function EJEMPLO(usuario) {
+  const E = (grupo, nombre, series, objetivo, base, inc) => ({ e: { grupo, nombre, series, objetivo }, base, inc });
+  const R = [
+    { nombre: "PECHO Y TRÍCEPS", objetivo: "HIPERTROFIA", ej: [
+      E("PECHO", "PRESS BANCA PLANO", 4, "10", 50, 2.5), E("PECHO", "PRESS INCLINADO CON MANCUERNAS", 3, "10", 18, 1),
+      E("PECHO", "APERTURAS EN POLEA", 3, "12", 12.5, 1.25), E("TRÍCEPS", "FONDOS EN PARALELAS", 3, "FALLO", 0, 0),
+      E("TRÍCEPS", "EXTENSIÓN EN POLEA", 3, "12", 20, 2.5)] },
+    { nombre: "ESPALDA Y BÍCEPS", objetivo: "HIPERTROFIA", ej: [
+      E("ESPALDA", "JALÓN AL PECHO", 4, "10", 45, 2.5), E("ESPALDA", "REMO CON BARRA", 4, "8", 40, 2.5),
+      E("ESPALDA", "REMO EN POLEA BAJA", 3, "12", 35, 2.5), E("BÍCEPS", "CURL CON BARRA", 3, "10", 20, 1.25),
+      E("BÍCEPS", "CURL MARTILLO", 3, "12", 10, 1)] },
+    { nombre: "PIERNAS", objetivo: "FUERZA", ej: [
+      E("CUÁDRICEPS", "SENTADILLA", 5, "5", 60, 5), E("ISQUIOTIBIALES", "PESO MUERTO RUMANO", 4, "8", 50, 5),
+      E("CUÁDRICEPS", "PRENSA", 4, "10", 100, 10), E("GEMELOS", "ELEVACIÓN DE TALONES", 4, "15", 40, 5)] },
+  ];
+  const agenda = [["2026-09-14", 0], ["2026-09-16", 1], ["2026-09-18", 2], ["2026-09-22", 0], ["2026-09-24", 1], ["2026-09-27", 2],
+    ["2026-10-02", 0], ["2026-10-06", 1], ["2026-10-09", 2], ["2026-10-15", 0], ["2026-10-21", 1], ["2026-10-24", 2],
+    ["2026-10-29", 0], ["2026-11-03", 1], ["2026-11-05", 2]];
+  const redondear = (v) => Math.round(v / 1.25) * 1.25;
+  const veces = [0, 0, 0];
+  const historial = agenda.map(([fecha, i]) => {
+    const r = R[i], k = veces[i]++;
+    const registros = r.ej.map((x, pos) => {
+      const e = x.e;
+      if (e.nombre === "CURL MARTILLO" && fecha === "2026-10-06") return { rutina: r.nombre, ej: { ...e }, series: 0, reps: "-", pesos: "-" };
+      let series = e.series, peso = redondear(x.base + x.inc * k), reps;
+      if (e.objetivo === "FALLO") { peso = 0; reps = Array.from({ length: series }, (_, n) => 10 + k - n * 2); }
+      else { const t = Number(e.objetivo); reps = Array.from({ length: series }, (_, n) => ((k + pos) % 3 === 1 && n === series - 1 ? t - 2 : t)); }
+      if (e.nombre === "PESO MUERTO RUMANO" && k >= 2) { peso = 60; reps = [8, 8, 7, 7]; }
+      if (e.nombre === "REMO CON BARRA" && fecha === "2026-11-03") peso -= 5;
+      if (e.nombre === "PRENSA" && fecha === "2026-10-24") { series = 3; reps = reps.slice(0, 3); }
+      return { rutina: r.nombre, ej: { ...e }, series, reps: reps.join(","), pesos: Array(series).fill(num(peso)).join(",") };
+    });
+    return { id: "ej-" + fecha, fecha, archivo: "entrenamiento_" + fecha + ".txt", registros };
+  });
+  return {
+    usuario: usuario || { ...USUARIO_BASE },
+    rutinas: R.map((r) => ({ nombre: r.nombre, objetivo: r.objetivo, ejercicios: r.ej.map((x) => ({ ...x.e })) })),
+    historial, reco: null, recoFecha: null, agente: false, borrador: null,
+  };
+}
+function normalizar(d) {
+  const e = Object.assign({ usuario: null, rutinas: [], historial: [], reco: null, recoFecha: null, agente: false, borrador: null }, d);
+  e.historial.forEach((s) => { s.id = s.id || nuevoId(); });
+  if (e.borrador) e.borrador.id = e.borrador.id || nuevoId();
+  return e;
+}
+/* Perfiles en este dispositivo:
+   { perfiles: { "<id>": { tipo: "correo"|"celular", valor, creado, consentimiento, datos } }, activo: "<id>"|null, ultimo }
+   Las contraseñas NO están aquí: las guarda Java en datos/credenciales.json (hash PBKDF2).
+   Cada perfil guarda sus propias rutinas, historial y entrenamiento en curso. */
+const CLAVE_APP = "mirutina-web-v3";
+function leerAlmacen() {
+  // Nunca se entra directo: siempre se pide la contraseña al abrir la app.
+  try { const t = Disco.leer(CLAVE_APP); if (t) { const a = JSON.parse(t); return { perfiles: a.perfiles || {}, activo: null, ultimo: a.ultimo || null }; } } catch (e) { /* sin almacenamiento */ }
+  return { perfiles: {}, activo: null, ultimo: null };
+}
+/** Escribe todos los perfiles. Devuelve true si quedó guardado; si no, muestra una alerta fija. */
+function escribirAlmacen() {
+  try {
+    const texto = JSON.stringify(almacen);
+    Disco.escribir(CLAVE_APP, texto);
+    ultimoGuardado = texto;
+    alertaDatos(null);
+    return true;
+  } catch (e) {
+    alertaDatos(e.message);
+    return false;
+  }
+}
+function guardar() { if (!almacen.activo || !estado) return false; almacen.perfiles[almacen.activo].datos = estado; return escribirAlmacen(); }
+let ultimoGuardado = null;
+/** Alerta fija (no desaparece sola) cuando los datos no se pueden guardar. null = ocultar. */
+function alertaDatos(texto) {
+  const capa = document.getElementById("capaAlerta");
+  if (!capa) return;
+  if (!texto && !Disco.disponible && !Disco.escritorio)
+    texto = "Este navegador bloquea el almacenamiento (por ejemplo, en modo privado): lo que registres no se podrá guardar y se perderá al cerrar la página.";
+  capa.innerHTML = texto ? `<div class="alerta-datos" role="alert"><span>${esc(texto)}</span>${estado ? '<button class="chico" data-action="ir" data-a="perfil">Ver mis datos</button>' : ""}</div>` : "";
+  const vista = document.getElementById("vista");
+  if (vista && capa.firstChild && vista.parentNode && capa.parentNode !== vista.parentNode) vista.parentNode.insertBefore(capa, vista);
+}
+function datosAnteriores() {
+  try { const t = Disco.leer(CLAVE); if (t) return JSON.parse(t); } catch (e) { /* nada */ }
+  return null;
+}
+/** Correo o celular chileno -> { tipo, valor, id } normalizado. */
+function identificar(texto) {
+  const t = String(texto || "").trim();
+  if (!t) fallo("Ingresa tu correo o tu número de celular.");
+  if (t.includes("@")) {
+    const correo = t.toLowerCase();
+    if (correo.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) fallo("Revisa tu correo (ej: nombre@correo.cl).");
+    return { tipo: "correo", valor: correo, id: "correo:" + correo };
+  }
+  if (/[a-z]/i.test(t)) fallo("Ingresa un correo válido o un celular de 9 dígitos.");
+  let d = t.replace(/\D/g, "");
+  if (d.length === 11 && d.startsWith("569")) d = d.slice(2);
+  if (d.length !== 9 || !d.startsWith("9")) fallo("Ingresa un celular chileno de 9 dígitos que empiece con 9 (ej: 9 1234 5678).");
+  return { tipo: "celular", valor: "+56" + d, id: "celular:+56" + d };
+}
+const formatoCelular = (v) => v.replace(/^\+56(\d)(\d{4})(\d{4})$/, "+56 $1 $2 $3");
+const contactoDe = (u) => (u.correo ? u.correo : formatoCelular(u.celular || ""));
+function nombreMostrar(u) {
+  const n = [u.nombre, u.apellido].filter(Boolean).join(" ");
+  return n || (u.correo ? u.correo.split("@")[0] : formatoCelular(u.celular || ""));
+}
+// ---------------------------------------------------------------------
+// INICIO DE SESIÓN
+// En la app de escritorio la contraseña la verifica Java (Credenciales.java:
+// hash PBKDF2, bloqueo tras 5 intentos y código de recuperación) y Java lleva
+// la sesión. Abierta en un navegador (versión de prueba) se usa WebCrypto.
+// ---------------------------------------------------------------------
+const TERMINOS_VERSION = "1.0";
+const CONTACTO_PRIVACIDAD = "[completar: correo de contacto]";
+const Seguridad = (() => {
+  const java = () => Boolean(window.javaApp && window.javaApp.entrar);
+  const llamar = (m, ...a) => JSON.parse(String(window.javaApp[m](...a)));
+  // --- navegador
+  const CLAVE_CRED = "mirutina-credenciales";
+  const leerC = () => { try { return JSON.parse(Disco.leer(CLAVE_CRED) || "{}"); } catch (e) { return {}; } };
+  const escribirC = (c) => Disco.escribir(CLAVE_CRED, JSON.stringify(c));
+  const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const deb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const ALFA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const normCod = (c) => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  async function derivar(clave, sal) {
+    if (!window.crypto || !crypto.subtle) fallo("Este navegador no permite proteger contraseñas. Usa la app de escritorio.");
+    const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(clave), "PBKDF2", false, ["deriveBits"]);
+    return b64(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: sal, iterations: 210000 }, k, 256));
+  }
+  async function asignar(c, clave) { const sal = crypto.getRandomValues(new Uint8Array(16)); c.sal = b64(sal); c.hash = await derivar(clave, sal); }
+  async function nuevoCodigo(c) {
+    const r = crypto.getRandomValues(new Uint32Array(12));
+    const cod = [...r].map((n, i) => (i && i % 4 === 0 ? "-" : "") + ALFA[n % ALFA.length]).join("");
+    const sal = crypto.getRandomValues(new Uint8Array(16)); c.salCod = b64(sal); c.hashCod = await derivar(normCod(cod), sal);
+    return cod;
+  }
+  const segBloqueo = (c) => Math.max(0, Math.ceil((((c && c.hasta) || 0) - Date.now()) / 1000));
+  const msgBloqueo = (s) => "Por seguridad, el perfil quedó bloqueado. Intenta de nuevo en " + (Math.ceil(s / 60) <= 1 ? "1 minuto." : Math.ceil(s / 60) + " minutos.");
+  function fallar(todas, id, msg) {
+    const c = todas[id]; c.fallidos = (c.fallidos || 0) + 1;
+    if (c.fallidos >= 5) {
+      c.hasta = Date.now() + Math.min(3600000, 300000 * 2 ** (c.bloqueos || 0)); c.bloqueos = (c.bloqueos || 0) + 1; c.fallidos = 0;
+      escribirC(todas); return { ok: false, mensaje: msg + " " + msgBloqueo(segBloqueo(c)) };
+    }
+    escribirC(todas); const q = 5 - c.fallidos;
+    return { ok: false, mensaje: msg + " Te queda" + (q === 1 ? " 1 intento" : "n " + q + " intentos") + " antes de un bloqueo temporal." };
+  }
+  const limpiar = (c) => { c.fallidos = 0; c.bloqueos = 0; c.hasta = 0; };
+  let sesionWeb = null;
+  const valida = (clave, contacto) => { try { V.clave(clave, contacto); return null; } catch (x) { return { ok: false, mensaje: x.message }; } };
+  return {
+    async estado(id) {
+      if (java()) return llamar("estadoClave", id);
+      const c = leerC()[id]; return { tiene: Boolean(c), bloqueo: segBloqueo(c) };
+    },
+    async crear(id, clave, contacto) {
+      if (java()) return llamar("crearClave", id, clave, contacto);
+      const malo = valida(clave, contacto); if (malo) return malo;
+      const todas = leerC(); if (todas[id]) return { ok: false, mensaje: "Este perfil ya tiene contraseña. Entra con ella." };
+      const c = {}; await asignar(c, clave); const codigo = await nuevoCodigo(c);
+      todas[id] = c; escribirC(todas); sesionWeb = id; return { ok: true, codigo };
+    },
+    async entrar(id, clave, contacto) {
+      if (java()) return llamar("entrar", id, clave, contacto);
+      const todas = leerC(), c = todas[id];
+      if (!c) return { ok: false, mensaje: "Este perfil todavía no tiene contraseña." };
+      const s = segBloqueo(c); if (s) return { ok: false, mensaje: msgBloqueo(s) };
+      if (await derivar(clave, deb64(c.sal)) !== c.hash) return fallar(todas, id, "Contraseña incorrecta.");
+      limpiar(c); escribirC(todas); sesionWeb = id; return { ok: true };
+    },
+    async recuperar(id, codigo, nueva, contacto) {
+      if (java()) return llamar("recuperarClave", id, codigo, nueva, contacto);
+      const todas = leerC(), c = todas[id];
+      if (!c) return { ok: false, mensaje: "Este perfil todavía no tiene contraseña." };
+      const s = segBloqueo(c); if (s) return { ok: false, mensaje: msgBloqueo(s) };
+      const malo = valida(nueva, contacto); if (malo) return malo;
+      if (!normCod(codigo) || await derivar(normCod(codigo), deb64(c.salCod)) !== c.hashCod) return fallar(todas, id, "Código de recuperación incorrecto.");
+      await asignar(c, nueva); limpiar(c); const nuevo = await nuevoCodigo(c); escribirC(todas); sesionWeb = id;
+      return { ok: true, codigo: nuevo };
+    },
+    async cambiar(actual, nueva, contacto) {
+      if (java()) return llamar("cambiarClave", actual, nueva);
+      const malo = valida(nueva, contacto); if (malo) return malo;
+      const todas = leerC(), c = todas[sesionWeb];
+      if (!c) return { ok: false, mensaje: "Inicia sesión para cambiar tu contraseña." };
+      const s = segBloqueo(c); if (s) return { ok: false, mensaje: msgBloqueo(s) };
+      if (await derivar(actual, deb64(c.sal)) !== c.hash) return fallar(todas, sesionWeb, "Tu contraseña actual no es correcta.");
+      await asignar(c, nueva); limpiar(c); escribirC(todas); return { ok: true };
+    },
+    async eliminar(clave) {
+      if (java()) return llamar("eliminarCuenta", clave);
+      const id = sesionWeb, r = await this.entrar(id, clave);
+      if (!r.ok) return r;
+      const todas = leerC(); delete todas[id]; escribirC(todas); sesionWeb = null; return { ok: true, id };
+    },
+    async exportar(texto, nombre) {
+      if (java()) return llamar("exportarDatos", texto);
+      // En el navegador: se copia el JSON (pégalo en un archivo .json).
+      copiar(texto, nombre); return { ok: true, copiado: true };
+    },
+    salir() { if (java()) window.javaApp.salir(); sesionWeb = null; },
+  };
+})();
+const LEGAL = {
+  privacidad: { titulo: "Política de privacidad", html: `
+    <p><b>Versión ${TERMINOS_VERSION}, vigente desde el 8 de noviembre de 2026.</b> En esta versión de Mi Rutina tus datos se guardan solo en tu dispositivo; nadie más los recibe, salvo Anthropic cuando tú pides un análisis de Claude.</p>
+    <h4>1. Responsable</h4><p>Camilo Fuenzalida. Contacto para privacidad: ${CONTACTO_PRIVACIDAD}.</p>
+    <h4>2. Datos que tratamos</h4><ul>
+      <li>Correo o celular (para identificar tu perfil) y tu contraseña, guardada solo como hash PBKDF2, nunca la contraseña.</li>
+      <li>Nombre, apellido, peso y altura (opcionales).</li>
+      <li>Rutinas, entrenamientos, series, repeticiones y cargas.</li>
+      <li>Fecha y versión de los términos que aceptaste, y cuántas consultas a Claude haces por día y mes.</li></ul>
+    <p>El peso, la altura y los entrenamientos pueden considerarse datos relativos a la salud (datos sensibles). Por eso pedimos tu consentimiento expreso y separado.</p>
+    <h4>3. Para qué</h4><p>Registrar tus rutinas e historial, mostrar estadísticas, generar informes de mejoras y proteger tu perfil. No usamos tus datos para publicidad, no los vendemos y no creamos perfiles comerciales. Base legal: tu consentimiento y la prestación del servicio que solicitas.</p>
+    <h4>4. Dónde se guardan y quién los recibe</h4><ul>
+      <li>En tu dispositivo, en la carpeta de la app. No se envían a servidores de Mi Rutina.</li>
+      <li>Claude (Anthropic, Estados Unidos): solo si la función está activada y tú pides un informe. Se envían tu peso, altura, rutinas e historiales elegidos; nunca tu nombre, correo ni celular. Es una transferencia internacional que ocurre solo con tu acción en cada consulta.</li>
+      <li>Nadie más, salvo obligación legal o requerimiento de una autoridad competente.</li></ul>
+    <h4>5. Conservación</h4><p>Mientras mantengas tu perfil. Si lo eliminas, se borran de inmediato tus datos y tu contraseña de este dispositivo.</p>
+    <h4>6. Seguridad</h4><p>Contraseña con hash PBKDF2-HMAC-SHA256 y sal aleatoria; bloqueo temporal tras 5 intentos fallidos; código de recuperación de un solo uso; conexión cifrada con Claude. Los archivos de datos no están cifrados en el disco: protege tu computador con su propia contraseña.</p>
+    <h4>7. Tus derechos</h4><p>Acceso, rectificación, supresión, oposición, portabilidad y bloqueo. En la app: Perfil → Descargar mis datos (acceso y portabilidad), Perfil → Mis datos (rectificación) y Perfil → Eliminar mi perfil (supresión y retiro del consentimiento). Para oposición o bloqueo, o cualquier consulta, escribe a ${CONTACTO_PRIVACIDAD}. Respondemos dentro de 30 días corridos, prorrogables una vez por otros 30. Puedes reclamar ante la Agencia de Protección de Datos Personales.</p>
+    <h4>8. Retiro del consentimiento</h4><p>Lo retiras con la misma facilidad con que lo diste, eliminando tu perfil. No afecta lo tratado antes.</p>
+    <h4>9. Menores de edad</h4><p>Mi Rutina es solo para mayores de 18 años.</p>
+    <h4>10. Recomendaciones automáticas</h4><p>El agente Mi Rutina compara tus últimos registros de cada ejercicio con el plan de tu rutina; Claude analiza los datos que eliges. Son sugerencias, no decisiones: no producen efectos jurídicos ni reemplazan a un profesional.</p>
+    <h4>11. Cambios y normativa</h4><p>Si cambiamos esta política, la app te pedirá aceptar la nueva versión. Se rige por la Ley 19.628, modificada por la Ley 21.719.</p>` },
+  terminos: { titulo: "Términos de uso", html: `
+    <p><b>Versión ${TERMINOS_VERSION}, vigente desde el 8 de noviembre de 2026.</b> Al crear tu perfil aceptas estos términos y la Política de privacidad.</p>
+    <h4>1. El servicio</h4><p>Mi Rutina te permite crear rutinas, registrar tus sesiones, revisar tu historial y recibir sugerencias del agente Mi Rutina y, si está activado, de Claude. En esta versión el uso es gratuito.</p>
+    <h4>2. Quién puede usarla</h4><p>Personas de 18 años o más. Cada perfil es personal.</p>
+    <h4>3. Tu contraseña</h4><p>Mantén en reserva tu contraseña y tu código de recuperación. Si pierdes ambos no podremos recuperar tu perfil, porque no guardamos tu contraseña.</p>
+    <h4>4. Uso aceptable</h4><p>No uses Mi Rutina para fines ilegales, para intentar vulnerar su seguridad o acceder a perfiles ajenos, ni para copiarla o revenderla.</p>
+    <h4>5. No es consejo médico</h4><p>Mi Rutina no es un servicio médico ni reemplaza a un médico, kinesiólogo o entrenador. Consulta a un profesional antes de empezar un programa de ejercicios, en especial si tienes una lesión o condición de salud. Si sientes dolor, mareo o malestar, detén el ejercicio.</p>
+    <h4>6. Inteligencia artificial</h4><p>Las sugerencias del agente y de Claude se basan solo en tus registros y pueden contener errores: revísalas con criterio. Las consultas a Claude tienen un límite por usuario.</p>
+    <h4>7. Propiedad intelectual</h4><p>Mi Rutina, su código, diseño y logo pertenecen a Camilo Fuenzalida. Todos los derechos reservados. Fuentes Oswald y Montserrat bajo licencia SIL Open Font License 1.1. Tus datos son tuyos.</p>
+    <h4>8. Responsabilidad</h4><p>En la medida que la ley lo permita, no respondemos por lesiones derivadas de aplicar sugerencias sin supervisión profesional ni por pérdidas de datos causadas por fallas de tu dispositivo. Nada de esto limita tus derechos como consumidor bajo la Ley 19.496.</p>
+    <h4>9. Cambios, término y ley aplicable</h4><p>Si actualizamos estos términos, la app te pedirá aceptarlos de nuevo. Puedes dejar de usar Mi Rutina cuando quieras eliminando tu perfil. Se rigen por las leyes de Chile. Contacto: ${CONTACTO_PRIVACIDAD}.</p>` },
+};
+function verLegal(doc) {
+  const d = LEGAL[doc]; if (!d) return;
+  const capa = $("#capaModal");
+  capa.innerHTML = `<div class="velo" role="dialog" aria-modal="true" aria-labelledby="legalTit"><div class="modal ancho">
+    <h3 id="legalTit">${esc(d.titulo)}</h3><div class="legal">${d.html}</div>
+    <div class="acciones" style="justify-content:flex-end"><button type="button" class="primario" id="mCerrar">Cerrar</button></div></div></div>`;
+  const cerrar = () => { capa.innerHTML = ""; document.removeEventListener("keydown", tecla); };
+  const tecla = (e) => { if (e.key === "Escape") cerrar(); };
+  document.addEventListener("keydown", tecla);
+  $("#mCerrar").onclick = cerrar;
+  $(".velo").onclick = (e) => { if (e.target.classList.contains("velo")) cerrar(); };
+  $("#mCerrar").focus();
+}
+/** Las tres casillas de consentimiento; null si falta alguna. */
+function leerConsentimiento() {
+  if (!$("#cEdad")?.checked || !$("#cTerminos")?.checked || !$("#cSalud")?.checked) return null;
+  return { version: TERMINOS_VERSION, fecha: new Date().toISOString(), mayorDeEdad: true, datosSalud: true };
+}
+const necesitaTerminos = (id) => (almacen.perfiles[id]?.consentimiento?.version !== TERMINOS_VERSION);
+async function irAEntrar(id) {
+  const pf = almacen.perfiles[id]; if (!pf) return;
+  const ident = { tipo: pf.tipo, valor: pf.valor, id };
+  const nombre = nombreMostrar({ ...(pf.datos?.usuario || {}), [pf.tipo]: pf.valor });
+  const e = await Seguridad.estado(id);
+  ui.acceso = { modo: e.tiene ? "entrar" : "migrar", ident, nombre,
+    error: e.bloqueo ? "Por seguridad, el perfil está bloqueado. Intenta de nuevo en " + Math.max(1, Math.ceil(e.bloqueo / 60)) + " minuto(s)." : "" };
+  render();
+}
+/** Abre el perfil después de verificar la contraseña. */
+function entrarAlPerfil(id, mensaje, seccion) {
+  if (necesitaTerminos(id)) {
+    const pf = almacen.perfiles[id];
+    ui.acceso = { modo: "terminos", ident: { tipo: pf.tipo, valor: pf.valor, id }, mensaje, seccion }; render(); return;
+  }
+  abrirSesion(id); almacen.ultimo = almacen.perfiles[id].valor; escribirAlmacen();
+  aviso(mensaje || "Hola de nuevo, " + nombreMostrar(estado.usuario)); ir(seccion || "inicio");
+}
+/** Pide la contraseña en un modal (para acciones delicadas). Devuelve la contraseña o null. */
+function pedirClave({ titulo, texto, ok }) {
+  return new Promise((resolve) => {
+    const capa = $("#capaModal");
+    capa.innerHTML = `<div class="velo" role="dialog" aria-modal="true" aria-labelledby="modalTit"><form class="modal" id="formModalClave" novalidate>
+      <h3 id="modalTit">${esc(titulo)}</h3><p class="muted">${esc(texto)}</p>
+      <div class="campo"><label for="mClave">Tu contraseña</label><input id="mClave" type="password" autocomplete="current-password" maxlength="64"></div>
+      <div class="acciones" style="justify-content:flex-end"><button type="button" id="mNo">Cancelar</button>
+      <button type="submit" id="mSi" class="lleno-peligro">${esc(ok)}</button></div></form></div>`;
+    const cerrar = (v) => { capa.innerHTML = ""; document.removeEventListener("keydown", tecla); resolve(v); };
+    const tecla = (e) => { if (e.key === "Escape") cerrar(null); };
+    document.addEventListener("keydown", tecla);
+    $("#mNo").onclick = () => cerrar(null);
+    $("#formModalClave").onsubmit = (e) => { e.preventDefault(); e.stopPropagation(); const v = $("#mClave").value; if (v) cerrar(v); };
+    $("#mClave").focus();
+  });
+}
+function crearPerfil(ident) {
+  const contacto = { [ident.tipo]: ident.valor };
+  const previos = Object.keys(almacen.perfiles).length === 0 ? datosAnteriores() : null;
+  const datos = previos
+    ? normalizar({ ...previos, usuario: { ...(previos.usuario || {}), ...contacto } })
+    : normalizar({ usuario: contacto, rutinas: [], historial: [], reco: null, recoFecha: null, agente: false, borrador: null });
+  almacen.perfiles[ident.id] = { tipo: ident.tipo, valor: ident.valor, creado: hoy(), datos };
+  return Boolean(previos);
+}
+function abrirSesion(id) {
+  almacen.activo = id; estado = normalizar(almacen.perfiles[id].datos); escribirAlmacen();
+  Object.assign(ui, { rutinaActiva: null, abiertos: new Set(), filtroFecha: "", creando: false, nuevaRutina: null, seleccion: null, seleccionManual: false, informeNuevo: false, acceso: null, consultaIA: null, consultandoIA: false, verHistorial: PAGINA_INICIAL, verSeleccion: 60 });
+}
+function cerrarSesion() {
+  guardar(); almacen.activo = null; estado = null; escribirAlmacen(); Seguridad.salir();
+  ui.acceso = null; ui.consultaIA = null; ui.consultandoIA = false; history.replaceState(null, "", location.pathname + location.search); render();
+}
+function nombreArchivo(s) {
+  const base = "entrenamiento_" + s.fecha, usados = new Set(estado.historial.map((x) => x.archivo));
+  let n = base + ".txt", c = 2;
+  while (usados.has(n)) n = base + "_" + c++ + ".txt";
+  return n;
+}
+const buscarRutina = (n) => estado.rutinas.find((r) => r.nombre.toUpperCase() === n.trim().toUpperCase());
+
+const PAGINA_INICIAL = 30;
+const almacen = leerAlmacen();
+let estado = null; // se abre un perfil solo después de su contraseña
+const ui = {
+  acceso: null,                // pantalla de acceso: { modo: entrar|crear|migrar|recuperar|codigo|terminos, ident, ... }
+  ultimoAcceso: almacen.ultimo || "",
+  seleccionManual: false,      // true cuando el usuario eligió historiales a mano
+  consultaIA: null,            // consulta a Claude en curso { id, perfil, titulo, local }
+  consultandoIA: false,
+  rutinaActiva: null,          // rutina abierta en el entrenamiento
+  porSerie: false,             // peso distinto por serie
+  abiertos: new Set(),         // sesiones del historial expandidas
+  filtroFecha: "",
+  creando: false,              // formulario de rutina visible
+  nuevaRutina: null,
+  tipoInforme: "completo",
+  seleccion: null,             // ids de historiales elegidos para el informe
+  informeNuevo: false,
+  verHistorial: PAGINA_INICIAL,  // tarjetas visibles en el historial
+  verSeleccion: 60,            // casillas visibles en Mejoras
+  ocupado: false,              // formulario esperando una respuesta (evita doble envío)
+};
+
+// ---------------------------------------------------------------------
+// MODAL Y AVISOS (sin alert/confirm del navegador)
+// ---------------------------------------------------------------------
+function confirmar({ titulo, texto, ok = "Confirmar", peligro = false }) {
+  return new Promise((resolve) => {
+    const capa = $("#capaModal");
+    capa.innerHTML = `<div class="velo" role="dialog" aria-modal="true" aria-labelledby="modalTit"><div class="modal">
+      <h3 id="modalTit">${esc(titulo)}</h3><p class="muted">${esc(texto)}</p>
+      <div class="acciones" style="justify-content:flex-end"><button type="button" id="mNo">Cancelar</button>
+      <button type="button" id="mSi" class="${peligro ? "lleno-peligro" : "primario"}">${esc(ok)}</button></div></div></div>`;
+    const cerrar = (v) => { capa.innerHTML = ""; document.removeEventListener("keydown", tecla); resolve(v); };
+    const tecla = (e) => { if (e.key === "Escape") cerrar(false); };
+    document.addEventListener("keydown", tecla);
+    $("#mNo").onclick = () => cerrar(false);
+    $("#mSi").onclick = () => cerrar(true);
+    $(".velo").onclick = (e) => { if (e.target.classList.contains("velo")) cerrar(false); };
+    $("#mSi").focus();
+  });
+}
+let temporizadorAviso;
+function aviso(texto) {
+  const capa = $("#capaAviso");
+  capa.innerHTML = `<div class="aviso">${esc(texto)}</div>`;
+  clearTimeout(temporizadorAviso);
+  temporizadorAviso = setTimeout(() => (capa.innerHTML = ""), 2800);
+}
+function copiar(texto, nombre) {
+  const respaldo = () => {
+    const capa = $("#capaModal");
+    capa.innerHTML = `<div class="velo" role="dialog" aria-modal="true"><div class="modal"><h3>${esc(nombre)}</h3>
+      <p class="muted">Selecciona el texto y cópialo.</p><textarea id="txtCopia" readonly>${esc(texto)}</textarea>
+      <div class="acciones" style="justify-content:flex-end"><button type="button" class="primario" id="mCerrar">Listo</button></div></div></div>`;
+    $("#mCerrar").onclick = () => (capa.innerHTML = "");
+    $("#txtCopia").select();
+  };
+  if (window.javaApp) { if (String(window.javaApp.copiar(texto)) === "ok") aviso("Copiado: " + nombre); else respaldo(); return; }
+  try { navigator.clipboard.writeText(texto).then(() => aviso("Copiado: " + nombre), respaldo); } catch (e) { respaldo(); }
+}
+
+// ---------------------------------------------------------------------
+// NAVEGACIÓN
+// ---------------------------------------------------------------------
+const ICONOS = {
+  inicio: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  entrenar: '<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>',
+  rutinas: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  historial: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+  mejoras: '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
+  perfil: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+};
+// Logo: pesa rusa (kettlebell)
+const LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true">
+  <path d="M21 28V19.5a11 11 0 0 1 22 0V28" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+  <path d="M21 28V19.5a11 11 0 0 1 22 0V28" fill="none" stroke="var(--hueco)" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M32 25c10.8 0 18.5 8 18.5 18 0 5.7-2.4 10.3-5.8 13.8a2.8 2.8 0 0 1-2 .9H21.3a2.8 2.8 0 0 1-2-.9c-3.4-3.5-5.8-8.1-5.8-13.8C13.5 33 21.2 25 32 25z" fill="none" stroke="currentColor" stroke-width="9.5" stroke-linejoin="round"/>
+  <path d="M32 25c10.8 0 18.5 8 18.5 18 0 5.7-2.4 10.3-5.8 13.8a2.8 2.8 0 0 1-2 .9H21.3a2.8 2.8 0 0 1-2-.9c-3.4-3.5-5.8-8.1-5.8-13.8C13.5 33 21.2 25 32 25z" fill="currentColor" stroke="var(--hueco)" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M32 25c10.8 0 18.5 8 18.5 18 0 5.7-2.4 10.3-5.8 13.8a2.8 2.8 0 0 1-2 .9H21.3a2.8 2.8 0 0 1-2-.9c-3.4-3.5-5.8-8.1-5.8-13.8C13.5 33 21.2 25 32 25z" fill="currentColor"/>
+</svg>`;
+// Íconos de acciones (trazo, heredan el color del botón)
+const IC = {
+  play: '<path d="M7 5v14l11-7z"/>', plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="M5 12l5 5L20 7"/>',
+  pause: '<path d="M9 5v14M15 5v14"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  power: '<path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+};
+const ic = (k) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+const MARCA_TXT = '<span class="marca-txt"><span class="marca-nombre">Mi <b>Rutina</b></span><small class="lema">Nunca es tarde para empezar un nuevo entrenamiento</small></span>';
+const pesa = (cls) => `<span class="pesa ${cls}" aria-hidden="true">${LOGO}</span>`;
+const SECCIONES = [["inicio", "Inicio"], ["entrenar", "Entrenar"], ["rutinas", "Rutinas"], ["historial", "Historial"], ["mejoras", "Mejoras"], ["perfil", "Perfil"]];
+const icono = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS[k]}</svg>`;
+const seccionActual = () => { const h = location.hash.slice(1); return SECCIONES.some(([k]) => k === h) ? h : "inicio"; };
+function ir(seccion) { if (location.hash.slice(1) === seccion) render(); else location.hash = seccion; window.scrollTo(0, 0); }
+
+function renderNav() {
+  const actual = seccionActual();
+  $("#marcaMovil").innerHTML = pesa("") + MARCA_TXT;
+  const dm = $("#descargaMovil"); dm.hidden = !Instalar.visible(); dm.innerHTML = ic("arrow") + "Descargar";
+  $("#marcaMovil").classList.toggle("con-descarga", !dm.hidden);
+  $("#nav").innerHTML = `<a class="logo" href="#inicio" aria-label="Mi Rutina, ir al inicio">${LOGO}${MARCA_TXT}</a>` + SECCIONES.map(([k, t]) =>
+    `<a href="#${k}" ${k === actual ? 'aria-current="page"' : ""}>${icono(k)}<span>${t}</span>${(k === "entrenar" && estado.borrador) ? '<i class="punto" title="Entrenamiento en curso"></i>' : ""}</a>`).join("")
+    + (Instalar.visible() ? `<a href="#" class="descargar" data-action="instalar-app">${ic("arrow")}<span>Descargar app</span></a>` : "")
+    + `<a href="#" class="salir" data-action="salir">${ic("power")}<span>Cerrar sesión</span></a>`;
+}
+function render() {
+  const v = $("#vista");
+  $("#app").classList.toggle("sin-sesion", !estado);
+  if (!estado) { $("#nav").innerHTML = ""; $("#descargaMovil").hidden = true; v.innerHTML = vistaAcceso(); $(".acceso form input:not([type=checkbox]):not([hidden])")?.focus(); return; }
+  renderNav();
+  v.innerHTML = { inicio: vistaInicio, entrenar: vistaEntrenar, rutinas: vistaRutinas, historial: vistaHistorial, mejoras: vistaMejoras, perfil: vistaPerfil }[seccionActual()]();
+  if (seccionActual() === "entrenar") prepararFormEjercicio();
+}
+window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+
+// ---------------------------------------------------------------------
+// PIEZAS COMPARTIDAS
+// ---------------------------------------------------------------------
+function htmlTablaRealizada(regs) {
+  return `<div class="tabla-wrap"><table><thead><tr><th>Ejercicio</th><th>Series y sus repeticiones</th><th>Mi esfuerzo</th></tr></thead><tbody>${regs.map((r) => `
+    <tr><td>${esc(r.ej.nombre)}</td><td><span class="chip plan">${esc(Ej.plan(r.ej))}</span></td>
+    <td>${Reg.hecho(r) ? `${r.series} series · ${esc(r.reps.replace(/,/g, " / "))} reps · ${esc(r.pesos.replace(/,/g, " / "))} kg` : '<span class="no-hecho">No realizado</span>'}</td></tr>`).join("")}</tbody></table></div>`;
+}
+function htmlEstadisticas(s) {
+  const filas = filasEstadisticas(s);
+  return `<div class="tabla-wrap"><table><thead><tr><th>Rutina</th><th class="num">Ejercicios hechos</th><th class="num">Total series</th><th class="num">Total repeticiones</th><th class="num">Volumen (kg)</th></tr></thead><tbody>
+    ${filas.map((f, i) => `<tr class="${i === filas.length - 1 ? "total" : ""}"><td>${esc(f[0])}</td>${f.slice(1).map((c) => `<td class="num">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+function htmlSesion(s) {
+  let h = "";
+  for (const [n, regs] of Ses.porRutina(s)) h += `<div class="bloque-rutina"><h4>MiRutina: ${esc(n)}</h4>${htmlTablaRealizada(regs)}</div>`;
+  return h + `<div class="bloque-rutina"><h4>Estadísticas del entrenamiento</h4>${htmlEstadisticas(s)}</div>`;
+}
+function htmlPlan(r) {
+  return `<div class="tabla-wrap"><table><thead><tr><th>Ejercicio</th><th>Grupo muscular</th><th>Series y sus repeticiones</th></tr></thead><tbody>
+    ${r.ejercicios.map((e) => `<tr><td>${esc(e.nombre)}</td><td>${esc(e.grupo)}</td><td><span class="chip plan">${esc(Ej.plan(e))}</span></td></tr>`).join("")}</tbody></table></div>`;
+}
+const vacio = (titulo, texto, boton) => `<div class="card vacio">${pesa("pesa-vacio")}<h3>${esc(titulo)}</h3><p class="muted">${esc(texto)}</p>${boton || ""}</div>`;
+
+// ---------------------------------------------------------------------
+// INICIO
+// ---------------------------------------------------------------------
+function vistaInicio() {
+  const h = estado.historial, u = estado.usuario, b = estado.borrador, ultimo = ordenar(h).slice(-1)[0];
+  return `
+  <div class="encabezado"><div><p class="eyebrow">${esc(fechaLarga(hoy()))}</p><h1>Hola, ${esc(nombreMostrar(u))}</h1></div></div>
+  ${b ? `<div class="card destacada"><div class="card-head"><div><p class="eyebrow">Entrenamiento sin finalizar</p><h2>${esc(fechaLarga(b.fecha))}</h2></div>
+      <button class="primario" data-action="ir" data-a="entrenar">${ic("play")}Retomar</button></div>
+      <p class="muted">${b.registros.length} ejercicio(s) registrados. Tu avance está guardado.</p></div>`
+    : `<div class="card destacada"><div class="card-head"><div><p class="eyebrow">Hoy</p><h2>¿Listo para entrenar?</h2></div>
+      <button class="primario" data-action="ir" data-a="entrenar">${ic("play")}Comenzar entrenamiento</button></div>
+      <p class="muted">${estado.rutinas.length ? "Tienes " + estado.rutinas.length + " rutina(s) lista(s)." : "Primero crea una rutina."}</p></div>`}
+  <div class="cifras">
+    <div class="cifra"><b>${h.length}</b><span>Entrenamientos</span></div>
+    <div class="cifra"><b>${miles(h.reduce((a, s) => a + Ses.series(s), 0))}</b><span>Series</span></div>
+    <div class="cifra"><b>${miles(h.reduce((a, s) => a + Ses.reps(s), 0))}</b><span>Repeticiones</span></div>
+    <div class="cifra"><b>${miles(h.reduce((a, s) => a + Ses.vol(s), 0))}</b><span>Kg levantados</span></div>
+  </div>
+  <div class="card ${estado.agente ? "agente-card" : ""}"><div class="card-head"><div><p class="eyebrow con-ic">${ic("bulb")}Agente de mejoras</p>
+    <h3>${estado.agente ? "Activo en tus entrenamientos" : estado.reco ? "Tienes una mejora sin aplicar" : "Aún sin informe de mejoras"}</h3></div>
+    <button data-action="ir" data-a="mejoras">${estado.agente ? "Ver mejora" : "Ir a mejoras"}${ic("arrow")}</button></div></div>
+  ${ultimo ? `<div class="card"><div class="card-head"><div><p class="eyebrow">Último entrenamiento</p><h3>${esc(fechaLarga(ultimo.fecha))}</h3></div>
+    <button class="texto" data-action="ver-sesion" data-id="${esc(ultimo.id)}">Ver detalle${ic("arrow")}</button></div>${htmlEstadisticas(ultimo)}</div>` : ""}
+  ${Instalar.html()}`;
+}
+
+// ---------------------------------------------------------------------
+// ENTRENAR (opción 3)
+// ---------------------------------------------------------------------
+function vistaEntrenar() {
+  if (!estado.rutinas.length && !estado.borrador) return `<div class="encabezado"><div><h1>Entrenar</h1></div></div>` +
+    vacio("Todavía no tienes rutinas", "Crea tu primera rutina con sus ejercicios, series y repeticiones; después podrás registrar tu entrenamiento aquí.", `<button class="primario" data-action="ir" data-a="rutinas">${ic("plus")}Crear mi rutina</button>`);
+  const s = estado.borrador;
+  if (!s) return `<div class="encabezado"><div><p class="eyebrow">Nueva sesión</p><h1>Entrenar</h1></div></div>
+    <form class="card" id="formInicioSesion" novalidate>
+      <p class="eyebrow con-ic">${ic("calendar")}Fecha</p><h3>¿Cuándo entrenaste?</h3>
+      <div class="campo" style="max-width:260px"><label for="fechaSesion">Fecha de entrenamiento</label>
+        <input type="date" id="fechaSesion" value="${hoy()}" placeholder="AAAA-MM-DD" max="${hoy()}" min="2000-01-01" required></div>
+      <p class="error" id="errFecha"></p>
+      <div class="acciones"><button class="primario" type="submit">${ic("play")}Comenzar entrenamiento</button></div>
+      <p class="ayuda">Cada ejercicio se guarda al instante: puedes salir y retomarlo cuando quieras.</p>
+    </form>`;
+
+  if (ui.rutinaActiva && !buscarRutina(ui.rutinaActiva)) ui.rutinaActiva = null;
+  const rutina = ui.rutinaActiva ? buscarRutina(ui.rutinaActiva) : null;
+  return `
+  <div class="encabezado"><div><p class="eyebrow">Entrenamiento en curso</p><h1>${esc(fechaLarga(s.fecha))}</h1></div>
+    <span class="chip curso">${s.registros.length} ejercicio(s) registrados</span></div>
+  ${estado.agente ? `<details class="card agente-card"><summary style="cursor:pointer"><b>Agente de mejoras activo.</b> Verás una sugerencia en cada ejercicio. Toca para ver tu última recomendación.</summary><pre class="informe">${esc(estado.reco || "")}</pre></details>` : ""}
+  <div class="card"><h3>Elige la rutina que vas a realizar</h3>
+    ${estado.rutinas.length ? "" : `<p class="muted">Ya no tienes rutinas creadas. Puedes guardar o descartar este entrenamiento, o <a href="#rutinas">crear una rutina nueva</a>.</p>`}
+    <div class="selector-rutinas">${estado.rutinas.map((r) => {
+      const h = r.ejercicios.filter((e) => Ses.registro(s, r.nombre, e)).length;
+      const estadoR = h === 0 ? "" : h === r.ejercicios.length ? '<span class="chip ok">Registrada</span>' : `<span class="chip curso">En curso ${h}/${r.ejercicios.length}</span>`;
+      return `<button class="opcion-rutina" data-action="elegir-rutina" data-n="${esc(r.nombre)}" aria-pressed="${rutina && rutina.nombre === r.nombre}">
+        <strong>${esc(r.nombre)}</strong><span class="muted">${r.ejercicios.length} ejercicios · ${esc(r.objetivo)}</span>${estadoR}</button>`;
+    }).join("")}</div></div>
+  ${rutina ? vistaRutinaEnCurso(s, rutina) : ""}
+  ${s.registros.length ? `<div class="card"><h3>Mi entrenamiento</h3>${htmlSesion(s)}</div>` : ""}
+  <div class="card"><div class="barra-sesion">
+    <button class="primario" data-action="finalizar">${ic("check")}Guardar mi entrenamiento en historial y finalizar</button>
+    <div class="acciones"><button data-action="pausar">${ic("pause")}Pausar</button><button class="peligro" data-action="descartar">${ic("trash")}Descartar</button></div>
+  </div></div>`;
+}
+function vistaRutinaEnCurso(s, r) {
+  const actual = r.ejercicios.find((e) => !Ses.registro(s, r.nombre, e));
+  const hechos = r.ejercicios.filter((e) => Ses.registro(s, r.nombre, e)).length;
+  const lista = `<ul class="lista-ej">${r.ejercicios.map((e) => {
+    const reg = Ses.registro(s, r.nombre, e);
+    return `<li class="${e === actual ? "actual" : ""}"><span class="marca ${reg ? (Reg.hecho(reg) ? "ok" : "saltado") : ""}">${reg && Reg.hecho(reg) ? "✓" : ""}</span>
+      <span class="nombre">${esc(e.nombre)}</span><span class="chip plan">${esc(Ej.plan(e))}</span>
+      ${reg ? `<button class="texto chico" data-action="rehacer" data-n="${esc(r.nombre)}" data-k="${esc(Ej.clave(e))}">${ic("undo")}Rehacer</button><span class="esf">${esc(Reg.esfuerzo(reg))}</span>` : ""}</li>`;
+  }).join("")}</ul>`;
+  return `<div class="card"><div class="card-head"><div><p class="eyebrow">MiRutina</p><h2>${esc(r.nombre)}</h2></div><span class="muted">${hechos} de ${r.ejercicios.length}</span></div>
+    <div class="progreso" aria-hidden="true"><i style="width:${(hechos / r.ejercicios.length) * 100}%"></i></div>
+    ${lista}</div>
+    ${actual ? formEjercicio(r, actual) : `<div class="card vacio">${pesa("pesa-vacio")}<h3>¡Rutina ${esc(r.nombre)} completa!</h3><p class="muted">Elige otra rutina o guarda tu entrenamiento en el historial.</p></div>`}`;
+}
+function formEjercicio(r, e) {
+  const sug = estado.agente ? sugerencia(e) : null;
+  const objetivo = Ej.objNum(e) > 0 ? Ej.objNum(e) : "";
+  return `<form class="card ejercicio-form" id="formEjercicio" data-rutina="${esc(r.nombre)}" data-clave="${esc(Ej.clave(e))}" data-objetivo="${objetivo}" novalidate>
+    <div class="card-head"><div><p class="eyebrow">${esc(e.grupo)}</p><h2>${esc(e.nombre)}</h2></div><span class="chip plan">Plan ${esc(Ej.plan(e))}</span></div>
+    ${estado.agente ? `<div class="consejo">${ic("bulb")}<div><b>Agente:</b> ${sug ? esc("Última vez: " + sug.ultimo + ". " + sug.accion) : "Primera vez que registras este ejercicio: anota una carga de referencia."}</div></div>` : ""}
+    <div class="campo"><span class="etq" id="lblSeries">Series completadas</span>
+      <div class="stepper" role="group" aria-labelledby="lblSeries"><button type="button" data-action="series-menos" aria-label="Una serie menos">−</button>
+      <output id="seriesOut">${e.series}</output><button type="button" data-action="series-mas" aria-label="Una serie más">+</button></div></div>
+    <label class="check"><input type="checkbox" id="porSerie" ${ui.porSerie ? "checked" : ""}> Peso distinto en cada serie</label>
+    <div class="campo" id="campoPesoUnico" ${ui.porSerie ? "hidden" : ""}><label for="pesoUnico">Peso (kg) para todas las series</label>
+      <input id="pesoUnico" inputmode="decimal" placeholder="Ej: 60  ·  0 = peso corporal" style="max-width:260px"></div>
+    <div class="series-grid" id="series"></div>
+    <p class="error" id="errEjercicio" role="alert"></p>
+    <div class="acciones"><button class="primario" type="submit">${ic("check")}Guardar ejercicio</button><button type="button" data-action="no-hecho">${ic("x")}No lo hice</button></div>
+  </form>`;
+}
+function prepararFormEjercicio() { if ($("#formEjercicio")) dibujarSeries(Number($("#seriesOut").value || $("#seriesOut").textContent)); }
+function dibujarSeries(n) {
+  const cont = $("#series"), form = $("#formEjercicio"); if (!cont) return;
+  const prev = $$(".serie", cont).map((d) => ({ r: $("[data-reps]", d).value, p: $("[data-peso]", d)?.value ?? "" }));
+  const obj = form.dataset.objetivo;
+  $("#seriesOut").textContent = n;
+  cont.innerHTML = Array.from({ length: n }, (_, i) => `<div class="serie"><span class="etq">Serie ${i + 1}</span>
+    <input data-reps inputmode="numeric" aria-label="Repeticiones de la serie ${i + 1}" placeholder="Reps" value="${esc(prev[i]?.r ?? obj)}">
+    ${ui.porSerie ? `<input data-peso inputmode="decimal" aria-label="Peso de la serie ${i + 1} en kg" placeholder="Kg" value="${esc(prev[i]?.p ?? "")}">` : ""}</div>`).join("");
+  cont.hidden = n === 0;
+}
+
+// ---------------------------------------------------------------------
+// RUTINAS (opciones 2 y 8)
+// ---------------------------------------------------------------------
+const rutinaVacia = () => ({ nombre: "", objetivo: "", ejercicios: [{ grupo: "", nombre: "", series: "3", objetivo: "10" }] });
+function vistaRutinas() {
+  const form = ui.creando ? formRutina() : "";
+  const lista = estado.rutinas.length ? estado.rutinas.map((r, i) => `<div class="card"><div class="card-head"><div><p class="eyebrow">${esc(r.objetivo)}</p><h2>${esc(r.nombre)}</h2></div>
+      <button class="peligro chico" data-action="eliminar-rutina" data-i="${i}">${ic("trash")}Eliminar</button></div>
+      ${htmlPlan(r)}<p class="ayuda">${r.ejercicios.length} ejercicio(s) · ${r.ejercicios.reduce((a, e) => a + e.series, 0)} series por sesión. El peso se registra al entrenar.</p></div>`).join("")
+    : (ui.creando ? "" : vacio("Aún no tienes rutinas", "Una rutina agrupa tus ejercicios con sus series y repeticiones objetivo.", `<button class="primario" data-action="nueva-rutina">${ic("plus")}Crear mi rutina</button>`));
+  return `<div class="encabezado"><div><p class="eyebrow">${estado.rutinas.length} rutina(s)</p><h1>Mis rutinas</h1></div>
+    ${ui.creando ? "" : `<button class="primario" data-action="nueva-rutina">${ic("plus")}Nueva rutina</button>`}</div>${form}${lista}`;
+}
+function formRutina() {
+  const d = ui.nuevaRutina;
+  return `<form class="card ejercicio-form" id="formRutina" novalidate><h2>Nueva rutina</h2>
+    <div class="rejilla"><div class="campo"><label for="rNombre">Nombre de la rutina</label><input id="rNombre" data-f="nombre" value="${esc(d.nombre)}" placeholder="Ej: ESPALDA" maxlength="40"></div>
+    <div class="campo"><label for="rObjetivo">Objetivo</label><input id="rObjetivo" data-f="objetivo" value="${esc(d.objetivo)}" placeholder="Ej: HIPERTROFIA" maxlength="60"></div></div>
+    <h3>Ejercicios</h3>
+    ${d.ejercicios.map((e, i) => `<div class="rejilla-4">
+      <div class="campo"><label for="eg${i}">Grupo muscular</label><input id="eg${i}" data-e="${i}" data-f="grupo" value="${esc(e.grupo)}" placeholder="Espalda" maxlength="40"></div>
+      <div class="campo"><label for="en${i}">Ejercicio</label><input id="en${i}" data-e="${i}" data-f="nombre" value="${esc(e.nombre)}" placeholder="Jalón al pecho" maxlength="60"></div>
+      <div class="campo"><label for="es${i}">Series</label><input id="es${i}" data-e="${i}" data-f="series" value="${esc(e.series)}" inputmode="numeric"></div>
+      <div class="campo"><label for="eo${i}">Reps</label><input id="eo${i}" data-e="${i}" data-f="objetivo" value="${esc(e.objetivo)}" placeholder="10, 8-12, FALLO"></div>
+      <button type="button" class="texto chico ancho" data-action="quitar-ej" data-i="${i}" ${d.ejercicios.length === 1 ? "disabled" : ""} aria-label="Quitar ejercicio ${i + 1}">${ic("x")}Quitar</button>
+    </div>`).join("")}
+    <div><button type="button" data-action="agregar-ej">${ic("plus")}Agregar ejercicio</button></div>
+    <p class="error" id="errRutina" role="alert"></p>
+    <div class="acciones"><button class="primario" type="submit">${ic("check")}Guardar rutina</button><button type="button" class="texto" data-action="cancelar-rutina">Cancelar</button></div>
+  </form>`;
+}
+
+// ---------------------------------------------------------------------
+// HISTORIAL (opciones 4, 5, 9 y 10)
+// ---------------------------------------------------------------------
+const PAGINA = 30;
+/** Espacio aproximado de localStorage por sitio (Chrome, Safari y Firefox: ~5 millones de caracteres). */
+const ESPACIO_NAVEGADOR = 5000000;
+/** Hasta 5 fechas con entrenamientos antes y 5 después de la fecha buscada. */
+function fechasCercanas(h, fecha) {
+  const f = [...new Set(ordenar(h).map((s) => s.fecha))];
+  const i = f.findIndex((x) => x > fecha), corte = i < 0 ? f.length : i;
+  return [...f.slice(Math.max(0, corte - 5), corte), ...f.slice(corte, corte + 5)];
+}
+function vistaHistorial() {
+  const h = estado.historial;
+  if (!h.length) return `<div class="encabezado"><div><h1>Historial</h1></div></div>` + vacio("Sin entrenamientos todavía", "Cuando guardes un entrenamiento aparecerá aquí con sus tablas y estadísticas.", `<button class="primario" data-action="ir" data-a="entrenar">${ic("play")}Comenzar entrenamiento</button>`);
+  const filtrada = ordenar(h).reverse().filter((s) => !ui.filtroFecha || s.fecha === ui.filtroFecha);
+  const lista = filtrada.slice(0, ui.verHistorial);
+  return `<div class="encabezado"><div><p class="eyebrow">${h.length} entrenamiento(s)</p><h1>Historial</h1></div>
+    <div class="acciones"><button data-action="copiar-todo">${ic("copy")}Copiar historial completo</button><button class="peligro" data-action="borrar-todo">${ic("trash")}Eliminar todo</button></div></div>
+  <div class="cifras">
+    <div class="cifra"><b>${h.length}</b><span>Sesiones</span></div>
+    <div class="cifra"><b>${miles(h.reduce((a, s) => a + Ses.series(s), 0))}</b><span>Total series</span></div>
+    <div class="cifra"><b>${miles(h.reduce((a, s) => a + Ses.reps(s), 0))}</b><span>Total repeticiones</span></div>
+    <div class="cifra"><b>${miles(h.reduce((a, s) => a + Ses.vol(s), 0))}</b><span>Volumen (kg)</span></div>
+  </div>
+  <div class="card"><div class="acciones" style="align-items:flex-end">
+    <div class="campo" style="flex:1;max-width:240px"><label for="filtroFecha">Buscar por fecha</label><input type="date" id="filtroFecha" placeholder="AAAA-MM-DD" value="${ui.filtroFecha}" max="${hoy()}"></div>
+    ${ui.filtroFecha ? `<button class="texto" data-action="limpiar-filtro">${ic("x")}Ver todos</button>` : ""}</div>
+    ${ui.filtroFecha && !lista.length ? `<p class="muted">No hay entrenamientos el ${esc(fechaLarga(ui.filtroFecha))}. Fechas más cercanas con entrenamientos: ${esc(fechasCercanas(h, ui.filtroFecha).join(", "))}.</p>` : ""}</div>
+  ${lista.map((s) => {
+    const abierto = ui.abiertos.has(s.id);
+    return `<div class="card sesion-item" id="s-${esc(s.id)}"><button class="sesion-cab" data-action="alternar" data-id="${esc(s.id)}" aria-expanded="${abierto}">
+      <span class="fecha-bloque"><b>${dia(s.fecha)}</b><span>${esc(mes(s.fecha))} ${s.fecha.slice(0, 4)}</span></span>
+      <span class="sesion-info"><span class="chips">${[...Ses.porRutina(s).keys()].map((n) => `<span class="chip">${esc(n)}</span>`).join("")}</span>
+        <span class="sesion-datos">${Ses.series(s)} series · ${Ses.reps(s)} repeticiones · ${miles(Ses.vol(s))} kg</span></span>
+      <svg class="chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
+      ${abierto ? `<div class="sesion-detalle">${htmlSesion(s)}
+        <div class="barra-sesion"><span class="archivo">historiales/${esc(s.archivo)}</span>
+        <div class="acciones"><button class="chico" data-action="copiar-sesion" data-id="${esc(s.id)}">${ic("copy")}Copiar archivo</button><button class="peligro chico" data-action="borrar-sesion" data-id="${esc(s.id)}">${ic("trash")}Eliminar</button></div></div></div>` : ""}</div>`;
+  }).join("")}
+  ${filtrada.length > lista.length ? `<div class="mas-items"><button data-action="ver-mas-historial">${ic("plus")}Ver ${Math.min(PAGINA, filtrada.length - lista.length)} más (quedan ${filtrada.length - lista.length})</button></div>` : ""}`;
+}
+
+// ---------------------------------------------------------------------
+// MEJORAS (opciones 6 y 7)
+// ---------------------------------------------------------------------
+/** Estado de Claude: sólo existe en la app de escritorio (window.javaApp). */
+function estadoIA() {
+  if (!window.javaApp || !window.javaApp.estadoIA) return { escritorio: false, activa: false };
+  try { return Object.assign({ escritorio: true }, JSON.parse(String(window.javaApp.estadoIA()))); }
+  catch (e) { return { escritorio: true, activa: false }; }
+}
+/** Texto que se envía a Claude: sólo peso y altura del perfil (nunca nombre, correo ni celular). */
+function textoParaIA(tipo, elegidos) {
+  const u = estado.usuario || {};
+  const perfil = u.peso && u.altura ? "PERFIL: peso " + num(u.peso) + " kg, altura " + num(u.altura) + " cm.\n\n" : "";
+  const rutinas = estado.rutinas.map((r) => ["MIRUTINA: " + r.nombre + "  (objetivo: " + r.objetivo + ")",
+    ...tablaTexto([["EJERCICIO", "GRUPO MUSCULAR", "SERIES Y SUS REPETICIONES"], ...r.ejercicios.map((e) => [e.nombre, e.grupo, Ej.plan(e)])])].join("\n")).join("\n\n");
+  const sesiones = ordenar(elegidos).map(textoSesion).join("\n\n");
+  if (tipo === "rutinas") return perfil + rutinas;
+  if (tipo === "historiales") return perfil + sesiones;
+  return perfil + "MIS RUTINAS\n\n" + rutinas + "\n\nMI HISTORIAL DE ENTRENAMIENTOS\n\n" + sesiones;
+}
+/** Java llama a esta función cuando Claude responde (o falla). */
+window.__respuestaIA = (id, ok, texto) => {
+  const c = ui.consultaIA;
+  if (!c || c.id !== id) return;
+  ui.consultaIA = null; ui.consultandoIA = false;
+  if (!estado || almacen.activo !== c.perfil) return; // cambiaste de perfil mientras respondía
+  const informe = ok
+    ? "RECOMENDACIÓN DE CLAUDE\n-----------------------\n" + texto + "\n\n" + c.local
+    : "(Claude no estuvo disponible: " + texto + " Se incluye sólo el análisis del agente local.)\n\n" + c.local;
+  guardarInforme(c.titulo, informe, ok ? "" : " Claude no respondió; se usó el agente local.");
+};
+function guardarInforme(titulo, informe, nota) {
+  const d = new Date(), estaba = estado.agente;
+  estado.reco = titulo + "\n\n" + informe;
+  estado.recoFecha = hoy() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  estado.agente = false; ui.informeNuevo = true; guardar();
+  aviso((estaba ? "Informe listo. Confírmalo para volver a activar el agente." : "Informe listo.") + (nota || ""));
+  render();
+  if (seccionActual() === "mejoras") $("#informe")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function vistaMejoras() {
+  const ia = estadoIA();
+  const o = ordenar(estado.historial).reverse();
+  if (!ui.seleccion || !ui.seleccionManual) ui.seleccion = new Set(o.map((s) => s.id));
+  const necesitaHist = ui.tipoInforme !== "rutinas";
+  return `<div class="encabezado"><div><p class="eyebrow">Consultas de mejoras</p><h1>Mejoras</h1></div></div>
+  <div class="card ${estado.agente ? "agente-card" : ""}"><div class="card-head"><div><p class="eyebrow con-ic">${ic("bulb")}Agente de mejoras</p>
+      <h3>${estado.agente ? "Activo en tus próximos entrenamientos" : "Inactivo"}</h3>
+      <p class="muted">${estado.reco ? "Última recomendación: " + esc(estado.recoFecha || "") : "Genera un informe para poder activarlo."}</p></div>
+    ${estado.agente ? `<button data-action="desactivar">${ic("power")}Dejar de usar la mejora</button>` : estado.reco ? `<button class="primario" data-action="activar">${ic("power")}Usar esta mejora en mis entrenamientos</button>` : ""}</div>
+    <p class="ayuda">Con el agente activo, cada ejercicio muestra tu último registro y qué carga o repeticiones buscar.</p></div>
+
+  <form class="card" id="formInforme" novalidate><h2>Nuevo informe</h2>
+    <div class="segmentado" role="radiogroup" aria-label="Tipo de informe">
+      ${[["rutinas", "Mis rutinas", "Estructura y series por grupo muscular"], ["historiales", "Historiales elegidos", "Progreso por ejercicio"], ["completo", "Informe completo", "Rutinas + historiales elegidos"]].map(([v, t, d]) =>
+        `<label class="${ui.tipoInforme === v ? "sel" : ""}"><input type="radio" name="tipo" value="${v}" ${ui.tipoInforme === v ? "checked" : ""}><b>${t}</b><span>${d}</span></label>`).join("")}
+    </div>
+    ${necesitaHist ? (o.length ? `<div class="campo"><div class="card-head"><span class="etq">Historiales a consultar (${ui.seleccion.size} de ${o.length})</span>
+        <div class="acciones"><button type="button" class="texto chico" data-action="sel-todos">Todos</button><button type="button" class="texto chico" data-action="sel-ninguno">Ninguno</button></div></div>
+      <div class="lista-check">${o.slice(0, ui.verSeleccion).map((s) => `<label class="check"><input type="checkbox" data-sel="${esc(s.id)}" ${ui.seleccion.has(s.id) ? "checked" : ""}>
+        <span>${esc(s.fecha)} · ${esc([...Ses.porRutina(s).keys()].join(", "))} · ${Ses.series(s)} series</span></label>`).join("")}</div>
+      ${o.length > ui.verSeleccion ? `<div class="mas-items"><button type="button" class="chico" data-action="ver-mas-seleccion">${ic("plus")}Ver ${Math.min(60, o.length - ui.verSeleccion)} más (quedan ${o.length - ui.verSeleccion})</button></div>` : ""}
+      <div class="acciones" style="align-items:flex-end"><div class="campo"><label for="rangoDesde">Desde</label><input type="date" id="rangoDesde" placeholder="AAAA-MM-DD" max="${hoy()}"></div>
+        <div class="campo"><label for="rangoHasta">Hasta</label><input type="date" id="rangoHasta" placeholder="AAAA-MM-DD" max="${hoy()}"></div>
+        <button type="button" data-action="sel-rango">Elegir rango</button></div></div>`
+      : `<p class="muted">Registra al menos un entrenamiento para analizar tus historiales.</p>`) : ""}
+    <p class="error" id="errInforme" role="alert"></p>
+    <div class="acciones"><button class="primario" type="submit" ${ui.consultandoIA ? "disabled" : ""}>${ic("chart")}${ui.consultandoIA ? "Consultando a Claude…" : "Generar informe"}</button></div>
+    <p class="ayuda">${ia.activa
+      ? (ia.disponible === false
+        ? esc(ia.mensajeLimite || "Alcanzaste el límite de consultas a Claude.")
+        : "Claude (" + esc(ia.modelo || "") + ") analizará tus datos junto al agente MiRutina. Solo se envían tu peso, altura, rutinas e historiales elegidos; nunca tu nombre, correo ni celular.")
+        + (ia.limiteDia !== undefined ? " Consultas a Claude: " + ia.hoy + (ia.limiteDia ? " de " + ia.limiteDia : "") + " hoy · " + ia.mes + (ia.limiteMes ? " de " + ia.limiteMes : "") + " este mes." : "")
+      : ia.escritorio
+        ? "El análisis lo hace el agente MiRutina con tus datos. Para sumar a Claude, configura tu clave (README, sección «IA de Claude»)."
+        : "El análisis lo hace el agente MiRutina con tus datos; no inventa cargas ni resultados."}</p>
+  </form>
+
+  ${estado.reco ? `<div class="card" id="informe"><div class="card-head"><div><p class="eyebrow">${ui.informeNuevo ? "Informe recién generado" : "Última recomendación"}</p><h3>${esc(estado.reco.split("\n")[0])}</h3></div>
+    <button class="chico" data-action="copiar-informe">${ic("copy")}Copiar</button></div>
+    <pre class="informe">${esc(estado.reco.split("\n").slice(2).join("\n"))}</pre></div>` : ""}`;
+}
+
+// ---------------------------------------------------------------------
+// PERFIL (opción 1)
+// ---------------------------------------------------------------------
+const campoClave = (id, etiqueta, auto, ayuda) => `<div class="campo"><label for="${id}">${etiqueta}</label>
+  <input id="${id}" type="password" autocomplete="${auto}" maxlength="64">${ayuda ? `<span class="ayuda">${ayuda}</span>` : ""}</div>`;
+const casillasConsentimiento = () => `<div class="campo" style="gap:10px">
+    <label class="check arriba"><input type="checkbox" id="cEdad"><span>Tengo 18 años o más.</span></label>
+    <label class="check arriba"><input type="checkbox" id="cTerminos"><span>Leí y acepto los <a href="#" data-action="ver-legal" data-doc="terminos">Términos de uso</a> y la <a href="#" data-action="ver-legal" data-doc="privacidad">Política de privacidad</a>.</span></label>
+    <label class="check arriba"><input type="checkbox" id="cSalud"><span>Autorizo el tratamiento de mi peso, altura y entrenamientos (pueden ser datos de salud) para registrar mi progreso y recibir recomendaciones.</span></label></div>`;
+const AYUDA_CLAVE = "Mínimo 8 caracteres, con letras y números.";
+// ---------------------------------------------------------------------
+// INSTALAR EN EL CELULAR (PWA). Solo en un sitio web con HTTPS; en la app
+// de escritorio y en archivos locales no se muestra nada.
+// ---------------------------------------------------------------------
+function modalInstalar(titulo, cuerpo) {
+  const capa = $("#capaModal");
+  capa.innerHTML = `<div class="velo" role="dialog" aria-modal="true" aria-labelledby="instTit"><div class="modal">
+    <h3 id="instTit">${esc(titulo)}</h3>${cuerpo}
+    <div class="acciones" style="justify-content:flex-end"><button type="button" class="primario" id="mCerrar">Entendido</button></div></div></div>`;
+  const cerrar = () => (capa.innerHTML = "");
+  $("#mCerrar").onclick = cerrar; $(".velo").onclick = (e) => { if (e.target.classList.contains("velo")) cerrar(); };
+  $("#mCerrar").focus();
+}
+const Instalar = (() => {
+  let pedido = null; // evento beforeinstallprompt (Android / Chrome / Edge)
+  const instalada = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const ios = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const android = () => /android/i.test(navigator.userAgent);
+  const web = () => !window.javaApp && !Disco.escritorio;      // versión web (no la app de escritorio)
+  const archivo = () => location.protocol === "file:";         // abierto con doble clic: no se puede instalar
+  const enLinea = () => /^https?:$/.test(location.protocol);
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); pedido = e; if (typeof render === "function") render(); });
+  window.addEventListener("appinstalled", () => { pedido = null; if (typeof render === "function") render(); });
+  if (web() && enLinea() && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch((e) => console.warn("Sin modo sin conexión: " + e.message)));
+  }
+  const direccion = () => location.origin + location.pathname;
+  return {
+    /** true cuando tiene sentido ofrecer la descarga (versión web aún no instalada). */
+    visible: () => web() && !instalada(),
+    html() {
+      if (!this.visible()) return "";
+      if (archivo()) return `<div class="card instalar"><div><b>Descarga Mi Rutina en tu Android</b><p class="muted">Queda como app en tu pantalla de inicio y funciona sin internet.</p></div>
+        <button class="primario" data-action="instalar-app">${ic("arrow")}Descargar Mi Rutina para Android</button></div>`;
+      if (ios()) return `<div class="card instalar"><div><b>Lleva Mi Rutina en tu iPhone</b><p class="muted">En Safari toca <b>Compartir</b> y luego <b>Agregar a inicio</b>.</p></div></div>`;
+      if (pedido || android()) return `<div class="card instalar"><div><b>Descarga Mi Rutina en tu Android</b><p class="muted">Queda como app en tu pantalla de inicio y funciona sin internet.</p></div>
+        <button class="primario" data-action="instalar-app">${ic("arrow")}Descargar Mi Rutina para Android</button></div>`;
+      return `<div class="card instalar"><div><b>Mi Rutina para tu celular Android</b><p class="muted">Abre <b>${esc(direccion())}</b> en Chrome de tu celular y toca <b>Descargar Mi Rutina para Android</b>.</p></div>
+        <button data-action="copiar-enlace">${ic("copy")}Copiar enlace</button></div>`;
+    },
+    async instalar() {
+      if (archivo()) {
+        modalInstalar("Descargar Mi Rutina en Android", `<p class="muted">Ahora la estás abriendo como archivo desde tu computador (<b>file://</b>), y así no se puede instalar en un celular.</p>
+          <ol class="pasos"><li>Publica esta carpeta en un hosting con <b>https://</b> (ver README).</li><li>Abre esa dirección en <b>Chrome</b> de tu celular Android.</li>
+          <li>Toca <b>Descargar</b> y confirma con <b>Instalar</b>.</li></ol>
+          <p class="ayuda">Para probarla en tu computador: en esta carpeta ejecuta <b>python -m http.server 8000</b> y abre <b>http://localhost:8000</b>.</p>`);
+        return;
+      }
+      if (pedido) {
+        pedido.prompt();
+        const r = await pedido.userChoice; pedido = null; render();
+        if (r.outcome === "accepted") aviso("¡Listo! Busca Mi Rutina en tu pantalla de inicio.");
+        return;
+      }
+      // Chrome todavía no ofrece la instalación automática: se explica cómo hacerlo desde el menú.
+      modalInstalar("Descargar Mi Rutina en Android", `<ol class="pasos"><li>Abre esta página en <b>Chrome</b>.</li><li>Toca el menú <b>⋮</b> (arriba a la derecha).</li>
+        <li>Elige <b>Instalar aplicación</b> o <b>Agregar a la pantalla principal</b>.</li><li>Confirma con <b>Instalar</b>: Mi Rutina aparecerá junto a tus apps.</li></ol>
+        <p class="ayuda">La página debe abrirse con <b>https://</b> para poder instalarla.</p>`);
+    },
+    copiarEnlace() { copiar(direccion(), "enlace de Mi Rutina"); },
+  };
+})();
+function vistaAcceso() {
+  const lista = Object.entries(almacen.perfiles);
+  const a = ui.acceso;
+  const marca = `<div class="acceso-marca">${pesa("")}<div><strong>Mi <b>Rutina</b></strong><small>Nunca es tarde para empezar un nuevo entrenamiento</small></div></div>`;
+  const contacto = a ? esc(a.ident.tipo === "correo" ? a.ident.valor : formatoCelular(a.ident.valor)) : "";
+  const usuarioOculto = a ? `<input type="text" autocomplete="username" value="${esc(a.ident.valor)}" hidden>` : "";
+  const error = `<p class="error" id="errAcceso" role="alert">${esc(a?.error || "")}</p>`;
+  let cuerpo;
+  if (!a) {
+    cuerpo = `<form class="card" id="formAcceso" novalidate><p class="eyebrow">Acceso</p><h2>Entra o crea tu perfil</h2>
+        <div class="campo"><label for="acceso">Correo o número de celular</label>
+          <input id="acceso" autocomplete="username" inputmode="email" placeholder="nombre@correo.cl  ·  9 1234 5678" maxlength="120" value="${esc(ui.ultimoAcceso || "")}"></div>
+        ${error}
+        <button class="primario" type="submit">${ic("arrow")}Continuar</button>
+        <p class="ayuda">Solo necesitas uno de los dos. Después te pediremos tu contraseña.</p></form>`;
+  } else if (a.modo === "entrar") {
+    cuerpo = `<form class="card" id="formEntrar" novalidate><p class="eyebrow">Entrar</p><h2>Hola, ${esc(a.nombre)}</h2>
+        <p class="muted">${contacto}</p>${usuarioOculto}
+        ${campoClave("clave", "Contraseña", "current-password")}
+        ${error}
+        <div class="acciones"><button class="primario" type="submit">${ic("arrow")}Entrar</button><button type="button" data-action="otro-perfil">Usar otro perfil</button></div>
+        <div><button type="button" class="texto chico" data-action="olvide-clave">Olvidé mi contraseña</button></div></form>`;
+  } else if (a.modo === "crear" || a.modo === "migrar") {
+    const nuevo = a.modo === "crear";
+    cuerpo = `<form class="card destacada" id="formCrear" novalidate><p class="eyebrow">${nuevo ? "Perfil nuevo" : "Protege tu perfil"}</p>
+        <h2>${nuevo ? "Crea tu perfil" : "Crea tu contraseña"}</h2>
+        <p class="muted">${nuevo ? `No hay un perfil con <b>${contacto}</b> en este dispositivo. Elige una contraseña para crearlo; tu nombre, peso y altura los agregas después en Perfil.`
+          : `Tu perfil <b>${contacto}</b> todavía no tiene contraseña. Créala ahora: desde hoy se pedirá cada vez que abras Mi Rutina.`}</p>
+        ${usuarioOculto}
+        ${campoClave("clave", "Contraseña", "new-password", AYUDA_CLAVE)}
+        ${campoClave("clave2", "Repite la contraseña", "new-password")}
+        ${casillasConsentimiento()}
+        ${error}
+        <div class="acciones"><button class="primario" type="submit">${ic("user")}${nuevo ? "Crear mi perfil" : "Guardar y entrar"}</button><button type="button" data-action="otro-perfil">${nuevo ? "Corregir" : "Volver"}</button></div></form>`;
+  } else if (a.modo === "recuperar") {
+    cuerpo = `<form class="card" id="formRecuperar" novalidate><p class="eyebrow">Recuperar acceso</p><h2>Nueva contraseña</h2>
+        <p class="muted">Ingresa el código de recuperación que guardaste al crear tu contraseña para <b>${contacto}</b>.</p>${usuarioOculto}
+        <div class="campo"><label for="codigoRec">Código de recuperación</label><input id="codigoRec" autocomplete="one-time-code" placeholder="XXXX-XXXX-XXXX" maxlength="20" spellcheck="false"></div>
+        ${campoClave("clave", "Nueva contraseña", "new-password", AYUDA_CLAVE)}
+        ${campoClave("clave2", "Repite la nueva contraseña", "new-password")}
+        ${error}
+        <div class="acciones"><button class="primario" type="submit">${ic("check")}Cambiar y entrar</button><button type="button" data-action="otro-perfil">Volver</button></div>
+        <p class="ayuda">¿Perdiste también el código? Por seguridad no podemos ver tu contraseña: tendrás que crear un perfil nuevo.</p></form>`;
+  } else if (a.modo === "codigo") {
+    cuerpo = `<div class="card destacada"><p class="eyebrow">Importante</p><h2>Guarda tu código de recuperación</h2>
+        <p class="muted">Si olvidas tu contraseña, este código te permite crear una nueva. Se muestra <b>una sola vez</b>: anótalo o guárdalo en un lugar seguro.</p>
+        <div class="codigo-rec" id="codigoMostrado">${esc(a.codigo)}</div>
+        <div class="acciones"><button type="button" data-action="copiar-codigo">${ic("copy")}Copiar código</button>
+        <button type="button" class="primario" data-action="codigo-listo">${ic("check")}Ya lo guardé, continuar</button></div></div>`;
+  } else if (a.modo === "terminos") {
+    cuerpo = `<form class="card destacada" id="formTerminos" novalidate><p class="eyebrow">Actualización</p><h2>Revisa y acepta</h2>
+        <p class="muted">Para seguir usando Mi Rutina necesitamos tu consentimiento con los términos y la política de privacidad (versión ${TERMINOS_VERSION}).</p>
+        ${casillasConsentimiento()}${error}
+        <div class="acciones"><button class="primario" type="submit">${ic("check")}Aceptar y entrar</button><button type="button" data-action="rechazar-terminos">No acepto</button></div></form>`;
+  }
+  return `<div class="acceso">${marca}${cuerpo}
+    ${lista.length && !a ? `<div class="card"><p class="eyebrow">Perfiles en este dispositivo</p><div class="perfiles">${lista.map(([id, pf]) => {
+        const u = pf.datos?.usuario || {}, nombre = nombreMostrar({ ...u, [pf.tipo]: pf.valor });
+        return `<button class="perfil-btn" data-action="entrar-perfil" data-id="${esc(id)}"><span class="avatar">${esc(nombre.charAt(0).toUpperCase())}</span>
+          <span><b>${esc(nombre)}</b><small>${esc(pf.tipo === "correo" ? pf.valor : formatoCelular(pf.valor))}</small></span></button>`;
+      }).join("")}</div></div>` : ""}
+    ${a ? "" : Instalar.html()}
+    <p class="ayuda">Tus datos se guardan en este dispositivo y se protegen con tu contraseña. <a href="#" data-action="ver-legal" data-doc="privacidad">Privacidad</a> · <a href="#" data-action="ver-legal" data-doc="terminos">Términos</a></p>
+  </div>`;
+}
+function vistaPerfil() {
+  const u = estado.usuario || {};
+  const imc = u.peso && u.altura ? u.peso / ((u.altura / 100) ** 2) : null;
+  return `<div class="encabezado"><div><p class="eyebrow">Mi usuario</p><h1>Perfil</h1></div>
+    <button data-action="salir">${ic("power")}Cerrar sesión</button></div>
+  <div class="cifras">
+    <div class="cifra"><b>${u.peso ? num(u.peso) : "—"}</b><span>Peso (kg)</span></div><div class="cifra"><b>${u.altura ? num(u.altura) : "—"}</b><span>Altura (cm)</span></div>
+    <div class="cifra"><b>${imc ? imc.toFixed(1) : "—"}</b><span>IMC</span></div><div class="cifra"><b>${estado.rutinas.length}</b><span>Rutinas</span></div></div>
+  <form class="card" id="formPerfil" novalidate><h3>Mis datos</h3>
+    <div class="campo"><label for="pContacto">${u.correo ? "Correo" : "Celular"} de acceso</label><input id="pContacto" value="${esc(contactoDe(u))}" readonly aria-readonly="true"></div>
+    <div class="rejilla">
+      <div class="campo"><label for="pNombre">Nombre <span class="muted">(opcional)</span></label><input id="pNombre" value="${esc(u.nombre || "")}" maxlength="50" autocomplete="given-name"></div>
+      <div class="campo"><label for="pApellido">Apellido <span class="muted">(opcional)</span></label><input id="pApellido" value="${esc(u.apellido || "")}" maxlength="50" autocomplete="family-name"></div>
+      <div class="campo"><label for="pPeso">Peso en kg <span class="muted">(opcional)</span></label><input id="pPeso" value="${esc(u.peso || "")}" inputmode="decimal" placeholder="20 a 300"></div>
+      <div class="campo"><label for="pAltura">Altura en cm <span class="muted">(opcional)</span></label><input id="pAltura" value="${esc(u.altura || "")}" inputmode="decimal" placeholder="100 a 250"></div>
+    </div>
+    <p class="error" id="errPerfil" role="alert"></p>
+    <div class="acciones"><button class="primario" type="submit">${ic("check")}Guardar cambios</button></div>
+  </form>
+  ${Instalar.html()}
+  <div class="card"><h3>Datos de esta app</h3><p class="muted">Tus datos se guardan en este dispositivo, separados por perfil. Puedes cargar los datos de prueba cuando quieras; tu perfil se mantiene.</p>
+    ${(() => { const u = Disco.usado(); if (!u) return ""; const pct = Math.min(100, Math.round((u / ESPACIO_NAVEGADOR) * 100));
+      return `<div class="medidor ${pct >= 80 ? "alto" : ""}" role="img" aria-label="Espacio usado ${pct}%"><i style="width:${pct}%"></i></div>
+      <p class="ayuda">Espacio usado en este navegador: ${pct}% (${miles(u / 1000)} mil caracteres de unos ${miles(ESPACIO_NAVEGADOR / 1000)} mil).${pct >= 80 ? " Queda poco: descarga tus datos y elimina entrenamientos antiguos." : ""}</p>`; })()}
+    <div class="acciones"><button class="peligro" data-action="desde-cero">${ic("trash")}Empezar mis registros desde cero</button>
+    <button data-action="reiniciar">${ic("undo")}Volver a los datos de prueba</button></div></div>
+  <form class="card" id="formClave" novalidate><h3>Seguridad</h3><p class="muted">Cambia tu contraseña. Tu código de recuperación sigue siendo el mismo.</p>
+    <input type="text" autocomplete="username" value="${esc(almacen.perfiles[almacen.activo]?.valor || "")}" hidden>
+    <div class="rejilla">
+      ${campoClave("cActual", "Contraseña actual", "current-password")}
+      ${campoClave("cNueva", "Nueva contraseña", "new-password", AYUDA_CLAVE)}
+      ${campoClave("cNueva2", "Repite la nueva contraseña", "new-password")}
+    </div>
+    <p class="error" id="errClave" role="alert"></p>
+    <div class="acciones"><button type="submit">${ic("check")}Cambiar contraseña</button></div></form>
+  <div class="card"><h3>Privacidad y tus datos</h3>
+    <p class="muted">${(() => { const c = almacen.perfiles[almacen.activo]?.consentimiento; return c ? "Aceptaste los términos y la política de privacidad (versión " + esc(c.version) + ") el " + esc(String(c.fecha).slice(0, 10)) + "." : ""; })()}
+    Puedes descargar una copia de todos tus datos, corregirlos arriba o eliminarlos. Consultas: ${esc(CONTACTO_PRIVACIDAD)}.</p>
+    <div class="acciones"><button data-action="descargar-datos">${ic("arrow")}Descargar mis datos</button>
+      <button class="texto" data-action="ver-legal" data-doc="privacidad">Política de privacidad</button>
+      <button class="texto" data-action="ver-legal" data-doc="terminos">Términos de uso</button></div></div>
+  <div class="card"><h3>Eliminar mi perfil</h3><p class="muted">Borra este perfil, su contraseña y todos sus registros de este dispositivo; así también retiras tu consentimiento. Los demás perfiles no se tocan.</p>
+    <div><button class="peligro" data-action="eliminar-perfil">${ic("trash")}Eliminar mi perfil</button></div></div>`;
+}
+
+// ---------------------------------------------------------------------
+// ACCIONES (clics)
+// ---------------------------------------------------------------------
+const acciones = {
+  ir: (b) => ir(b.dataset.a),
+  "ver-sesion": (b) => {
+    ui.abiertos.add(b.dataset.id); ui.filtroFecha = "";
+    const pos = ordenar(estado.historial).reverse().findIndex((s) => s.id === b.dataset.id);
+    ui.verHistorial = Math.max(PAGINA_INICIAL, pos + 1); ir("historial");
+  },
+  // --- entrenar
+  "elegir-rutina": (b) => { ui.rutinaActiva = b.dataset.n; render(); $("#formEjercicio, .lista-ej")?.scrollIntoView({ behavior: "smooth", block: "start" }); },
+  "series-menos": () => dibujarSeries(Math.max(0, Number($("#seriesOut").textContent) - 1)),
+  "series-mas": () => dibujarSeries(Math.min(20, Number($("#seriesOut").textContent) + 1)),
+  "no-hecho": () => { const f = $("#formEjercicio"); guardarRegistro(f, 0, "-", "-"); },
+  rehacer: (b) => {
+    const s = estado.borrador;
+    s.registros = s.registros.filter((r) => !(r.rutina.toUpperCase() === b.dataset.n.toUpperCase() && Ej.clave(r.ej) === b.dataset.k));
+    guardar(); render();
+  },
+  finalizar: async () => {
+    const s = estado.borrador;
+    if (!Ses.hechos(s)) { aviso("Registra al menos un ejercicio realizado antes de finalizar."); return; }
+    if (!(await confirmar({ titulo: "¿Guardar y finalizar?", texto: "El entrenamiento pasará a tu historial con " + s.registros.length + " ejercicio(s).", ok: "Guardar en historial" }))) return;
+    s.archivo = nombreArchivo(s); estado.historial.push(s); estado.borrador = null; ui.rutinaActiva = null; guardar();
+    ui.abiertos.add(s.id); ui.filtroFecha = "";
+    aviso("Entrenamiento guardado: " + s.archivo); ir("historial");
+  },
+  pausar: () => { guardar(); ui.rutinaActiva = null; aviso("Entrenamiento en pausa. Tu avance está guardado."); ir("inicio"); },
+  descartar: async () => {
+    if (!(await confirmar({ titulo: "¿Descartar este entrenamiento?", texto: "Se perderán los ejercicios registrados en esta sesión.", ok: "Descartar", peligro: true }))) return;
+    estado.borrador = null; ui.rutinaActiva = null; guardar(); aviso("Entrenamiento descartado."); render();
+  },
+  // --- rutinas
+  "nueva-rutina": () => { ui.creando = true; ui.nuevaRutina = rutinaVacia(); render(); $("#rNombre").focus(); },
+  "cancelar-rutina": () => { ui.creando = false; ui.nuevaRutina = null; render(); },
+  "agregar-ej": () => { const ult = ui.nuevaRutina.ejercicios.slice(-1)[0]; ui.nuevaRutina.ejercicios.push({ grupo: ult?.grupo || "", nombre: "", series: "3", objetivo: "10" }); render(); $("#en" + (ui.nuevaRutina.ejercicios.length - 1)).focus(); },
+  "quitar-ej": (b) => { ui.nuevaRutina.ejercicios.splice(Number(b.dataset.i), 1); render(); },
+  "eliminar-rutina": async (b) => {
+    const r = estado.rutinas[Number(b.dataset.i)];
+    if (!(await confirmar({ titulo: "¿Eliminar la rutina " + r.nombre + "?", texto: "Tus entrenamientos ya registrados con esta rutina se conservan en el historial.", ok: "Eliminar", peligro: true }))) return;
+    estado.rutinas.splice(Number(b.dataset.i), 1); guardar(); aviso('La rutina "' + r.nombre + '" fue eliminada.'); render();
+  },
+  // --- historial
+  alternar: (b) => { const id = b.dataset.id; ui.abiertos.has(id) ? ui.abiertos.delete(id) : ui.abiertos.add(id); render(); },
+  "limpiar-filtro": () => { ui.filtroFecha = ""; ui.verHistorial = PAGINA_INICIAL; render(); },
+  "ver-mas-historial": () => { ui.verHistorial += PAGINA; render(); },
+  "ver-mas-seleccion": () => { ui.verSeleccion += 60; render(); },
+  "copiar-sesion": (b) => { const s = estado.historial.find((x) => x.id === b.dataset.id); copiar(textoArchivo(s), s.archivo); },
+  "copiar-todo": () => copiar(textoHistorialCompleto(), "historial_completo_mis_entrenamientos"),
+  "borrar-sesion": async (b) => {
+    const s = estado.historial.find((x) => x.id === b.dataset.id);
+    if (!(await confirmar({ titulo: "¿Eliminar el entrenamiento del " + s.fecha + "?", texto: "También se elimina su archivo " + s.archivo + ". No se puede deshacer.", ok: "Eliminar", peligro: true }))) return;
+    estado.historial = estado.historial.filter((x) => x !== s); ui.seleccion?.delete(s.id); guardar(); aviso("Entrenamiento eliminado."); render();
+  },
+  "borrar-todo": async () => {
+    if (!(await confirmar({ titulo: "¿Eliminar todo el historial?", texto: "Se eliminarán " + estado.historial.length + " entrenamientos. No se puede deshacer.", ok: "Eliminar todo", peligro: true }))) return;
+    estado.historial = []; ui.seleccion = null; ui.seleccionManual = false; guardar(); aviso("Historial eliminado."); render();
+  },
+  // --- mejoras
+  "sel-todos": () => { ui.seleccion = new Set(estado.historial.map((s) => s.id)); ui.seleccionManual = false; render(); },
+  "sel-ninguno": () => { ui.seleccion = new Set(); ui.seleccionManual = true; render(); },
+  "sel-rango": () => {
+    let a = $("#rangoDesde").value, b = $("#rangoHasta").value;
+    const err = $("#errInforme");
+    if (!a || !b) { err.textContent = "Elige las dos fechas del rango."; return; }
+    try { a = V.fecha(a); b = V.fecha(b); } catch (x) { err.textContent = x.message; return; }
+    if (a > b) { err.textContent = "La fecha inicial debe ser anterior a la final."; return; }
+    const r = estado.historial.filter((s) => s.fecha >= a && s.fecha <= b);
+    if (!r.length) { err.textContent = "No hay entrenamientos en ese rango de fechas."; return; }
+    ui.seleccion = new Set(r.map((s) => s.id)); ui.seleccionManual = true; render();
+  },
+  "copiar-informe": () => copiar(estado.reco, "Informe de mejoras"),
+  activar: async () => {
+    if (!(await confirmar({ titulo: "¿Usar esta mejora?", texto: "En tus siguientes entrenamientos el agente te mostrará en cada ejercicio tu último registro y qué carga o repeticiones buscar.", ok: "Usar mejora" }))) return;
+    estado.agente = true; guardar(); aviso("Mejora activada para tus próximos entrenamientos."); render();
+  },
+  desactivar: async () => {
+    if (!(await confirmar({ titulo: "¿Dejar de usar la mejora?", texto: "El agente dejará de mostrar sugerencias al entrenar.", ok: "Desactivar" }))) return;
+    estado.agente = false; guardar(); aviso("Mejora desactivada."); render();
+  },
+  // --- acceso
+  "entrar-perfil": (b) => irAEntrar(b.dataset.id),
+  "otro-perfil": () => { Seguridad.salir(); ui.acceso = null; render(); },
+  "olvide-clave": () => { ui.acceso = { ...ui.acceso, modo: "recuperar", error: "" }; render(); },
+  "copiar-codigo": () => copiar(ui.acceso.codigo, "código de recuperación"),
+  "codigo-listo": () => { const a = ui.acceso; entrarAlPerfil(a.ident.id, a.mensaje, a.seccion); },
+  "rechazar-terminos": () => { Seguridad.salir(); ui.acceso = null; render(); aviso("Sin aceptar los términos no es posible usar tu perfil."); },
+  "ver-legal": (b) => verLegal(b.dataset.doc),
+  "instalar-app": () => Instalar.instalar(),
+  "copiar-enlace": () => Instalar.copiarEnlace(),
+  "descargar-datos": async () => {
+    const pf = almacen.perfiles[almacen.activo];
+    const texto = JSON.stringify({ app: "Mi Rutina", exportado: new Date().toISOString(),
+      perfil: { tipo: pf.tipo, contacto: pf.valor, creado: pf.creado, consentimiento: pf.consentimiento || null }, datos: estado }, null, 2);
+    const r = await Seguridad.exportar(texto, "mis_datos_mirutina_" + hoy() + ".json");
+    if (!r.copiado) aviso(r.ok ? "Tus datos se guardaron en " + r.ruta : r.mensaje);
+  },
+  salir: async () => {
+    if (!(await confirmar({ titulo: "¿Cerrar sesión?", texto: "Tus datos quedan guardados en este dispositivo. Para volver, entra con tu correo o celular y tu contraseña.", ok: "Cerrar sesión" }))) return;
+    cerrarSesion();
+  },
+  // --- perfil
+  "eliminar-perfil": async () => {
+    const contacto = contactoDe(estado.usuario);
+    const clave = await pedirClave({ titulo: "¿Eliminar tu perfil?", texto: "Se eliminará el perfil " + contacto + " con su contraseña, rutinas, historial, entrenamiento en curso e informes. Esta acción no se puede deshacer. Confirma con tu contraseña.", ok: "Eliminar perfil" });
+    if (!clave) return;
+    const r = await Seguridad.eliminar(clave);
+    if (!r.ok) { aviso(r.mensaje); return; }
+    delete almacen.perfiles[almacen.activo];
+    if (almacen.ultimo === contacto || almacen.ultimo === estado.usuario?.correo || almacen.ultimo === estado.usuario?.celular) almacen.ultimo = null;
+    almacen.activo = null; estado = null; escribirAlmacen();
+    ui.acceso = null; ui.ultimoAcceso = ""; ui.consultaIA = null; ui.consultandoIA = false;
+    history.replaceState(null, "", location.pathname + location.search);
+    render(); aviso("Perfil eliminado.");
+  },
+  "desde-cero": async () => {
+    if (!(await confirmar({ titulo: "¿Empezar tus registros desde cero?", texto: "Advertencia: al aceptar se elimina cualquier tipo de registro insertado hasta el momento: rutinas, historial de entrenamientos, entrenamiento en curso, informes de mejoras y agente activo. Solo se conserva tu perfil. Esta acción no se puede deshacer.", ok: "Aceptar y eliminar todo", peligro: true }))) return;
+    estado = normalizar({ usuario: estado.usuario, rutinas: [], historial: [], reco: null, recoFecha: null, agente: false, borrador: null }); guardar();
+    Object.assign(ui, { rutinaActiva: null, abiertos: new Set(), filtroFecha: "", creando: false, nuevaRutina: null, seleccion: null, seleccionManual: false, informeNuevo: false });
+    aviso("Listo: empiezas desde cero. Tu perfil se mantiene."); ir("inicio");
+  },
+  reiniciar: async () => {
+    if (!(await confirmar({ titulo: "¿Volver a los datos de prueba?", texto: "Se reemplazan tus rutinas, historial y entrenamiento en curso por los datos de prueba. Tu perfil se mantiene.", ok: "Reiniciar", peligro: true }))) return;
+    estado = normalizar(EJEMPLO(estado.usuario)); guardar(); Object.assign(ui, { rutinaActiva: null, abiertos: new Set(), filtroFecha: "", creando: false, seleccion: null, seleccionManual: false, informeNuevo: false });
+    aviso("Datos de prueba cargados."); ir("inicio");
+  },
+};
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-action]");
+  if (b && acciones[b.dataset.action]) { e.preventDefault(); acciones[b.dataset.action](b, e); }
+});
+
+// ---------------------------------------------------------------------
+// FORMULARIOS (envíos y cambios)
+// ---------------------------------------------------------------------
+function guardarRegistro(form, series, reps, pesos) {
+  const r = buscarRutina(form.dataset.rutina), e = r.ejercicios.find((x) => Ej.clave(x) === form.dataset.clave);
+  const reg = { rutina: r.nombre, ej: { ...e }, series, reps, pesos };
+  estado.borrador.registros.push(reg); guardar();
+  aviso(series ? "Guardado: " + e.nombre : e.nombre + ": no realizado");
+  render();
+  $("#formEjercicio")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+const envios = {
+  async formAcceso() {
+    const err = $("#errAcceso"), valor = $("#acceso").value;
+    ui.ultimoAcceso = valor;
+    try {
+      const ident = identificar(valor);
+      if (almacen.perfiles[ident.id]) await irAEntrar(ident.id);
+      else { ui.acceso = { modo: "crear", ident }; render(); }
+    } catch (x) { err.textContent = x.message; $("#acceso").setAttribute("aria-invalid", "true"); }
+  },
+  async formEntrar() {
+    const a = ui.acceso, err = $("#errAcceso"), campo = $("#clave");
+    if (!campo.value) { err.textContent = "Ingresa tu contraseña."; return; }
+    const r = await Seguridad.entrar(a.ident.id, campo.value, a.ident.valor);
+    if (!r.ok) { err.textContent = r.mensaje; campo.value = ""; campo.setAttribute("aria-invalid", "true"); campo.focus(); return; }
+    entrarAlPerfil(a.ident.id);
+  },
+  async formCrear() {
+    const a = ui.acceso, err = $("#errAcceso"), clave = $("#clave").value;
+    try { V.clave(clave, a.ident.valor); } catch (x) { err.textContent = x.message; return; }
+    if (clave !== $("#clave2").value) { err.textContent = "Las contraseñas no coinciden."; return; }
+    const consentimiento = leerConsentimiento();
+    if (!consentimiento) { err.textContent = "Para continuar, marca las tres casillas."; return; }
+    const r = await Seguridad.crear(a.ident.id, clave, a.ident.valor);
+    if (!r.ok) { err.textContent = r.mensaje; return; }
+    let mensaje = "Contraseña creada. ¡Hola de nuevo!", seccion = "inicio";
+    if (a.modo === "crear") {
+      const conDatos = crearPerfil(a.ident);
+      mensaje = conDatos ? "Perfil creado con los datos que ya tenías en este dispositivo." : "¡Perfil creado! Completa tus datos cuando quieras.";
+      seccion = conDatos ? "inicio" : "perfil";
+    }
+    almacen.perfiles[a.ident.id].consentimiento = consentimiento; escribirAlmacen();
+    ui.acceso = { modo: "codigo", ident: a.ident, codigo: r.codigo, mensaje, seccion }; render();
+  },
+  async formRecuperar() {
+    const a = ui.acceso, err = $("#errAcceso"), codigo = $("#codigoRec").value, clave = $("#clave").value;
+    if (!codigo.trim()) { err.textContent = "Ingresa tu código de recuperación."; return; }
+    try { V.clave(clave, a.ident.valor); } catch (x) { err.textContent = x.message; return; }
+    if (clave !== $("#clave2").value) { err.textContent = "Las contraseñas no coinciden."; return; }
+    const r = await Seguridad.recuperar(a.ident.id, codigo, clave, a.ident.valor);
+    if (!r.ok) { err.textContent = r.mensaje; return; }
+    ui.acceso = { modo: "codigo", ident: a.ident, codigo: r.codigo, mensaje: "Contraseña cambiada. Tu código de recuperación anterior ya no sirve." }; render();
+  },
+  formTerminos() {
+    const a = ui.acceso, consentimiento = leerConsentimiento();
+    if (!consentimiento) { $("#errAcceso").textContent = "Para continuar, marca las tres casillas."; return; }
+    almacen.perfiles[a.ident.id].consentimiento = consentimiento; escribirAlmacen();
+    entrarAlPerfil(a.ident.id, a.mensaje, a.seccion);
+  },
+  async formClave(form) {
+    const err = $("#errClave"), actual = $("#cActual").value, nueva = $("#cNueva").value;
+    const contacto = almacen.perfiles[almacen.activo].valor;
+    if (!actual) { err.textContent = "Ingresa tu contraseña actual."; return; }
+    try { V.clave(nueva, contacto); } catch (x) { err.textContent = x.message; return; }
+    if (nueva !== $("#cNueva2").value) { err.textContent = "Las contraseñas nuevas no coinciden."; return; }
+    if (nueva === actual) { err.textContent = "La nueva contraseña debe ser distinta de la actual."; return; }
+    const r = await Seguridad.cambiar(actual, nueva, contacto);
+    if (!r.ok) { err.textContent = r.mensaje; return; }
+    form.reset(); err.textContent = ""; aviso("Contraseña actualizada.");
+  },
+  formPerfil() {
+    const err = $("#errPerfil");
+    try {
+      const opcional = (id, fn) => { const v = $(id).value.trim(); return v === "" ? null : fn(v); };
+      const nombre = opcional("#pNombre", (v) => V.texto(v, "El nombre", 50));
+      const apellido = opcional("#pApellido", (v) => V.texto(v, "El apellido", 50));
+      const peso = opcional("#pPeso", (v) => V.decimal(v, "El peso", 20, 300));
+      const altura = opcional("#pAltura", (v) => V.decimal(v, "La altura", 100, 250));
+      estado.usuario = { ...estado.usuario, nombre, apellido, peso, altura }; guardar();
+      aviso("Datos guardados correctamente."); render();
+    } catch (x) { err.textContent = x.message; }
+  },
+  formInicioSesion() {
+    try {
+      const fecha = V.fecha($("#fechaSesion").value);
+      estado.borrador = { id: nuevoId(), fecha, archivo: null, registros: [] }; guardar();
+      if (estado.rutinas.length === 1) ui.rutinaActiva = estado.rutinas[0].nombre;
+      render();
+    } catch (x) { $("#errFecha").textContent = x.message; }
+  },
+  formEjercicio(f) {
+    const err = $("#errEjercicio"), n = Number($("#seriesOut").textContent);
+    $$("input", f).forEach((i) => i.removeAttribute("aria-invalid"));
+    try {
+      if (n === 0) { guardarRegistro(f, 0, "-", "-"); return; }
+      const repsInputs = $$("[data-reps]", f);
+      const reps = V.reps(repsInputs.map((i) => i.value), n);
+      const pesos = ui.porSerie ? V.pesos($$("[data-peso]", f).map((i) => i.value), n) : V.pesos([$("#pesoUnico").value], n);
+      guardarRegistro(f, n, reps, pesos);
+    } catch (x) {
+      err.textContent = x.message;
+      const m = /^Serie (\d+)/.exec(x.message);
+      if (m) $$(".serie", f)[Number(m[1]) - 1]?.querySelectorAll("input").forEach((i) => i.setAttribute("aria-invalid", "true"));
+      else if (!ui.porSerie && /peso/i.test(x.message)) $("#pesoUnico").setAttribute("aria-invalid", "true");
+    }
+  },
+  formRutina() {
+    const d = ui.nuevaRutina, err = $("#errRutina");
+    try {
+      const nombre = V.texto(d.nombre, "El nombre de la rutina", 40);
+      if (buscarRutina(nombre)) fallo('Ya existe una rutina llamada "' + nombre + '".');
+      const rutina = { nombre, objetivo: V.texto(d.objetivo, "El objetivo de la rutina", 60), ejercicios: [] };
+      d.ejercicios.forEach((e, i) => {
+        const pre = "Ejercicio " + (i + 1) + ": ";
+        try {
+          const ej = { grupo: V.texto(e.grupo, "El grupo muscular", 40), nombre: V.texto(e.nombre, "El nombre del ejercicio", 60), series: 0, objetivo: V.objetivo(e.objetivo) };
+          if (!/^\d+$/.test(String(e.series).trim()) || Number(e.series) < 1 || Number(e.series) > 20) fallo("Las series deben ser un número entre 1 y 20.");
+          ej.series = Number(e.series);
+          if (rutina.ejercicios.some((x) => Ej.clave(x) === Ej.clave(ej))) fallo('"' + ej.nombre + '" está repetido para ese grupo muscular.');
+          rutina.ejercicios.push(ej);
+        } catch (x) { fallo(pre + x.message); }
+      });
+      estado.rutinas.push(rutina); ui.creando = false; ui.nuevaRutina = null; guardar();
+      aviso('¡Rutina "' + rutina.nombre + '" guardada con ' + rutina.ejercicios.length + " ejercicio(s)!"); render();
+    } catch (x) { err.textContent = x.message; err.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  },
+  formInforme() {
+    const err = $("#errInforme"), tipo = ui.tipoInforme;
+    const elegidos = estado.historial.filter((s) => ui.seleccion?.has(s.id));
+    if (tipo !== "historiales" && !estado.rutinas.length) { err.textContent = "Crea al menos una rutina antes de consultar."; return; }
+    if (tipo !== "rutinas" && !elegidos.length) { err.textContent = estado.historial.length ? "Elige al menos un historial." : "Realiza al menos un entrenamiento antes de consultar."; return; }
+    if (ui.consultandoIA) return;
+    let titulo, informe;
+    if (tipo === "rutinas") { titulo = "INFORME DE MEJORAS - MIS RUTINAS"; informe = informeRutinas(estado.rutinas); }
+    else if (tipo === "historiales") { titulo = "INFORME DE MEJORAS - " + elegidos.length + " HISTORIAL(ES)"; informe = informeSesiones(elegidos); }
+    else { titulo = "INFORME COMPLETO DE MEJORAS"; informe = informeRutinas(estado.rutinas) + "\n\n" + informeSesiones(elegidos); }
+    const ia = estadoIA();
+    if (ia.activa && ia.disponible === false) { guardarInforme(titulo, informe, " " + (ia.mensajeLimite || "")); return; }
+    if (ia.activa) {
+      const id = nuevoId();
+      ui.consultaIA = { id, perfil: almacen.activo, titulo, local: informe };
+      ui.consultandoIA = true; render();
+      aviso("Consultando a Claude… puede tardar hasta 2 minutos. Puedes seguir usando la app.");
+      window.javaApp.consultarIA(id, tipo, textoParaIA(tipo, elegidos));
+      return;
+    }
+    guardarInforme(titulo, informe, "");
+  },
+};
+document.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target, fn = envios[f.id];
+  if (!fn || ui.ocupado) return; // un toque doble no envía dos veces (ni gasta dos intentos de contraseña)
+  ui.ocupado = true;
+  const boton = f.querySelector("button[type=submit]"), texto = boton && boton.innerHTML;
+  const lento = setTimeout(() => { if (boton && boton.isConnected) { boton.disabled = true; boton.textContent = "Un momento…"; } }, 150);
+  try { await fn(f); }
+  catch (x) { console.error(x); aviso("Ocurrió un error: " + x.message); }
+  finally {
+    clearTimeout(lento); ui.ocupado = false;
+    if (boton && boton.isConnected) { boton.disabled = false; boton.innerHTML = texto; }
+  }
+});
+document.addEventListener("input", (e) => {
+  const t = e.target;
+  if (t.closest("#formRutina")) {
+    const d = ui.nuevaRutina;
+    if (t.dataset.e !== undefined) d.ejercicios[Number(t.dataset.e)][t.dataset.f] = t.value; else if (t.dataset.f) d[t.dataset.f] = t.value;
+  }
+  if (t.closest("#formEjercicio")) { t.removeAttribute("aria-invalid"); $("#errEjercicio").textContent = ""; }
+});
+document.addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.id === "porSerie") { ui.porSerie = t.checked; $("#campoPesoUnico").hidden = t.checked; dibujarSeries(Number($("#seriesOut").textContent)); }
+  if (t.id === "filtroFecha") {
+    if (t.value === "") { ui.filtroFecha = ""; render(); return; }
+    try { ui.filtroFecha = V.fecha(t.value); render(); }
+    catch (x) { t.setAttribute("aria-invalid", "true"); aviso(x.message); }
+  }
+  if (t.name === "tipo") { ui.tipoInforme = t.value; render(); }
+  if (t.dataset.sel) { ui.seleccionManual = true; t.checked ? ui.seleccion.add(t.dataset.sel) : ui.seleccion.delete(t.dataset.sel); const etq = $("#formInforme .etq"); if (etq) etq.textContent = "Historiales a consultar (" + ui.seleccion.size + " de " + estado.historial.length + ")"; }
+});
+
+// Otra pestaña (o ventana) de Mi Rutina guardó cambios: se cargan aquí para no pisarlos.
+window.addEventListener("storage", (e) => {
+  if (e.key !== CLAVE_APP || e.newValue === null || e.newValue === ultimoGuardado) return;
+  let nuevo; try { nuevo = JSON.parse(e.newValue); } catch (x) { return; }
+  almacen.perfiles = nuevo.perfiles || {}; almacen.ultimo = nuevo.ultimo || almacen.ultimo;
+  if (almacen.activo) {
+    const pf = almacen.perfiles[almacen.activo];
+    if (!pf) { almacen.activo = null; estado = null; Seguridad.salir(); ui.acceso = null; render(); aviso("Tu perfil se eliminó en otra pestaña."); return; }
+    estado = normalizar(pf.datos);
+    if (ui.rutinaActiva && !buscarRutina(ui.rutinaActiva)) ui.rutinaActiva = null;
+    if (ui.creando || document.activeElement?.matches("input, textarea")) { aviso("Se actualizaron tus datos desde otra pestaña."); return; }
+  }
+  render();
+});
+alertaDatos(null);
+render();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,10 @@
+Mi Rutina
+Copyright (c) 2026 Camilo Fuenzalida. Todos los derechos reservados.
+
+El código, el diseño, los textos y el logo de Mi Rutina son propiedad de su autor.
+No se concede permiso para copiar, modificar, distribuir, sublicenciar ni vender
+este software, total o parcialmente, sin autorización previa y por escrito.
+
+Componentes de terceros incluidos:
+- Fuentes Oswald y Montserrat (carpeta fuentes/): SIL Open Font License 1.1
+  (ver fuentes/OFL-Oswald.txt y fuentes/OFL-Montserrat.txt).

@@ -1,0 +1,40 @@
+const { chromium, devices } = require('playwright');
+// Prueba de instalación en el celular (PWA): service worker, manifest, botón Android, iPhone y modo sin internet.
+module.exports = async (BASE, FOTOS) => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ ...devices['Pixel 7'] });
+  const p = await ctx.newPage(); const errores = [];
+  p.on('pageerror', e => errores.push(e.message)); p.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
+  const r = []; const ok = (n, c, d) => r.push((c ? 'OK    ' : 'FALLA ') + n + (d ? '  [' + d + ']' : ''));
+  await p.goto(BASE + '/');
+  const sw = await p.evaluate(async () => { const reg = await navigator.serviceWorker.ready; return !!reg.active; });
+  ok('service worker activo', sw);
+  const man = await p.evaluate(async () => { const r = await fetch('manifest.webmanifest'); const j = await r.json(); return j.name + ' ' + j.icons.length + ' íconos'; });
+  ok('manifest válido', man.includes('Mi Rutina'), man);
+  const icon = await p.evaluate(async () => (await fetch('iconos/icono-512.png')).status);
+  ok('íconos publicados', icon === 200);
+  const fuente = await p.evaluate(async () => { await document.fonts.ready; return document.fonts.check('600 20px Oswald'); });
+  ok('fuentes locales cargadas', fuente);
+  ok('Android: botón de descarga visible aunque Chrome aún no lo ofrezca', await p.evaluate(() => !!document.querySelector('[data-action=instalar-app]')));
+  await p.fill('#acceso', 'cel@correo.cl'); await p.click('#formAcceso button[type=submit]');
+  await p.fill('#clave', 'Trote2026x'); await p.fill('#clave2', 'Trote2026x');
+  for (const c of ['#cEdad', '#cTerminos', '#cSalud']) await p.check(c);
+  await p.click('#formCrear button[type=submit]'); await p.waitForSelector('#codigoMostrado'); await p.click('[data-action=codigo-listo]');
+  ok('crea perfil en el celular', await p.evaluate(() => estado !== null));
+  await p.screenshot({ path: FOTOS + '/22-celular.png' });
+  // Simula que Chrome ofrece instalar
+  await p.evaluate(() => { const e = new Event('beforeinstallprompt'); e.prompt = () => {}; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); });
+  ok('aparece "Descargar Mi Rutina" cuando Chrome lo permite', await p.evaluate(() => !!document.querySelector('[data-action=instalar-app]')));
+  await p.click('.instalar [data-action=instalar-app]'); await p.waitForTimeout(300);
+  ok('al instalar avisa', await p.evaluate(() => document.querySelector('#capaAviso').textContent.includes('pantalla de inicio')));
+  await p.evaluate(() => cerrarSesion());
+  await ctx.setOffline(true); await p.reload();
+  ok('abre sin internet y conserva el perfil', await p.evaluate(() => !!document.querySelector('.perfil-btn')));
+  await ctx.setOffline(false);
+  const ios = await b.newContext({ ...devices['iPhone 14'] }); const pi = await ios.newPage(); await pi.goto(BASE + '/');
+  ok('iPhone: muestra "Agregar a inicio"', (await pi.textContent('body')).includes('Agregar a inicio'));
+  await pi.screenshot({ path: FOTOS + '/23-iphone.png' });
+  ok('sin errores de JavaScript', errores.length === 0, errores.join(' | '));
+  console.log(r.join('\n')); await b.close();
+  return r.filter((x) => x.startsWith('FALLA')).length;
+};

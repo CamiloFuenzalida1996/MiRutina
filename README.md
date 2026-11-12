@@ -81,7 +81,7 @@ En el **almacenamiento del navegador** de cada dispositivo (`localStorage`), baj
 - **Sin correo ni celular a la vista:** cada perfil se identifica con un hash (SHA-256); la pantalla de inicio no lista los perfiles guardados: para entrar hay que escribir el correo o celular, y luego se muestra solo enmascarado (`c•••@correo.cl`, `+56 9 •••• 5678`).
 - **Contraseña:** nunca se guarda. PBKDF2-HMAC-SHA256 (600.000 iteraciones en escritorio, 210.000 en el navegador) con sal aleatoria; en disco solo queda un verificador derivado que no sirve para descifrar. La llave de datos va envuelta dos veces: con la contraseña y con el código de recuperación.
 - **Bloqueo:** 5 intentos fallidos bloquean el perfil 5 minutos (el doble en cada bloqueo siguiente, máximo 1 hora). Un doble toque cuenta un solo intento.
-- **Cierre automático:** la sesión se cierra tras 20 minutos sin uso o 5 minutos con la app en segundo plano.
+- **Sesión recordada:** la sesión queda abierta aunque se cierre la app, hasta tocar **Cerrar sesión**. La llave de datos se guarda en IndexedDB como `CryptoKey` **no exportable** (el navegador la usa, pero ningún código puede leer sus bytes); al cerrar sesión o eliminar el perfil se borra. Al iniciar sesión se muestra un aviso de seguridad (bloqueo de pantalla, dispositivos compartidos).
 - **Perfiles antiguos:** la primera vez que entran con la nueva versión, sus datos se cifran solos y reciben un **código de recuperación nuevo** (el anterior deja de servir).
 - **"Descargar mis datos"** entrega una copia **sin cifrar** (la pide la persona): la app avisa antes.
 
@@ -119,4 +119,4 @@ pruebas/                → pruebas automáticas (Playwright)
 
 ---
 
-**Mi Rutina 1.8.0** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).
+**Mi Rutina 1.9.0** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).

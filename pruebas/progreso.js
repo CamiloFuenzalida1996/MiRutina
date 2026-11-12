@@ -8,12 +8,12 @@ module.exports = async (BASE, FOTOS) => {
   const b = await chromium.launch(); const errores = [];
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }); const p = await ctx.newPage();
   p.on('pageerror', (e) => errores.push(e.message));
-  await p.goto(BASE + '/');
+  await p.goto(BASE + '/'); await p.waitForSelector('#vista > *');
   await p.fill('#acceso', 'progreso@correo.cl'); await p.click('#formAcceso button[type=submit]');
   await p.fill('#clave', 'Pesas2026Prog'); await p.fill('#clave2', 'Pesas2026Prog');
   for (const c of ['#cEdad', '#cTerminos', '#cSalud']) await p.check(c);
   await p.click('#formCrear button[type=submit]'); await p.waitForSelector('#codigoMostrado');
-  await p.click('[data-action=codigo-listo]'); await p.waitForSelector('[data-tour=saltar]'); await p.click('[data-tour=saltar]');
+  await p.click('[data-action=codigo-listo]'); await p.click('.aviso-sesion #mSi'); await p.waitForSelector('[data-tour=saltar]'); await p.click('[data-tour=saltar]');
 
   // Entrenamientos con fechas conocidas: esta semana 1 sesión (1.000 kg), semana pasada 2 sesiones (2.000 kg), hace 2 meses 1 sesión
   const fechas = await p.evaluate(() => {
@@ -49,20 +49,20 @@ module.exports = async (BASE, FOTOS) => {
   // La preferencia queda guardada en el perfil (cifrado)
   await p.evaluate(() => cerrarSesion());
   await p.fill('#acceso', 'progreso@correo.cl'); await p.click('#formAcceso button[type=submit]');
-  await p.fill('#clave', 'Pesas2026Prog'); await p.click('#formEntrar button[type=submit]'); await p.waitForFunction(() => estado !== null);
+  await p.fill('#clave', 'Pesas2026Prog'); await p.click('#formEntrar button[type=submit]'); await p.waitForFunction(() => estado !== null); await p.click('.aviso-sesion #mSi');
   await p.evaluate(() => { location.hash = 'historial'; }); await p.waitForSelector('#progresoPeriodo');
   ok('Tu elección (Diario) se recuerda al volver a entrar', await p.getAttribute('[data-p=diario]', 'aria-pressed') === 'true');
 
   // Celular
   await p.evaluate(() => { estado.periodoProgreso = 'semanal'; guardar(); });
   const cel = await b.newContext({ ...devices['Pixel 7'] }); const m = await cel.newPage();
-  await m.goto(BASE + '/');
+  await m.goto(BASE + '/'); await m.waitForSelector('#vista > *');
   await m.fill('#acceso', 'progreso@correo.cl'); await m.click('#formAcceso button[type=submit]');
   // (otro navegador: no tiene el perfil; se crea uno nuevo con datos para revisar el diseño)
   await m.fill('#clave', 'Pesas2026Prog'); await m.fill('#clave2', 'Pesas2026Prog');
   for (const c of ['#cEdad', '#cTerminos', '#cSalud']) await m.check(c);
   await m.click('#formCrear button[type=submit]'); await m.waitForSelector('#codigoMostrado');
-  await m.click('[data-action=codigo-listo]'); await m.waitForSelector('[data-tour=saltar]'); await m.click('[data-tour=saltar]');
+  await m.click('[data-action=codigo-listo]'); await m.click('.aviso-sesion #mSi'); await m.waitForSelector('[data-tour=saltar]'); await m.click('[data-tour=saltar]');
   await m.evaluate(() => { estado = normalizar(EJEMPLO(estado.usuario)); guardar(); location.hash = 'historial'; });
   await m.waitForSelector('#progresoPeriodo');
   ok('Celular: nada se sale de la pantalla', await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

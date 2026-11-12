@@ -9,7 +9,7 @@ module.exports = async (BASE, FOTOS) => {
   const p = await ctx.newPage(); const errores = [];
   p.on('pageerror', (e) => errores.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
-  await p.goto(BASE + '/');
+  await p.goto(BASE + '/'); await p.waitForSelector('#vista > *');
 
   ok('La portada presenta la app', (await p.textContent('#tituloPortada')).includes('Nunca es tarde'));
   ok('La presentación habla de autonomía y de Mi Coach', await p.evaluate(() => { const t = document.querySelector('.bajada').textContent; return t.includes('total autonomía') && t.includes('Mi Coach') && !t.includes('libreta'); }));
@@ -43,7 +43,7 @@ module.exports = async (BASE, FOTOS) => {
   ok('Sin errores de JavaScript ni bloqueos de la CSP', errores.length === 0, errores.join(' | '));
 
   // Celular
-  const cel = await b.newContext({ ...devices['Pixel 7'] }); const m = await cel.newPage(); await m.goto(BASE + '/');
+  const cel = await b.newContext({ ...devices['Pixel 7'] }); const m = await cel.newPage(); await m.goto(BASE + '/'); await m.waitForSelector('#vista > *');
   ok('Celular: nada se sale de la pantalla', await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   ok('Celular: el acceso aparece antes del tutorial', await m.evaluate(() => document.querySelector('#formAcceso').getBoundingClientRect().top < document.querySelector('#tutorial').getBoundingClientRect().top));
   await m.click('#pasoTab2');

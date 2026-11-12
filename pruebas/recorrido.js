@@ -7,12 +7,12 @@ module.exports = async (BASE, FOTOS) => {
   const ok = (n, c, d) => r.push((c ? 'OK    ' : 'FALLA ') + n + (d !== undefined ? '  [' + d + ']' : ''));
   const b = await chromium.launch(); const errores = [];
   const crear = async (p, contacto, clave) => {
-    await p.goto(BASE + '/');
+    await p.goto(BASE + '/'); await p.waitForSelector('#vista > *');
     await p.fill('#acceso', contacto); await p.click('#formAcceso button[type=submit]');
     await p.fill('#clave', clave); await p.fill('#clave2', clave);
     for (const c of ['#cEdad', '#cTerminos', '#cSalud']) await p.check(c);
     await p.click('#formCrear button[type=submit]'); await p.waitForSelector('#codigoMostrado');
-    await p.click('[data-action=codigo-listo]'); await p.waitForFunction(() => estado !== null);
+    await p.click('[data-action=codigo-listo]'); await p.waitForFunction(() => estado !== null); await p.click('.aviso-sesion #mSi');
   };
   // ¿El foco amarillo está sobre el elemento esperado?
   const enfoca = (p, sel) => p.evaluate((sel) => {
@@ -53,7 +53,7 @@ module.exports = async (BASE, FOTOS) => {
   // Volver a entrar: no aparece
   await p.evaluate(() => cerrarSesion());
   await p.fill('#acceso', 'recorrido@correo.cl'); await p.click('#formAcceso button[type=submit]');
-  await p.fill('#clave', 'Pesas2026Tour'); await p.click('#formEntrar button[type=submit]'); await p.waitForFunction(() => estado !== null);
+  await p.fill('#clave', 'Pesas2026Tour'); await p.click('#formEntrar button[type=submit]'); await p.waitForFunction(() => estado !== null); await p.click('.aviso-sesion #mSi');
   await p.waitForTimeout(400);
   ok('Al volver a entrar ya no aparece', !(await p.$('.tour')));
 

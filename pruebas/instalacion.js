@@ -7,7 +7,7 @@ module.exports = async (BASE, FOTOS) => {
   const p = await ctx.newPage(); const errores = [];
   p.on('pageerror', e => errores.push(e.message)); p.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
   const r = []; const ok = (n, c, d) => r.push((c ? 'OK    ' : 'FALLA ') + n + (d ? '  [' + d + ']' : ''));
-  await p.goto(BASE + '/');
+  await p.goto(BASE + '/'); await p.waitForSelector('#vista > *');
   const sw = await p.evaluate(async () => { const reg = await navigator.serviceWorker.ready; return !!reg.active; });
   ok('service worker activo', sw);
   const man = await p.evaluate(async () => { const r = await fetch('manifest.webmanifest'); const j = await r.json(); return j.name + ' ' + j.icons.length + ' íconos'; });
@@ -25,7 +25,7 @@ module.exports = async (BASE, FOTOS) => {
   await p.fill('#acceso', 'cel@correo.cl'); await p.click('#formAcceso button[type=submit]');
   await p.fill('#clave', 'Trote2026x'); await p.fill('#clave2', 'Trote2026x');
   for (const c of ['#cEdad', '#cTerminos', '#cSalud']) await p.check(c);
-  await p.click('#formCrear button[type=submit]'); await p.waitForSelector('#codigoMostrado'); await p.click('[data-action=codigo-listo]'); await p.waitForSelector('[data-tour=saltar]'); await p.click('[data-tour=saltar]');
+  await p.click('#formCrear button[type=submit]'); await p.waitForSelector('#codigoMostrado'); await p.click('[data-action=codigo-listo]'); await p.click('.aviso-sesion #mSi'); await p.waitForSelector('[data-tour=saltar]'); await p.click('[data-tour=saltar]');
   ok('crea perfil en el celular', await p.evaluate(() => estado !== null));
   await p.screenshot({ path: FOTOS + '/22-celular.png' });
   // Simula que Chrome ofrece instalar
@@ -38,7 +38,7 @@ module.exports = async (BASE, FOTOS) => {
   await entrarCon(p, 'cel@correo.cl');
   ok('abre sin internet y conserva el perfil', await p.evaluate(() => !!document.querySelector('#formEntrar')));
   await ctx.setOffline(false);
-  const ios = await b.newContext({ ...devices['iPhone 14'] }); const pi = await ios.newPage(); await pi.goto(BASE + '/');
+  const ios = await b.newContext({ ...devices['iPhone 14'] }); const pi = await ios.newPage(); await pi.goto(BASE + '/'); await pi.waitForSelector('#vista > *');
   ok('iPhone: muestra "Agregar a inicio"', (await pi.textContent('body')).includes('Agregar a inicio'));
   await pi.screenshot({ path: FOTOS + '/23-iphone.png' });
   ok('sin errores de JavaScript', errores.length === 0, errores.join(' | '));

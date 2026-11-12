@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-Lrz7CEpOtp5qg+n3RxMz/BE5lXGGP3rZjO3Ig2/kP10=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-WhnOQzJbffLV63dQzGgdpsL7jO2BcdKKySxVRbQuZzw=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -148,6 +148,10 @@ input[aria-invalid="true"]{border-color:var(--err)}
 .acceso-marca strong{display:block;font:600 2.2rem/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
 .acceso-marca strong b{color:var(--accent);font-weight:600}
 .acceso-marca small{display:block;color:var(--muted);font-size:.85rem;margin-top:6px}
+.aviso-sesion h3{display:flex;gap:8px;align-items:flex-start;line-height:1.15}
+.lista-aviso{list-style:none;margin:12px 0 4px;padding:0;display:flex;flex-direction:column;gap:9px;font-size:.9rem}
+.lista-aviso li{display:flex;gap:10px;align-items:flex-start}
+.lista-aviso li i{font-style:normal;font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;flex:none}
 /* ---------- recorrido guiado (product tour) ---------- */
 .tour-velo{position:fixed;inset:0;z-index:80;background:transparent}
 .tour-foco{position:fixed;z-index:81;border:2px solid var(--accent);border-radius:12px;box-shadow:0 0 0 200vmax rgba(0,0,0,.74);pointer-events:none;transition:top .3s ease,left .3s ease,width .3s ease,height .3s ease}
@@ -750,7 +754,7 @@ function normalizar(d) {
    Cada perfil guarda sus propias rutinas, historial y entrenamiento en curso. */
 const CLAVE_APP = "mirutina-web-v3";
 function leerAlmacen() {
-  // Nunca se entra directo: siempre se pide la contraseña al abrir la app.
+  // El perfil activo no se lee de aquí: solo se entra directo si este dispositivo recuerda la sesión (ver Seguridad.restaurar).
   try { const t = Disco.leer(CLAVE_APP); if (t) { const a = JSON.parse(t); return { perfiles: a.perfiles || {}, activo: null }; } } catch (e) { /* sin almacenamiento */ }
   return { perfiles: {}, activo: null };
 }
@@ -914,8 +918,36 @@ const Seguridad = (() => {
   }
   const limpiar = (c) => { c.fallidos = 0; c.bloqueos = 0; c.hasta = 0; };
   const valida = (clave, contacto) => { try { V.clave(clave, contacto); return null; } catch (x) { return { ok: false, mensaje: x.message }; } };
-  let sesionWeb = null, llaveWeb = null; // la llave de datos vive solo en memoria y no se puede exportar
-  async function abrir(id, llave) { sesionWeb = id; llaveWeb = await llaveAes(llave, ["encrypt", "decrypt"]); llave.fill(0); }
+  let sesionWeb = null, llaveWeb = null; // la llave de datos no se puede exportar: solo cifra y descifra
+  // --- Sesión recordada en este dispositivo (hasta tocar «Cerrar sesión»).
+  // Se guarda la llave como CryptoKey NO exportable en IndexedDB: el navegador la puede usar,
+  // pero ningún código puede leer sus bytes. Si IndexedDB no está disponible (modo incógnito),
+  // la sesión dura mientras la app esté abierta.
+  const SesionGuardada = {
+    abrirDb() {
+      return new Promise((ok, mal) => {
+        const r = indexedDB.open("mirutina-sesion", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("sesion");
+        r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error);
+      });
+    },
+    async usar(modo, fn) {
+      const db = await this.abrirDb();
+      try {
+        return await new Promise((ok, mal) => {
+          const tx = db.transaction("sesion", modo), req = fn(tx.objectStore("sesion"));
+          tx.oncomplete = () => ok(req?.result); tx.onerror = () => mal(tx.error); tx.onabort = () => mal(tx.error);
+        });
+      } finally { db.close(); }
+    },
+    guardar(id, llave) { return this.usar("readwrite", (t) => t.put({ id, llave, desde: Date.now() }, "actual")).catch(() => {}); },
+    leer() { return this.usar("readonly", (t) => t.get("actual")).catch(() => null); },
+    borrar() { return this.usar("readwrite", (t) => t.delete("actual")).catch(() => {}); },
+  };
+  async function abrir(id, llave) {
+    sesionWeb = id; llaveWeb = await llaveAes(llave, ["encrypt", "decrypt"]); llave.fill(0);
+    await SesionGuardada.guardar(id, llaveWeb);
+  }
   // --- Compresión (los datos ocupan menos) y Base64 por trozos (sirve para datos grandes)
   async function procesar(bytes, Clase, formato) {
     const flujo = new Blob([bytes]).stream().pipeThrough(new Clase(formato));
@@ -979,7 +1011,7 @@ const Seguridad = (() => {
       const id = sesionWeb, todas = leerC(), c = todas[id];
       if (!c) return { ok: false, mensaje: "Inicia sesión para eliminar tu perfil." };
       if (!(await comprobar(clave, c.sal, c.it, c.v, c.hash))) return fallar(todas, id, "Contraseña incorrecta.");
-      delete todas[id]; escribirC(todas); sesionWeb = null; llaveWeb = null; return { ok: true, id };
+      delete todas[id]; escribirC(todas); sesionWeb = null; llaveWeb = null; await SesionGuardada.borrar(); return { ok: true, id };
     },
     /** Cambia el identificador de un perfil (de "correo:..." a uno con hash). */
     async renombrar(viejo, nuevo) {
@@ -1012,7 +1044,16 @@ const Seguridad = (() => {
       // En el navegador: se copia el JSON (pégalo en un archivo .json).
       copiar(texto, nombre); return { ok: true, copiado: true };
     },
-    salir() { if (java()) window.javaApp.salir(); sesionWeb = null; llaveWeb = null; },
+    salir() { if (java()) window.javaApp.salir(); sesionWeb = null; llaveWeb = null; if (!java()) return SesionGuardada.borrar(); },
+    /** Al abrir la app: recupera la sesión recordada en este dispositivo. Devuelve el id del perfil o null. */
+    async restaurar() {
+      if (java() || typeof indexedDB === "undefined") return null;
+      const g = await SesionGuardada.leer();
+      if (!g || !g.id || !(g.llave instanceof CryptoKey)) return null;
+      sesionWeb = g.id; llaveWeb = g.llave; return g.id;
+    },
+    /** true si este dispositivo puede recordar la sesión. */
+    recuerda: () => !java() && typeof indexedDB !== "undefined",
   };
 })();
 /** Base64 de bytes en trozos (String.fromCharCode con millones de argumentos falla). */
@@ -1063,7 +1104,7 @@ const LEGAL = {
       <li>Tus datos se guardan <b>cifrados (AES-256)</b> con una llave propia de tu perfil, que solo se abre con tu contraseña o tu código de recuperación. Ni otras personas que usen el mismo dispositivo ni quien copie los archivos pueden leerlos.</li>
       <li>Tu correo o celular no queda escrito a la vista: el perfil se identifica con un código irreversible (hash).</li>
       <li>Tu contraseña nunca se guarda: solo un verificador derivado con PBKDF2-HMAC-SHA256 y sal aleatoria. Tras 5 intentos fallidos el perfil se bloquea temporalmente.</li>
-      <li>La sesión se cierra sola tras 20 minutos sin uso o 5 minutos con la app en segundo plano.</li>
+      <li>La sesión queda abierta en tu dispositivo hasta que toques <b>Cerrar sesión</b>, para que no tengas que escribir tu contraseña cada vez. La llave que abre tus datos se guarda en el navegador de forma no exportable (ningún código puede leerla). Protege tu dispositivo con bloqueo de pantalla y cierra sesión si lo compartes.</li>
       <li>La conexión con Claude es cifrada (HTTPS). La copia que descargas con "Descargar mis datos" no va cifrada: guárdala en un lugar seguro.</li></ul>
     <h4>7. Tus derechos</h4><p>Acceso, rectificación, supresión, oposición, portabilidad y bloqueo. En la app: Perfil → Descargar mis datos (acceso y portabilidad), Perfil → Mis datos (rectificación) y Perfil → Eliminar mi perfil (supresión y retiro del consentimiento). Para oposición o bloqueo, o cualquier consulta, escribe a ${CONTACTO_PRIVACIDAD}. Respondemos dentro de 30 días corridos, prorrogables una vez por otros 30. Puedes reclamar ante la Agencia de Protección de Datos Personales.</p>
     <h4>8. Retiro del consentimiento</h4><p>Lo retiras con la misma facilidad con que lo diste, eliminando tu perfil. No afecta lo tratado antes.</p>
@@ -1119,7 +1160,29 @@ async function entrarAlPerfil(id, mensaje, seccion) {
   try { await abrirSesion(id); }
   catch (x) { Seguridad.salir(); ui.acceso = { ...(ui.acceso || {}), modo: "entrar", ident: ui.acceso?.ident || { id, mascara: mascaraDe(almacen.perfiles[id]) }, error: x.message }; render(); return; }
   aviso(mensaje || "Hola de nuevo, " + nombreMostrar(estado.usuario)); ir(seccion || "inicio");
-  if (estado.tour === "pendiente") Tour.iniciar();
+  if (Seguridad.recuerda()) await avisoSesionAbierta();
+  if (estado && estado.tour === "pendiente") Tour.iniciar();
+}
+/** Aviso de seguridad al iniciar sesión: la sesión queda abierta en este dispositivo. */
+function avisoSesionAbierta() {
+  return new Promise((resolve) => {
+    const capa = $("#capaModal");
+    capa.innerHTML = `<div class="velo" role="dialog" aria-modal="true" aria-labelledby="modalTit" aria-describedby="modalTxt"><div class="modal aviso-sesion">
+      <h3 id="modalTit"><span aria-hidden="true">🔐</span> Tu sesión queda abierta en este dispositivo</h3>
+      <div id="modalTxt"><p class="muted">Para que no tengas que escribir tu contraseña cada vez, Mi Rutina mantendrá tu sesión abierta aunque cierres la app, hasta que toques <b>Cerrar sesión</b>.</p>
+      <ul class="lista-aviso">
+        <li><i aria-hidden="true">👀</i><span>Quien use este celular o navegador podrá ver tus entrenamientos y tus datos.</span></li>
+        <li><i aria-hidden="true">📱</i><span>Protege tu celular con bloqueo de pantalla (PIN, huella o rostro).</span></li>
+        <li><i aria-hidden="true">🚪</i><span>Si el dispositivo es compartido o lo vas a prestar, cierra sesión en <b>Perfil → Cerrar sesión</b>.</span></li>
+        <li><i aria-hidden="true">🔒</i><span>Tus datos siguen guardados cifrados.</span></li>
+      </ul></div>
+      <div class="acciones" style="justify-content:flex-end"><button type="button" id="mSi" class="primario">Entendido</button></div></div></div>`;
+    const cerrar = () => { capa.innerHTML = ""; document.removeEventListener("keydown", tecla); resolve(); };
+    const tecla = (e) => { if (e.key === "Escape" || e.key === "Enter") { e.preventDefault(); cerrar(); } };
+    document.addEventListener("keydown", tecla);
+    $("#mSi").onclick = cerrar;
+    $("#mSi").focus();
+  });
 }
 /** Pide la contraseña en un modal (para acciones delicadas). Devuelve la contraseña o null. */
 function pedirClave({ titulo, texto, ok }) {
@@ -1168,7 +1231,7 @@ async function abrirSesion(id) {
 }
 async function cerrarSesion() {
   if (estado) await guardar();
-  almacen.activo = null; estado = null; escribirAlmacen(); Seguridad.salir();
+  almacen.activo = null; estado = null; escribirAlmacen(); await Seguridad.salir();
   ui.acceso = null; ui.consultaIA = null; ui.consultandoIA = false; history.replaceState(null, "", location.pathname + location.search); render();
 }
 function nombreArchivo(s) {
@@ -2236,7 +2299,7 @@ const acciones = {
   },
   // --- acceso
   "salir": async () => {
-    if (!(await confirmar({ titulo: "¿Cerrar sesión?", texto: "Tus datos quedan guardados y cifrados en este dispositivo. Para volver, entra con tu correo o celular y tu contraseña.", ok: "Cerrar sesión" }))) return;
+    if (!(await confirmar({ titulo: "¿Cerrar sesión?", texto: "Tus datos quedan guardados y cifrados en este dispositivo. Para volver tendrás que entrar con tu correo o celular y tu contraseña.", ok: "Cerrar sesión" }))) return;
     await cerrarSesion(); aviso("Sesión cerrada.");
   },
   "otro-perfil": () => { if (!estado) Seguridad.salir(); ui.acceso = null; render(); },
@@ -2500,26 +2563,15 @@ window.addEventListener("storage", async (e) => {
   }
   render();
 });
-// Cierre de sesión automático: 20 minutos sin usar la app, o 5 minutos en segundo plano
-// (por ejemplo, si dejas el celular desbloqueado o cambias de app).
-const INACTIVIDAD_MS = 20 * 60 * 1000, SEGUNDO_PLANO_MS = 5 * 60 * 1000;
-let ultimaActividad = Date.now(), ocultaDesde = 0;
-["pointerdown", "keydown", "touchstart", "wheel", "scroll"].forEach((ev) =>
-  window.addEventListener(ev, () => { ultimaActividad = Date.now(); }, { passive: true, capture: true }));
-async function bloquearPorInactividad() {
-  if (!estado) return;
-  document.querySelector("#capaModal").innerHTML = "";
-  await cerrarSesion();
-  aviso("Por seguridad cerramos tu sesión por inactividad. Todo quedó guardado.");
-}
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { ocultaDesde = Date.now(); return; }
-  if (estado && ocultaDesde && Date.now() - ocultaDesde > SEGUNDO_PLANO_MS) bloquearPorInactividad();
-  ocultaDesde = 0; ultimaActividad = Date.now();
-});
-setInterval(() => { if (estado && !ui.consultandoIA && Date.now() - ultimaActividad > INACTIVIDAD_MS) bloquearPorInactividad(); }, 30000);
 alertaDatos(null);
-render();
+// Sesión recordada: si este dispositivo tenía la sesión abierta, entra directo (sin pedir la contraseña).
+(async () => {
+  const id = await Seguridad.restaurar().catch(() => null);
+  if (id && almacen.perfiles[id] && !necesitaTerminos(id)) {
+    try { await abrirSesion(id); } catch (x) { estado = null; almacen.activo = null; escribirAlmacen(); await Seguridad.salir(); }
+  } else if (id) await Seguridad.salir(); // sesión vieja que ya no corresponde: se olvida
+  render();
+})();
 
 // Estadísticas anónimas de visitas (Cloudflare Web Analytics): sin cookies ni datos personales.
 // Solo en los sitios publicados; nunca al abrir la app como archivo ni en pruebas locales.

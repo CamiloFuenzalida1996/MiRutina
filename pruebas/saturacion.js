@@ -6,13 +6,13 @@ const r = [];
 const ok = (n, c, d) => { r.push((c ? 'OK    ' : 'FALLA ') + n + (d !== undefined ? '  [' + d + ']' : '')); };
 
 async function crearPerfil(p, contacto, clave) {
-  await p.goto(BASE + '/');
+  await p.goto(BASE + '/'); await p.waitForSelector('#vista > *');
   await p.fill('#acceso', contacto); await p.click('#formAcceso button[type=submit]');
   await p.waitForSelector('#formCrear');
   await p.fill('#clave', clave); await p.fill('#clave2', clave);
   for (const c of ['#cEdad', '#cTerminos', '#cSalud']) await p.check(c);
   await p.click('#formCrear button[type=submit]'); await p.waitForSelector('#codigoMostrado');
-  await p.click('[data-action=codigo-listo]'); await p.waitForFunction(() => estado !== null); await p.waitForSelector('[data-tour=saltar]'); await p.click('[data-tour=saltar]');
+  await p.click('[data-action=codigo-listo]'); await p.waitForFunction(() => estado !== null); await p.click('.aviso-sesion #mSi'); await p.waitForSelector('[data-tour=saltar]'); await p.click('[data-tour=saltar]');
 }
 // Lee lo que quedó guardado en el navegador (los datos están cifrados: se descifran con la sesión abierta).
 const LEER_GUARDADO = async (id) => {
@@ -59,7 +59,7 @@ module.exports = async (base, fotos) => {
   // 1a. Volumen normal-alto: 3 años de entrenamientos
   let resultado = await p.evaluate(GENERAR, { sesiones: 1100, rutinas: 12, ejercicios: 10 });
   let tam = await p.evaluate(() => localStorage.getItem('mirutina-web-v3').length);
-  await p.reload(); await entrarCon(p, 'usuario.prueba@correo.cl'); await p.fill('#clave', 'Pesas2026x'); await p.click('#formEntrar button[type=submit]'); await p.waitForFunction(() => estado !== null);
+  await p.reload(); await p.waitForFunction(() => estado !== null, null, { timeout: 20000 }); // la sesión queda abierta al recargar
   ok('1.100 entrenamientos (3 años) se guardan y sobreviven a recargar', await p.evaluate(() => estado.historial.length === 1100), (tam / 1e6).toFixed(2) + ' M caracteres');
   for (const [sec, lim] of [['inicio', 500], ['entrenar', 500], ['rutinas', 500], ['historial', 1500], ['mejoras', 1500], ['perfil', 500]]) {
     const t = await medir(p, () => p.evaluate((s) => { location.hash = s; render(); }, sec));
@@ -121,11 +121,11 @@ module.exports = async (base, fotos) => {
   // ---------------------------------------------------------------- 4. Dos pestañas a la vez
   const t1 = await b.newContext(); const a1 = await t1.newPage(); await crearPerfil(a1, 'pestanas@correo.cl', 'Pestana2026');
   await a1.evaluate(() => { estado.rutinas.push({ nombre: 'BASE', objetivo: 'X', ejercicios: [{ grupo: 'G', nombre: 'E', series: 3, objetivo: '10' }] }); guardar(); });
-  const a2 = await t1.newPage(); await a2.goto(BASE + '/'); await entrarCon(a2, 'pestanas@correo.cl');
-  await a2.fill('#clave', 'Pestana2026'); await a2.click('#formEntrar button[type=submit]'); await a2.waitForFunction(() => estado !== null);
-  await a2.evaluate(() => { estado.rutinas.push({ nombre: 'DESDE PESTAÑA 2', objetivo: 'X', ejercicios: [{ grupo: 'G', nombre: 'E', series: 3, objetivo: '10' }] }); guardar(); });
+  const a2 = await t1.newPage(); await a2.goto(BASE + '/'); await a2.waitForSelector('#vista > *'); await a2.waitForFunction(() => estado !== null); // entra sola: sesión recordada
+  ok('Otra pestaña del mismo navegador entra sola con la sesión abierta', await a2.evaluate(() => estado.rutinas.some((r) => r.nombre === 'BASE')));
+  await a2.evaluate(async () => { estado.rutinas.push({ nombre: 'DESDE PESTAÑA 2', objetivo: 'X', ejercicios: [{ grupo: 'G', nombre: 'E', series: 3, objetivo: '10' }] }); await guardar(); });
   await a1.waitForTimeout(400);
-  await a1.evaluate(() => { estado.rutinas.push({ nombre: 'DESDE PESTAÑA 1', objetivo: 'X', ejercicios: [{ grupo: 'G', nombre: 'E', series: 3, objetivo: '10' }] }); guardar(); });
+  await a1.evaluate(async () => { estado.rutinas.push({ nombre: 'DESDE PESTAÑA 1', objetivo: 'X', ejercicios: [{ grupo: 'G', nombre: 'E', series: 3, objetivo: '10' }] }); await guardar(); });
   const finales = await a1.evaluate(async (f) => (await eval('(' + f + ')')()).rutinas.map((x) => x.nombre).join(', '), LEER_GUARDADO.toString());
   ok('Dos pestañas abiertas: ninguna borra lo que guardó la otra', finales.includes('DESDE PESTAÑA 2') && finales.includes('DESDE PESTAÑA 1'), finales);
 
@@ -143,7 +143,7 @@ module.exports = async (base, fotos) => {
     Storage.prototype.setItem = function () { throw new DOMException('bloqueado', 'SecurityError'); };
   });
   const bp = await bl.newPage(); const errBl = []; bp.on('pageerror', (e) => errBl.push(e.message));
-  await bp.goto(BASE + '/'); await bp.fill('#acceso', 'bloqueado@correo.cl'); await bp.click('#formAcceso button[type=submit]');
+  await bp.goto(BASE + '/'); await bp.waitForSelector('#vista > *'); await bp.fill('#acceso', 'bloqueado@correo.cl'); await bp.click('#formAcceso button[type=submit]');
   await bp.fill('#clave', 'Bloqueo2026'); await bp.fill('#clave2', 'Bloqueo2026'); for (const c of ['#cEdad', '#cTerminos', '#cSalud']) await bp.check(c);
   await bp.click('#formCrear button[type=submit]'); await bp.waitForTimeout(1500);
   const txt = await bp.evaluate(() => document.body.textContent);

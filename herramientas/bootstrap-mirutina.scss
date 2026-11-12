@@ -1,0 +1,30 @@
+// Bootstrap 5.3.3 a medida para Mi Rutina: solo rejilla, utilidades, insignias y barra de progreso,
+// con los colores de la app y limitado a los elementos con la clase .bs (no toca el resto del diseño).
+$primary: #ffd400;
+$secondary: #a6a499;
+$success: #5fd38d;
+$danger: #ff6b5e;
+$dark: #0a0a0a;
+$body-bg: #0a0a0a;
+$body-color: #f6f5ef;
+$font-family-sans-serif: "Montserrat", "Segoe UI", system-ui, sans-serif;
+$border-color: #2f2e29;
+$border-radius: 10px;
+$progress-bg: #1e1e1c;
+$progress-bar-bg: #ffd400;
+$progress-height: .5rem;
+$enable-reduced-motion: true;
+@import "node_modules/bootstrap/scss/functions";
+@import "node_modules/bootstrap/scss/variables";
+@import "node_modules/bootstrap/scss/variables-dark";
+@import "node_modules/bootstrap/scss/maps";
+@import "node_modules/bootstrap/scss/mixins";
+@import "node_modules/bootstrap/scss/utilities";
+@import "node_modules/bootstrap/scss/root";
+.bs {
+  @import "node_modules/bootstrap/scss/grid";
+  @import "node_modules/bootstrap/scss/badge";
+  @import "node_modules/bootstrap/scss/progress";
+  @import "node_modules/bootstrap/scss/helpers";
+  @import "node_modules/bootstrap/scss/utilities/api";
+}

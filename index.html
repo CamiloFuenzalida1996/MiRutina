@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-s+eogrB3BELIK6I9uX+av/9zxoW3oamJcbAvGcAlLW0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-i9kWBanNMIPu0o9US7+6GGf2szujW8t7NeOTMtS6gHc='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -621,7 +621,7 @@ function sugerencia(e) {
 function informeSesiones(h) {
   const o = ordenar(h), grupos = new Map();
   for (const s of o) for (const r of s.registros) { const k = Ej.clave(r.ej); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(r); }
-  const l = ["ANÁLISIS DEL AGENTE MIRUTINA", "Sesiones analizadas: " + o.length + " (del " + o[0].fecha + " al " + o[o.length - 1].fecha + ")", "Ejercicios distintos: " + grupos.size, ""];
+  const l = ["ANÁLISIS DE MI COACH", "Sesiones analizadas: " + o.length + " (del " + o[0].fecha + " al " + o[o.length - 1].fecha + ")", "Ejercicios distintos: " + grupos.size, ""];
   let i = 1;
   for (const regs of grupos.values()) {
     const u = regs[regs.length - 1], e = u.ej;
@@ -644,7 +644,7 @@ function informeSesiones(h) {
   return l.join("\n").trim();
 }
 function informeRutinas(rutinas) {
-  const l = ["ANÁLISIS DEL AGENTE MIRUTINA - RUTINAS", ""], g = new Map();
+  const l = ["ANÁLISIS DE MI COACH - RUTINAS", ""], g = new Map();
   for (const r of rutinas) {
     l.push("Rutina " + r.nombre + " (objetivo: " + r.objetivo + ")", "   - " + r.ejercicios.length + " ejercicio(s), " + r.ejercicios.reduce((a, e) => a + e.series, 0) + " series planificadas por sesión.", "");
     for (const e of r.ejercicios) g.set(e.grupo.toUpperCase(), (g.get(e.grupo.toUpperCase()) || 0) + e.series);
@@ -1040,16 +1040,16 @@ const LEGAL = {
     <h4>7. Tus derechos</h4><p>Acceso, rectificación, supresión, oposición, portabilidad y bloqueo. En la app: Perfil → Descargar mis datos (acceso y portabilidad), Perfil → Mis datos (rectificación) y Perfil → Eliminar mi perfil (supresión y retiro del consentimiento). Para oposición o bloqueo, o cualquier consulta, escribe a ${CONTACTO_PRIVACIDAD}. Respondemos dentro de 30 días corridos, prorrogables una vez por otros 30. Puedes reclamar ante la Agencia de Protección de Datos Personales.</p>
     <h4>8. Retiro del consentimiento</h4><p>Lo retiras con la misma facilidad con que lo diste, eliminando tu perfil. No afecta lo tratado antes.</p>
     <h4>9. Menores de edad</h4><p>Mi Rutina es solo para mayores de 18 años.</p>
-    <h4>10. Recomendaciones automáticas</h4><p>El agente Mi Rutina compara tus últimos registros de cada ejercicio con el plan de tu rutina; Claude analiza los datos que eliges. Son sugerencias, no decisiones: no producen efectos jurídicos ni reemplazan a un profesional.</p>
+    <h4>10. Recomendaciones automáticas</h4><p>Mi Coach, el agente de mejoras, compara tus últimos registros de cada ejercicio con el plan de tu rutina; Claude analiza los datos que eliges. Son sugerencias, no decisiones: no producen efectos jurídicos ni reemplazan a un profesional.</p>
     <h4>11. Cambios y normativa</h4><p>Si cambiamos esta política, la app te pedirá aceptar la nueva versión. Se rige por la Ley 19.628, modificada por la Ley 21.719.</p>` },
   terminos: { titulo: "Términos de uso", html: `
     <p><b>Versión ${TERMINOS_VERSION}, vigente desde el 8 de noviembre de 2026.</b> Al crear tu perfil aceptas estos términos y la Política de privacidad.</p>
-    <h4>1. El servicio</h4><p>Mi Rutina te permite crear rutinas, registrar tus sesiones, revisar tu historial y recibir sugerencias del agente Mi Rutina y, si está activado, de Claude. En esta versión el uso es gratuito.</p>
+    <h4>1. El servicio</h4><p>Mi Rutina te permite crear rutinas, registrar tus sesiones, revisar tu historial y recibir sugerencias de Mi Coach y, si está activado, de Claude. En esta versión el uso es gratuito.</p>
     <h4>2. Quién puede usarla</h4><p>Personas de 18 años o más. Cada perfil es personal.</p>
     <h4>3. Tu contraseña</h4><p>Mantén en reserva tu contraseña y tu código de recuperación. Si pierdes ambos no podremos recuperar tu perfil, porque no guardamos tu contraseña.</p>
     <h4>4. Uso aceptable</h4><p>No uses Mi Rutina para fines ilegales, para intentar vulnerar su seguridad o acceder a perfiles ajenos, ni para copiarla o revenderla.</p>
     <h4>5. No es consejo médico</h4><p>Mi Rutina no es un servicio médico ni reemplaza a un médico, kinesiólogo o entrenador. Consulta a un profesional antes de empezar un programa de ejercicios, en especial si tienes una lesión o condición de salud. Si sientes dolor, mareo o malestar, detén el ejercicio.</p>
-    <h4>6. Inteligencia artificial</h4><p>Las sugerencias del agente y de Claude se basan solo en tus registros y pueden contener errores: revísalas con criterio. Las consultas a Claude tienen un límite por usuario.</p>
+    <h4>6. Inteligencia artificial</h4><p>Las sugerencias de Mi Coach y de Claude se basan solo en tus registros y pueden contener errores: revísalas con criterio. Las consultas a Claude tienen un límite por usuario.</p>
     <h4>7. Propiedad intelectual</h4><p>Mi Rutina, su código, diseño y logo pertenecen a Camilo Fuenzalida. Todos los derechos reservados. Fuentes Oswald y Montserrat bajo licencia SIL Open Font License 1.1. Tus datos son tuyos.</p>
     <h4>8. Responsabilidad</h4><p>En la medida que la ley lo permita, no respondemos por lesiones derivadas de aplicar sugerencias sin supervisión profesional ni por pérdidas de datos causadas por fallas de tu dispositivo. Nada de esto limita tus derechos como consumidor bajo la Ley 19.496.</p>
     <h4>9. Cambios, término y ley aplicable</h4><p>Si actualizamos estos términos, la app te pedirá aceptarlos de nuevo. Puedes dejar de usar Mi Rutina cuando quieras eliminando tu perfil. Se rigen por las leyes de Chile. Contacto: ${CONTACTO_PRIVACIDAD}.</p>` },
@@ -1341,7 +1341,7 @@ function vistaInicio() {
     <div class="cifra"><b>${miles(h.reduce((a, s) => a + Ses.reps(s), 0))}</b><span>Repeticiones</span></div>
     <div class="cifra"><b>${miles(h.reduce((a, s) => a + Ses.vol(s), 0))}</b><span>Kg levantados</span></div>
   </div>
-  <div class="card ${estado.agente ? "agente-card" : ""}"><div class="card-head"><div><p class="eyebrow con-ic">${ic("bulb")}Agente de mejoras</p>
+  <div class="card ${estado.agente ? "agente-card" : ""}"><div class="card-head"><div><p class="eyebrow con-ic">${ic("bulb")}Mi Coach · agente de mejoras</p>
     <h3>${estado.agente ? "Activo en tus entrenamientos" : estado.reco ? "Tienes una mejora sin aplicar" : "Aún sin informe de mejoras"}</h3></div>
     <button data-action="ir" data-a="mejoras">${estado.agente ? "Ver mejora" : "Ir a mejoras"}${ic("arrow")}</button></div></div>
   ${ultimo ? `<div class="card"><div class="card-head"><div><p class="eyebrow">Último entrenamiento</p><h3>${esc(fechaLarga(ultimo.fecha))}</h3></div>
@@ -1371,7 +1371,7 @@ function vistaEntrenar() {
   return `
   <div class="encabezado"><div><p class="eyebrow">Entrenamiento en curso</p><h1>${esc(fechaLarga(s.fecha))}</h1></div>
     <span class="chip curso">${s.registros.length} ejercicio(s) registrados</span></div>
-  ${estado.agente ? `<details class="card agente-card"><summary style="cursor:pointer"><b>Agente de mejoras activo.</b> Verás una sugerencia en cada ejercicio. Toca para ver tu última recomendación.</summary><pre class="informe">${esc(estado.reco || "")}</pre></details>` : ""}
+  ${estado.agente ? `<details class="card agente-card"><summary style="cursor:pointer"><b>Mi Coach está activo.</b> Verás una sugerencia en cada ejercicio. Toca para ver tu última recomendación.</summary><pre class="informe">${esc(estado.reco || "")}</pre></details>` : ""}
   <div class="card"><h3>Elige la rutina que vas a realizar</h3>
     ${estado.rutinas.length ? "" : `<p class="muted">Ya no tienes rutinas creadas. Puedes guardar o descartar este entrenamiento, o <a href="#rutinas">crear una rutina nueva</a>.</p>`}
     <div class="selector-rutinas">${estado.rutinas.map((r) => {
@@ -1406,7 +1406,7 @@ function formEjercicio(r, e) {
   const objetivo = Ej.objNum(e) > 0 ? Ej.objNum(e) : "";
   return `<form class="card ejercicio-form" id="formEjercicio" data-rutina="${esc(r.nombre)}" data-clave="${esc(Ej.clave(e))}" data-objetivo="${objetivo}" novalidate>
     <div class="card-head"><div><p class="eyebrow">${esc(e.grupo)}</p><h2>${esc(e.nombre)}</h2></div><span class="chip plan">Plan ${esc(Ej.plan(e))}</span></div>
-    ${estado.agente ? `<div class="consejo">${ic("bulb")}<div><b>Agente:</b> ${sug ? esc("Última vez: " + sug.ultimo + ". " + sug.accion) : "Primera vez que registras este ejercicio: anota una carga de referencia."}</div></div>` : ""}
+    ${estado.agente ? `<div class="consejo">${ic("bulb")}<div><b>Mi Coach:</b> ${sug ? esc("Última vez: " + sug.ultimo + ". " + sug.accion) : "Primera vez que registras este ejercicio: anota una carga de referencia."}</div></div>` : ""}
     <div class="campo"><span class="etq" id="lblSeries">Series completadas</span>
       <div class="stepper" role="group" aria-labelledby="lblSeries"><button type="button" data-action="series-menos" aria-label="Una serie menos">−</button>
       <output id="seriesOut">${e.series}</output><button type="button" data-action="series-mas" aria-label="Una serie más">+</button></div></div>
@@ -1533,15 +1533,15 @@ window.__respuestaIA = (id, ok, texto) => {
   if (!estado || almacen.activo !== c.perfil) return; // cambiaste de perfil mientras respondía
   const informe = ok
     ? "RECOMENDACIÓN DE CLAUDE\n-----------------------\n" + texto + "\n\n" + c.local
-    : "(Claude no estuvo disponible: " + texto + " Se incluye sólo el análisis del agente local.)\n\n" + c.local;
-  guardarInforme(c.titulo, informe, ok ? "" : " Claude no respondió; se usó el agente local.");
+    : "(Claude no estuvo disponible: " + texto + " Se incluye sólo el análisis de Mi Coach.)\n\n" + c.local;
+  guardarInforme(c.titulo, informe, ok ? "" : " Claude no respondió; se usó solo Mi Coach.");
 };
 function guardarInforme(titulo, informe, nota) {
   const d = new Date(), estaba = estado.agente;
   estado.reco = titulo + "\n\n" + informe;
   estado.recoFecha = hoy() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
   estado.agente = false; ui.informeNuevo = true; guardar();
-  aviso((estaba ? "Informe listo. Confírmalo para volver a activar el agente." : "Informe listo.") + (nota || ""));
+  aviso((estaba ? "Informe listo. Confírmalo para volver a activar Mi Coach." : "Informe listo.") + (nota || ""));
   render();
   if (seccionActual() === "mejoras") $("#informe")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -1551,11 +1551,11 @@ function vistaMejoras() {
   if (!ui.seleccion || !ui.seleccionManual) ui.seleccion = new Set(o.map((s) => s.id));
   const necesitaHist = ui.tipoInforme !== "rutinas";
   return `<div class="encabezado"><div><p class="eyebrow">Consultas de mejoras</p><h1>Mejoras</h1></div></div>
-  <div class="card ${estado.agente ? "agente-card" : ""}"><div class="card-head"><div><p class="eyebrow con-ic">${ic("bulb")}Agente de mejoras</p>
+  <div class="card ${estado.agente ? "agente-card" : ""}"><div class="card-head"><div><p class="eyebrow con-ic">${ic("bulb")}Mi Coach · agente de mejoras</p>
       <h3>${estado.agente ? "Activo en tus próximos entrenamientos" : "Inactivo"}</h3>
       <p class="muted">${estado.reco ? "Última recomendación: " + esc(estado.recoFecha || "") : "Genera un informe para poder activarlo."}</p></div>
     ${estado.agente ? `<button data-action="desactivar">${ic("power")}Dejar de usar la mejora</button>` : estado.reco ? `<button class="primario" data-action="activar">${ic("power")}Usar esta mejora en mis entrenamientos</button>` : ""}</div>
-    <p class="ayuda">Con el agente activo, cada ejercicio muestra tu último registro y qué carga o repeticiones buscar.</p></div>
+    <p class="ayuda">Con Mi Coach activo, cada ejercicio muestra tu último registro y qué carga o repeticiones buscar.</p></div>
 
   <form class="card" id="formInforme" novalidate><h2>Nuevo informe</h2>
     <div class="segmentado" role="radiogroup" aria-label="Tipo de informe">
@@ -1576,11 +1576,11 @@ function vistaMejoras() {
     <p class="ayuda">${ia.activa
       ? (ia.disponible === false
         ? esc(ia.mensajeLimite || "Alcanzaste el límite de consultas a Claude.")
-        : "Claude (" + esc(ia.modelo || "") + ") analizará tus datos junto al agente MiRutina. Solo se envían tu peso, altura, rutinas e historiales elegidos; nunca tu nombre, correo ni celular.")
+        : "Claude (" + esc(ia.modelo || "") + ") analizará tus datos junto a Mi Coach. Solo se envían tu peso, altura, rutinas e historiales elegidos; nunca tu nombre, correo ni celular.")
         + (ia.limiteDia !== undefined ? " Consultas a Claude: " + ia.hoy + (ia.limiteDia ? " de " + ia.limiteDia : "") + " hoy · " + ia.mes + (ia.limiteMes ? " de " + ia.limiteMes : "") + " este mes." : "")
       : ia.escritorio
-        ? "El análisis lo hace el agente MiRutina con tus datos. Para sumar a Claude, configura tu clave (README, sección «IA de Claude»)."
-        : "El análisis lo hace el agente MiRutina con tus datos; no inventa cargas ni resultados."}</p>
+        ? "El análisis lo hace Mi Coach con tus datos. Para sumar a Claude, configura tu clave (README, sección «IA de Claude»)."
+        : "El análisis lo hace Mi Coach con tus datos; no inventa cargas ni resultados."}</p>
   </form>
 
   ${estado.reco ? `<div class="card" id="informe"><div class="card-head"><div><p class="eyebrow">${ui.informeNuevo ? "Informe recién generado" : "Última recomendación"}</p><h3>${esc(estado.reco.split("\n")[0])}</h3></div>
@@ -1671,7 +1671,7 @@ const Portada = (() => {
     ["🗓️", "Tus rutinas", "Arma rutinas por grupo muscular con series y repeticiones objetivo.", "Ejemplo: PIERNAS con sentadilla 4×10 y prensa 3×12. Puedes tener todas las que quieras."],
     ["🏋️", "Registra cada serie", "Anota repeticiones y kilos mientras entrenas, ejercicio por ejercicio.", "Si un día usas un peso distinto en cada serie, también lo puedes anotar. Y si te saltas un ejercicio, marcas «No lo hice»."],
     ["📈", "Mira tu progreso", "Tu historial por fecha, con todo lo que levantaste en cada sesión.", "Busca cualquier día y compara cuánto has avanzado desde que empezaste."],
-    ["💡", "Mejora con ayuda", "El agente Mi Rutina te sugiere cuándo subir la carga.", "Compara tus últimos registros con el plan de tu rutina y te dice si mantener, subir o bajar el peso."],
+    ["💡", "Mi Coach", "Tu agente de mejoras: te sugiere cuándo subir la carga.", "Compara tus últimos registros con el plan de tu rutina y te dice si mantener, subir o bajar el peso."],
   ];
   const PASOS = [
     { e: "👤", corto: "Perfil", titulo: "Crea tu perfil",
@@ -1691,9 +1691,9 @@ const Portada = (() => {
       tips: [["🔎", "Busca una fecha para ir directo a ese día."], ["📥", "Desde Perfil puedes descargar una copia de todos tus datos."]],
       demo: `<div class="fila"><span>Lunes 9 de noviembre</span><b>Piernas</b></div><div class="fila"><span>Miércoles 11 de noviembre</span><b>Pecho</b></div><div class="fila"><span>Viernes 13 de noviembre</span><b>Espalda</b></div>` },
     { e: "💡", corto: "Mejoras", titulo: "Aplica las mejoras",
-      texto: "Activa el agente Mi Rutina: mientras entrenas te dice qué hiciste la última vez y si te conviene subir la carga. En Mejoras puedes pedir un informe completo.",
+      texto: "Activa Mi Coach: mientras entrenas te dice qué hiciste la última vez y si te conviene subir la carga. En Mejoras puedes pedir un informe completo.",
       tips: [["🤖", "Son sugerencias basadas en tus registros, no reemplazan a un profesional."], ["🎯", "Sube de a poco: la constancia gana."]],
-      demo: `<div class="consejo-d"><b>Agente:</b> Última vez: 4 × 10 con 60 kg. Completaste todas las repeticiones: prueba con 62,5 kg.</div><div class="fila"><b>Sentadilla</b><span class="chip-d">62,5 kg ↑</span></div>` },
+      demo: `<div class="consejo-d"><b>Mi Coach:</b> Última vez: 4 × 10 con 60 kg. Completaste todas las repeticiones: prueba con 62,5 kg.</div><div class="fila"><b>Sentadilla</b><span class="chip-d">62,5 kg ↑</span></div>` },
   ];
   const ENERGIA = [
     ["😴", "Cansado", "Hoy cuenta igual: haz una rutina corta con menos carga. Moverte ya es ganar."],
@@ -1728,7 +1728,7 @@ const Portada = (() => {
     <div class="col-lg-7 d-flex flex-column gap-4">
       <div class="acceso-marca">${pesa("")}<div><strong>Mi <b>Rutina</b></strong><small>Tu cuaderno de entrenamiento, en el bolsillo</small></div></div>
       <h1 id="tituloPortada">Nunca es tarde para empezar <span class="acento">un nuevo entrenamiento</span></h1>
-      <p class="bajada">Mi Rutina es la libreta del gimnasio, pero mejor: arma tus rutinas, anota cada serie con sus repeticiones y kilos, revisa tu progreso y recibe sugerencias para seguir avanzando.</p>
+      <p class="bajada">Mi Rutina es la app inteligente para gestionar tus entrenamientos con total autonomía. Nadie te dice qué hacer ni qué no: tú sigues tus propios objetivos. Crea tus rutinas, anota cada serie con sus repeticiones y kilos, y revisa tu progreso. Y si quieres un empujón extra, activa <b>Mi Coach</b>, el agente que analiza tus registros y te sugiere cómo potenciar tus entrenamientos.</p>
       <div class="d-flex flex-wrap gap-2">
         <span class="sello">${emo("🔒")}Datos cifrados</span><span class="sello">${emo("📶")}Funciona sin internet</span>
         <span class="sello">${emo("📱")}Se instala en tu celular</span><span class="sello">${emo("✨")}Gratis</span></div>
@@ -1835,8 +1835,8 @@ const Tour = (() => {
       x: "Toca «Nueva rutina», ponle nombre (por ejemplo PIERNAS) y agrega ejercicios con sus series y repeticiones objetivo." },
     { s: "entrenar", o: ["#formInicioSesion", "#vista .vacio", "#vista .card"], e: "🏋️", t: "Entrena y anota",
       x: "En el gimnasio entra aquí: elige la fecha y la rutina, y anota repeticiones y kilos de cada ejercicio. Al finalizar, queda guardado en tu Historial." },
-    { s: "mejoras", o: ["#vista .card"], e: "💡", t: "Mejora con el agente",
-      x: "Genera un informe y activa el agente: mientras entrenas te dirá qué hiciste la última vez y si te conviene subir la carga." },
+    { s: "mejoras", o: ["#vista .card"], e: "💡", t: "Mejora con Mi Coach",
+      x: "Genera un informe y activa Mi Coach: mientras entrenas te dirá qué hiciste la última vez y si te conviene subir la carga." },
     { s: "perfil", o: ["#formPerfil"], e: "👤", t: "Tu perfil",
       x: "Agrega tu nombre, peso y altura (opcionales). Aquí también cambias tu contraseña, descargas tus datos e instalas la app en tu celular." },
   ];
@@ -2118,11 +2118,11 @@ const acciones = {
   },
   "copiar-informe": () => copiar(estado.reco, "Informe de mejoras"),
   activar: async () => {
-    if (!(await confirmar({ titulo: "¿Usar esta mejora?", texto: "En tus siguientes entrenamientos el agente te mostrará en cada ejercicio tu último registro y qué carga o repeticiones buscar.", ok: "Usar mejora" }))) return;
+    if (!(await confirmar({ titulo: "¿Usar esta mejora?", texto: "En tus siguientes entrenamientos Mi Coach te mostrará en cada ejercicio tu último registro y qué carga o repeticiones buscar.", ok: "Usar mejora" }))) return;
     estado.agente = true; guardar(); aviso("Mejora activada para tus próximos entrenamientos."); render();
   },
   desactivar: async () => {
-    if (!(await confirmar({ titulo: "¿Dejar de usar la mejora?", texto: "El agente dejará de mostrar sugerencias al entrenar.", ok: "Desactivar" }))) return;
+    if (!(await confirmar({ titulo: "¿Dejar de usar la mejora?", texto: "Mi Coach dejará de mostrar sugerencias al entrenar.", ok: "Desactivar" }))) return;
     estado.agente = false; guardar(); aviso("Mejora desactivada."); render();
   },
   // --- acceso
@@ -2170,7 +2170,7 @@ const acciones = {
     render(); aviso("Perfil eliminado.");
   },
   "desde-cero": async () => {
-    if (!(await confirmar({ titulo: "¿Empezar tus registros desde cero?", texto: "Advertencia: al aceptar se elimina cualquier tipo de registro insertado hasta el momento: rutinas, historial de entrenamientos, entrenamiento en curso, informes de mejoras y agente activo. Solo se conserva tu perfil. Esta acción no se puede deshacer.", ok: "Aceptar y eliminar todo", peligro: true }))) return;
+    if (!(await confirmar({ titulo: "¿Empezar tus registros desde cero?", texto: "Advertencia: al aceptar se elimina cualquier tipo de registro insertado hasta el momento: rutinas, historial de entrenamientos, entrenamiento en curso, informes de mejoras y Mi Coach activo. Solo se conserva tu perfil. Esta acción no se puede deshacer.", ok: "Aceptar y eliminar todo", peligro: true }))) return;
     estado = normalizar({ usuario: estado.usuario, rutinas: [], historial: [], reco: null, recoFecha: null, agente: false, borrador: null }); guardar();
     Object.assign(ui, { rutinaActiva: null, abiertos: new Set(), filtroFecha: "", creando: false, nuevaRutina: null, seleccion: null, seleccionManual: false, informeNuevo: false });
     aviso("Listo: empiezas desde cero. Tu perfil se mantiene."); ir("inicio");

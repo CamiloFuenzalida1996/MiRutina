@@ -1,6 +1,6 @@
 # MiRutina · versión web
 
-App para crear rutinas de entrenamiento, registrar cada sesión (series, repeticiones y peso), revisar el historial y recibir sugerencias de mejora de un agente local. Se usa desde el navegador y **se instala en el celular** como app (PWA): ícono en la pantalla de inicio, pantalla completa y funcionamiento sin internet.
+App para crear rutinas de entrenamiento, registrar cada sesión (series, repeticiones y peso), revisar el historial y recibir sugerencias de mejora de **Mi Coach**, el agente local. Se usa desde el navegador y **se instala en el celular** como app (PWA): ícono en la pantalla de inicio, pantalla completa y funcionamiento sin internet.
 
 > Nunca es tarde para empezar un nuevo entrenamiento.
 
@@ -12,7 +12,7 @@ App para crear rutinas de entrenamiento, registrar cada sesión (series, repetic
 - Rutinas con ejercicios, series y repeticiones objetivo (`10`, `8-12` o `FALLO`).
 - Entrenamiento guiado: cada ejercicio se guarda al instante, se puede pausar y retomar.
 - Historial con tablas, estadísticas y búsqueda por fecha (se muestra de a 30 entrenamientos).
-- Agente de mejoras: informes de rutinas y de historiales, y sugerencias de carga en cada ejercicio.
+- **Mi Coach** (agente de mejoras): informes de rutinas y de historiales, y sugerencias de carga en cada ejercicio.
 - Privacidad: consentimiento al crear el perfil, política y términos dentro de la app, descargar mis datos y eliminar el perfil.
 - **Descargar en Android:** botón "Descargar" arriba en el celular, en Inicio y en Perfil; en iPhone muestra cómo agregarla a inicio.
 

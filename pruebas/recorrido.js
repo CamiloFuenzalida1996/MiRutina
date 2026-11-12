@@ -41,7 +41,7 @@ module.exports = async (BASE, FOTOS) => {
   await p.keyboard.press('ArrowLeft');
   ok('Con la flecha ← vuelve atrás', await esperaFoco(p, '[data-action=nueva-rutina]'));
   await p.click('[data-tour=siguiente]'); await p.click('[data-tour=siguiente]');
-  ok('Paso 4 resalta el agente en Mejoras', await esperaFoco(p, '#vista .card') && await p.evaluate(() => location.hash === '#mejoras'));
+  ok('Paso 4 presenta a Mi Coach en Mejoras', await esperaFoco(p, '#vista .card') && await p.evaluate(() => location.hash === '#mejoras') && (await p.textContent('#tourTitulo')).includes('Mi Coach'));
   await p.click('[data-tour=siguiente]');
   ok('Paso 5 resalta tus datos en Perfil', await esperaFoco(p, '#formPerfil') && (await p.textContent('#tourPaso')) === 'Paso 5 de 5');
   ok('El globo sigue dentro de la pantalla en el último paso', await globoVisible(p));

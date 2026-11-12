@@ -73,7 +73,7 @@ module.exports = async (base, fotos) => {
   ok('Buscar una fecha sin entrenamientos no muestra una lista gigante de fechas', largo < 600, largo + ' caracteres');
   await p.evaluate(() => { ui.filtroFecha = ''; location.hash = 'mejoras'; render(); });
   const t2 = await medir(p, () => p.evaluate(() => { ui.tipoInforme = 'completo'; document.querySelector('#formInforme').requestSubmit(); }));
-  ok('Informe completo de 1.100 entrenamientos en menos de 3 s', t2 < 3000 && await p.evaluate(() => estado.reco && estado.reco.includes('ANÁLISIS DEL AGENTE')), t2 + ' ms');
+  ok('Informe completo de 1.100 entrenamientos en menos de 3 s', t2 < 3000 && await p.evaluate(() => estado.reco && estado.reco.includes('ANÁLISIS DE MI COACH')), t2 + ' ms');
   const checks = await p.evaluate(() => document.querySelectorAll('.lista-check input').length);
   ok('Mejoras no dibuja miles de casillas a la vez', checks <= 120, checks + ' casillas');
   await p.screenshot({ path: FOTOS + '/30-mejoras-saturada.png' });

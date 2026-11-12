@@ -12,6 +12,7 @@ module.exports = async (BASE, FOTOS) => {
   await p.goto(BASE + '/');
 
   ok('La portada presenta la app', (await p.textContent('#tituloPortada')).includes('Nunca es tarde'));
+  ok('La presentación habla de autonomía y de Mi Coach', await p.evaluate(() => { const t = document.querySelector('.bajada').textContent; return t.includes('total autonomía') && t.includes('Mi Coach') && !t.includes('libreta'); }));
   ok('El formulario de acceso está junto a la presentación', await p.isVisible('#formAcceso'));
   ok('Bootstrap (local) aplica la rejilla', await p.evaluate(() => getComputedStyle(document.querySelector('.portada .row')).display === 'flex'));
   ok('Bootstrap no altera los botones de la app', await p.evaluate(() => getComputedStyle(document.querySelector('#formAcceso .primario')).backgroundColor === 'rgb(255, 212, 0)'));

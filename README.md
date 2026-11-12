@@ -92,4 +92,4 @@ pruebas/                → pruebas automáticas (Playwright)
 
 ---
 
-**Mi Rutina 1.1.1** · Camilo Fuenzalida · Todos los derechos reservados (ver `LICENCIA.txt`).
+**Mi Rutina 1.2.0** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).

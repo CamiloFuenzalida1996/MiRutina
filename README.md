@@ -104,7 +104,7 @@ Prueban la portada y el tutorial (clics, teclado, celular), el recorrido guiado,
 index.html              → la app completa (HTML, CSS y JavaScript)
 manifest.webmanifest    → nombre, colores e íconos para instalarla
 sw.js                   → modo sin internet (service worker)
-iconos/                 → ícono de la pesa rusa: placa redondeada (192, 512, pestaña SVG/32), maskable y Apple
+iconos/                 → ícono de la pesa rusa: placa circular (192, 512, pestaña SVG/32), maskable y Apple
 fuentes/                → Oswald y Montserrat (SIL Open Font License 1.1)
 css/                    → Bootstrap 5.3.3 a medida (licencia MIT): solo rejilla y utilidades, limitado a .bs
 _headers                → cabeceras de seguridad para Cloudflare Pages

@@ -18,7 +18,7 @@ module.exports = async (BASE, FOTOS) => {
   ok('ícono de pestaña (SVG y PNG) publicado', fav.svg === 200 && fav.png === 200 && fav.link === 'iconos/favicon.svg');
   const esquina = await p.evaluate(async () => { const img = new Image(); img.src = 'iconos/icono-512.png'; await img.decode(); const c = document.createElement('canvas'); c.width = c.height = 512;
     const x = c.getContext('2d'); x.drawImage(img, 0, 0); return [x.getImageData(2, 2, 1, 1).data[3], x.getImageData(256, 256, 1, 1).data[3]]; });
-  ok('El ícono tiene esquinas redondeadas (transparentes), sin cuadrado negro', esquina[0] === 0 && esquina[1] === 255, esquina.join('/'));
+  ok('El ícono es circular (esquinas transparentes), sin cuadrado negro', esquina[0] === 0 && esquina[1] === 255, esquina.join('/'));
   const fuente = await p.evaluate(async () => { await document.fonts.ready; return document.fonts.check('600 20px Oswald'); });
   ok('fuentes locales cargadas', fuente);
   ok('Android: botón de descarga visible aunque Chrome aún no lo ofrezca', await p.evaluate(() => !!document.querySelector('[data-action=instalar-app]')));

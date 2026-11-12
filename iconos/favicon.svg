@@ -5,14 +5,14 @@
     <linearGradient id="brillo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".35" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
     <linearGradient id="oro1" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe45c"/><stop offset=".55" stop-color="#ffd400"/><stop offset="1" stop-color="#f2b800"/></linearGradient>
     <filter id="sombra" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".55"/></filter>
-    <clipPath id="recorte"><rect x="8" y="8" width="496" height="496" rx="116"/></clipPath>
+    <clipPath id="recorte"><circle cx="256" cy="256" r="248"/></clipPath>
   </defs>
   <g clip-path="url(#recorte)">
-    <rect x="8" y="8" width="496" height="496" rx="116" fill="url(#fondo)"/>
-    <rect x="8" y="8" width="496" height="496" rx="116" fill="url(#halo)"/>
+    <circle cx="256" cy="256" r="248" fill="url(#fondo)"/>
+    <circle cx="256" cy="256" r="248" fill="url(#halo)"/>
   </g>
-  <rect x="8.75" y="8.75" width="494.5" height="494.5" rx="115.25" fill="none" stroke="url(#brillo)" stroke-width="1.5"/>
-  <g filter="url(#sombra)" transform="translate(87.03999999999999 75.21279999999999) scale(5.28)">
+  <circle cx="256" cy="256" r="247.25" fill="none" stroke="url(#brillo)" stroke-width="1.5"/>
+  <g filter="url(#sombra)" transform="translate(102.4 91.64800000000001) scale(4.8)">
   <mask id="m1" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
     <rect width="64" height="64" fill="#fff"/>
     <path d="M21 28V19.5a11 11 0 0 1 22 0V28" fill="none" stroke="#000" stroke-width="3.6" stroke-linecap="round"/>

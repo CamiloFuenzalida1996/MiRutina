@@ -15,10 +15,10 @@ const pesa = (id) => `
     <path d="${CUERPO}" fill="none" stroke="url(#oro${id})" stroke-width="9.5" stroke-linejoin="round"/>
     <path d="${CUERPO}" fill="url(#oro${id})"/>
   </g>`;
-// tipo: "placa" (círculo, fondo transparente alrededor) o "lleno" (fondo hasta el borde: maskable / Apple)
+// tipo: "placa" (esquinas redondeadas, fondo transparente) o "lleno" (fondo hasta el borde: maskable / Apple)
 function svg(tipo, escala) {
-  const S = 512, g = (S * escala) / 64, ox = (S - 64 * g) / 2, oy = (S - 64 * g) / 2 - 64 * g * 0.035;
-  const forma = tipo === 'placa' ? 'circle cx="256" cy="256" r="248"' : 'rect x="0" y="0" width="512" height="512"';
+  const S = 512, r = tipo === 'placa' ? 116 : 0, g = (S * escala) / 64, ox = (S - 64 * g) / 2, oy = (S - 64 * g) / 2 - 64 * g * 0.035;
+  const placa = tipo === 'placa' ? `x="8" y="8" width="496" height="496" rx="${r}"` : `x="0" y="0" width="512" height="512"`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
     <linearGradient id="fondo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25241f"/><stop offset=".55" stop-color="#141412"/><stop offset="1" stop-color="#0a0a09"/></linearGradient>
@@ -26,27 +26,27 @@ function svg(tipo, escala) {
     <linearGradient id="brillo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".35" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
     <linearGradient id="oro1" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe45c"/><stop offset=".55" stop-color="#ffd400"/><stop offset="1" stop-color="#f2b800"/></linearGradient>
     <filter id="sombra" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="${tipo === 'placa' ? 10 : 12}" stdDeviation="12" flood-color="#000" flood-opacity=".55"/></filter>
-    <clipPath id="recorte"><${forma}/></clipPath>
+    <clipPath id="recorte"><rect ${placa}/></clipPath>
   </defs>
   <g clip-path="url(#recorte)">
-    <${forma} fill="url(#fondo)"/>
-    <${forma} fill="url(#halo)"/>
+    <rect ${placa} fill="url(#fondo)"/>
+    <rect ${placa} fill="url(#halo)"/>
   </g>
-  ${tipo === 'placa' ? `<circle cx="256" cy="256" r="247.25" fill="none" stroke="url(#brillo)" stroke-width="1.5"/>` : ''}
+  ${tipo === 'placa' ? `<rect x="8.75" y="8.75" width="494.5" height="494.5" rx="${r - 0.75}" fill="none" stroke="url(#brillo)" stroke-width="1.5"/>` : ''}
   <g filter="url(#sombra)" transform="translate(${ox} ${oy}) scale(${g})">${pesa(1)}</g>
 </svg>`;
 }
 const SALIDAS = [
   // web
-  ['web/icono-192.png', 'placa', 0.56, 192], ['web/icono-512.png', 'placa', 0.56, 512],
+  ['web/icono-192.png', 'placa', 0.62, 192], ['web/icono-512.png', 'placa', 0.62, 512],
   ['web/icono-maskable-512.png', 'lleno', 0.5, 512], ['web/apple-touch-icon.png', 'lleno', 0.6, 180],
-  ['web/favicon-32.png', 'placa', 0.62, 32], ['web/favicon-48.png', 'placa', 0.62, 48],
+  ['web/favicon-32.png', 'placa', 0.68, 32], ['web/favicon-48.png', 'placa', 0.68, 48],
   // escritorio (ventana y barra de tareas)
-  ['app/icono.png', 'placa', 0.56, 256], ['app/icono-48.png', 'placa', 0.6, 48], ['app/icono-32.png', 'placa', 0.62, 32], ['app/icono-16.png', 'placa', 0.66, 16],
+  ['app/icono.png', 'placa', 0.62, 256], ['app/icono-48.png', 'placa', 0.66, 48], ['app/icono-32.png', 'placa', 0.68, 32], ['app/icono-16.png', 'placa', 0.72, 16],
 ];
 (async () => {
   fs.mkdirSync(OUT + '/web', { recursive: true }); fs.mkdirSync(OUT + '/app', { recursive: true });
-  fs.writeFileSync(OUT + '/web/favicon.svg', svg('placa', 0.6));
+  fs.writeFileSync(OUT + '/web/favicon.svg', svg('placa', 0.66));
   const b = await chromium.launch(); const p = await b.newPage();
   for (const [f, tipo, esc, tam] of SALIDAS) {
     await p.setViewportSize({ width: tam, height: tam });

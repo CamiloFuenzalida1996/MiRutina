@@ -2,9 +2,9 @@
    Guarda la app en el celular. Al publicar una versión nueva, cambia VERSION
    para que los usuarios reciban la actualización. Los datos del usuario NO
    pasan por aquí: viven en el almacenamiento del navegador. */
-const VERSION = "mirutina-1.3.1";
+const VERSION = "mirutina-1.4.0";
 const ARCHIVOS = [
-  "./", "./index.html", "./manifest.webmanifest",
+  "./", "./index.html", "./manifest.webmanifest", "./css/bootstrap-mirutina.min.css",
   "./iconos/icono-192.png", "./iconos/icono-512.png", "./iconos/icono-maskable-512.png", "./iconos/apple-touch-icon.png",
   ...["oswald-latin-500-normal", "oswald-latin-600-normal", "oswald-latin-700-normal",
       "montserrat-latin-400-normal", "montserrat-latin-500-normal", "montserrat-latin-600-normal",

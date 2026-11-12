@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-oi7jjt4dl5vK8cfMnWUNfZV9No7zI7hKlmCCWfaQYr0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-hS1Nt1uuRdUDRfIri7QbqL6BGLhg+IMgwj49JZGWqJM='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -17,6 +17,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mi Rutina">
+<!-- Bootstrap 5.3.3 a medida (solo rejilla y utilidades, limitado a .bs): incluido en el proyecto, sin internet -->
+<link rel="stylesheet" href="css/bootstrap-mirutina.min.css">
 <!-- Fuentes incluidas en el proyecto (licencia SIL OFL 1.1): funcionan sin internet -->
 <style>
 @font-face{font-family:"Oswald";font-style:normal;font-weight:500;font-display:swap;src:url("fuentes/oswald-latin-500-normal.woff2") format("woff2"),url("fuentes/oswald-latin-500-normal.woff") format("woff")}
@@ -145,6 +147,83 @@ input[aria-invalid="true"]{border-color:var(--err)}
 .acceso-marca strong{display:block;font:600 2.2rem/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
 .acceso-marca strong b{color:var(--accent);font-weight:600}
 .acceso-marca small{display:block;color:var(--muted);font-size:.85rem;margin-top:6px}
+/* ---------- portada: presentación + tutorial (pantalla de entrada) ---------- */
+.app.sin-sesion main .contenido{max-width:1140px}
+.portada{display:flex;flex-direction:column;gap:56px;margin-top:2vh}
+.emo{font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;font-style:normal;line-height:1;display:inline-block}
+.portada h1{font-size:clamp(2.2rem,5.4vw,3.7rem);line-height:1.02}
+.portada h1 .acento{color:var(--accent)}
+.portada .bajada{font-size:1.06rem;color:#d8d6cc;max-width:58ch}
+.portada .seccion-titulo{display:flex;flex-direction:column;gap:8px;margin-bottom:22px}
+.portada .seccion-titulo h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+.sello{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border:1px solid var(--line);border-radius:99px;background:var(--surface);font-size:.8rem;font-weight:600;color:var(--ink)}
+.portada .acceso-card{border:1.5px solid var(--accent);position:relative}
+.portada .acceso-card::before{content:"";position:absolute;inset:-1px;border-radius:inherit;box-shadow:0 0 0 6px var(--accent-soft);pointer-events:none;opacity:.6}
+.funcion{height:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;text-align:left;cursor:pointer;color:var(--ink);transition:border-color .2s,transform .2s}
+.funcion:hover{border-color:var(--accent);transform:translateY(-3px)}
+.funcion .emo{font-size:2.3rem;margin-bottom:6px}
+.funcion b{font:600 1.15rem var(--display);text-transform:uppercase;letter-spacing:.03em}
+.funcion span:not(.emo){color:var(--muted);font-weight:500;font-size:.88rem;line-height:1.5}
+.funcion[aria-expanded="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.funcion .extra{color:var(--ink)!important}
+/* Tutorial */
+.tutorial{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:26px;display:flex;flex-direction:column;gap:20px}
+.pasos-emoji{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.paso-tab{flex-direction:column;gap:6px;min-height:0;padding:14px 6px;background:var(--bg);border-radius:12px;color:var(--muted);position:relative}
+.paso-tab .emo{font-size:2rem;transition:transform .25s}
+.paso-tab small{font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.paso-tab .num{position:absolute;top:6px;left:9px;font:600 .72rem var(--display);color:var(--muted)}
+.paso-tab:hover .emo{transform:scale(1.15) rotate(-6deg)}
+.paso-tab[aria-selected="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.paso-tab[aria-selected="true"] .num{color:var(--accent)}
+.paso-tab.visto:not([aria-selected="true"])::after{content:"✓";position:absolute;top:5px;right:9px;font-size:.75rem;color:var(--ok);font-weight:700}
+.tutorial .progress{border-radius:99px}
+.panel-paso{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:26px;align-items:center}
+.panel-paso h3{font-size:1.6rem;display:flex;align-items:center;gap:10px}
+.panel-paso h3 .emo{font-size:1.8rem}
+.panel-paso ul{margin:4px 0 0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.panel-paso li{display:flex;gap:10px;align-items:flex-start}
+.panel-paso li .emo{font-size:1rem;margin-top:3px}
+.demo{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:10px;font-size:.86rem;position:relative}
+.demo::before{content:"Así se ve en la app";position:absolute;top:-10px;left:14px;background:var(--surface);padding:0 8px;font-size:.66rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.demo .fila{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.demo .fila b{font-weight:600}
+.demo .falso-input{border:1px solid var(--line);border-radius:8px;padding:9px 11px;color:var(--ink);background:var(--surface)}
+.demo .falso-btn{align-self:flex-start;background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:8px 14px;font-weight:700;font-size:.74rem;text-transform:uppercase;letter-spacing:.06em}
+.demo .chip-d{font-size:.74rem;font-weight:700;color:var(--accent);border:1px solid #4a3f00;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.demo .consejo-d{border-left:3px solid var(--accent);background:var(--agent-soft);padding:10px 12px;border-radius:6px}
+.demo .titulo-d{font:600 1.05rem var(--display);text-transform:uppercase;letter-spacing:.03em}
+.tutorial-nav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.entra{animation:entra .35s ease both}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.salta{animation:salta .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes salta{0%{transform:scale(1)}30%{transform:scale(1.45) rotate(-10deg)}60%{transform:scale(.9) rotate(6deg)}100%{transform:scale(1)}}
+/* Energía del día */
+.energia{display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}
+.energia .opciones{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.energia .opciones button{flex-direction:column;gap:4px;min-width:96px;padding:12px 10px;border-radius:12px;background:var(--surface)}
+.energia .opciones .emo{font-size:2.2rem;transition:transform .2s}
+.energia .opciones button:hover .emo{transform:scale(1.18)}
+.energia .opciones button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.energia .respuesta{max-width:56ch;min-height:1.5em;font-weight:600}
+/* Lluvia de emojis al terminar el tutorial */
+.confeti{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+.confeti i{position:absolute;top:-40px;font-size:1.8rem;animation:cae 1.6s ease-in forwards}
+@keyframes cae{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
+@media (max-width:760px){
+  .portada{gap:40px;margin-top:0}
+  .tutorial{padding:18px 14px}
+  .pasos-emoji{gap:6px}
+  .paso-tab{padding:10px 2px}
+  .paso-tab .emo{font-size:1.6rem}
+  .paso-tab small{font-size:.6rem;letter-spacing:.02em}
+  .panel-paso{grid-template-columns:minmax(0,1fr);gap:22px}
+  .energia .opciones button{min-width:72px}
+  .funcion{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;row-gap:4px;padding:16px}
+  .funcion .emo{grid-row:span 3;font-size:2rem;margin:0}
+  .paso-tab .num{display:none}
+}
+@media (prefers-reduced-motion:reduce){.entra,.salta,.confeti i{animation:none}.funcion,.funcion:hover,.paso-tab .emo{transition:none;transform:none}}
 .nav .salir{margin-top:auto}
 .nav .descargar{margin-top:auto;color:var(--accent)}
 .nav .descargar + .salir{margin-top:0}
@@ -1056,6 +1135,7 @@ let estado = null; // se abre un perfil solo después de su contraseña
 const ui = {
   acceso: null,                // pantalla de acceso: { modo: entrar|crear|migrar|recuperar|codigo|terminos, ident, ... }
   ultimoAcceso: "",              // no se recuerda el último correo/celular (privacidad)
+  tutorialPaso: 0, tutorialVistos: null, energia: null, // portada: paso del tutorial y energía elegida
   datosNuevos: null,             // datos de un perfil recién creado, hasta cifrarlos al entrar
   seleccionManual: false,      // true cuando el usuario eligió historiales a mano
   consultaIA: null,            // consulta a Claude en curso { id, perfil, titulo, local }
@@ -1188,7 +1268,7 @@ function render() {
   renderMarcaSdt();
   const v = $("#vista");
   $("#app").classList.toggle("sin-sesion", !estado);
-  if (!estado) { $("#nav").innerHTML = ""; $("#descargaMovil").hidden = true; v.innerHTML = vistaAcceso(); $(".acceso form input:not([type=checkbox]):not([hidden])")?.focus(); return; }
+  if (!estado) { $("#nav").innerHTML = ""; $("#descargaMovil").hidden = true; v.innerHTML = vistaAcceso(); $(".acceso form input:not([type=checkbox]):not([hidden])")?.focus({ preventScroll: true }); return; }
   renderNav();
   v.innerHTML = { inicio: vistaInicio, entrenar: vistaEntrenar, rutinas: vistaRutinas, historial: vistaHistorial, mejoras: vistaMejoras, perfil: vistaPerfil }[seccionActual()]();
   if (seccionActual() === "entrenar") prepararFormEjercicio();
@@ -1557,6 +1637,168 @@ const Instalar = (() => {
     copiarEnlace() { copiar(direccion(), "enlace de Mi Rutina"); },
   };
 })();
+// ---------------------------------------------------------------------
+// PORTADA: presentación de la app + tutorial interactivo con emojis.
+// Se arma una vez con vistaAcceso(); los clics actualizan solo las partes que cambian
+// (DOM directo), así no se pierde lo que la persona escribió en el formulario.
+// ---------------------------------------------------------------------
+const Portada = (() => {
+  const emo = (e, clase = "") => `<i class="emo ${clase}" aria-hidden="true">${e}</i>`;
+  const FUNCIONES = [
+    ["🗓️", "Tus rutinas", "Arma rutinas por grupo muscular con series y repeticiones objetivo.", "Ejemplo: PIERNAS con sentadilla 4×10 y prensa 3×12. Puedes tener todas las que quieras."],
+    ["🏋️", "Registra cada serie", "Anota repeticiones y kilos mientras entrenas, ejercicio por ejercicio.", "Si un día usas un peso distinto en cada serie, también lo puedes anotar. Y si te saltas un ejercicio, marcas «No lo hice»."],
+    ["📈", "Mira tu progreso", "Tu historial por fecha, con todo lo que levantaste en cada sesión.", "Busca cualquier día y compara cuánto has avanzado desde que empezaste."],
+    ["💡", "Mejora con ayuda", "El agente Mi Rutina te sugiere cuándo subir la carga.", "Compara tus últimos registros con el plan de tu rutina y te dice si mantener, subir o bajar el peso."],
+  ];
+  const PASOS = [
+    { e: "👤", corto: "Perfil", titulo: "Crea tu perfil",
+      texto: "Escribe tu correo o tu número de celular y elige una contraseña. Es tu llave: con ella se cifran tus datos.",
+      tips: [["🔑", "Guarda el código de recuperación que te mostramos: sirve si olvidas la contraseña."], ["🔒", "Tus datos se guardan cifrados en tu dispositivo, no en un servidor."]],
+      demo: `<div class="titulo-d">Entra o crea tu perfil</div><div class="falso-input">ana@correo.cl</div><span class="falso-btn">Continuar</span>` },
+    { e: "📝", corto: "Rutina", titulo: "Arma tu rutina",
+      texto: "En Rutinas toca «Nueva rutina», ponle nombre y agrega ejercicios con sus series y repeticiones objetivo.",
+      tips: [["💪", "Agrupa por día: PIERNAS, PECHO Y TRÍCEPS, ESPALDA…"], ["✏️", "Puedes editarla cuando quieras."]],
+      demo: `<div class="titulo-d">Piernas</div><div class="fila"><b>Sentadilla</b><span class="chip-d">4 × 10</span></div><div class="fila"><b>Prensa</b><span class="chip-d">3 × 12</span></div><div class="fila"><b>Curl femoral</b><span class="chip-d">3 × 12</span></div>` },
+    { e: "🏋️", corto: "Entrena", titulo: "Entrena y anota",
+      texto: "En Entrenar elige tu rutina. Por cada ejercicio indica las series hechas, las repeticiones y los kilos, y toca «Guardar ejercicio».",
+      tips: [["⏸️", "Si te interrumpen, pausa y sigue después: no se pierde nada."], ["✅", "Al terminar, guarda tu entrenamiento en el historial."]],
+      demo: `<div class="fila"><b>Sentadilla</b><span class="chip-d">Plan 4 × 10</span></div><div class="fila"><span>Serie 1 · 10 reps</span><b>60 kg</b></div><div class="fila"><span>Serie 2 · 10 reps</span><b>60 kg</b></div><div class="fila"><span>Serie 3 · 9 reps</span><b>60 kg</b></div><span class="falso-btn">Guardar ejercicio</span>` },
+    { e: "📊", corto: "Historial", titulo: "Revisa tu historial",
+      texto: "En Historial están todos tus entrenamientos ordenados por fecha. Abre cualquiera para ver cada serie que hiciste.",
+      tips: [["🔎", "Busca una fecha para ir directo a ese día."], ["📥", "Desde Perfil puedes descargar una copia de todos tus datos."]],
+      demo: `<div class="fila"><span>Lunes 9 de noviembre</span><b>Piernas</b></div><div class="fila"><span>Miércoles 11 de noviembre</span><b>Pecho</b></div><div class="fila"><span>Viernes 13 de noviembre</span><b>Espalda</b></div>` },
+    { e: "💡", corto: "Mejoras", titulo: "Aplica las mejoras",
+      texto: "Activa el agente Mi Rutina: mientras entrenas te dice qué hiciste la última vez y si te conviene subir la carga. En Mejoras puedes pedir un informe completo.",
+      tips: [["🤖", "Son sugerencias basadas en tus registros, no reemplazan a un profesional."], ["🎯", "Sube de a poco: la constancia gana."]],
+      demo: `<div class="consejo-d"><b>Agente:</b> Última vez: 4 × 10 con 60 kg. Completaste todas las repeticiones: prueba con 62,5 kg.</div><div class="fila"><b>Sentadilla</b><span class="chip-d">62,5 kg ↑</span></div>` },
+  ];
+  const ENERGIA = [
+    ["😴", "Cansado", "Hoy cuenta igual: haz una rutina corta con menos carga. Moverte ya es ganar."],
+    ["🙂", "Normal", "Buen día para seguir tu plan tal cual. Anota cada serie y mira cómo sumas."],
+    ["💪", "Con ganas", "Aprovecha: si la última vez completaste todo, prueba subir un poco la carga."],
+    ["🔥", "A tope", "¡Vamos! Calienta bien antes y cuida la técnica en las series pesadas."],
+  ];
+  const total = PASOS.length;
+  const paso = () => Math.min(Math.max(ui.tutorialPaso || 0, 0), total - 1);
+  const panel = (i) => {
+    const p = PASOS[i];
+    return `<div class="panel-paso entra" id="panelPaso" role="tabpanel" aria-labelledby="pasoTab${i}">
+      <div class="d-flex flex-column gap-3">
+        <p class="eyebrow">Paso ${i + 1} de ${total}</p>
+        <h3>${emo(p.e)}${esc(p.titulo)}</h3>
+        <p class="muted">${esc(p.texto)}</p>
+        <ul>${p.tips.map(([e, t]) => `<li>${emo(e)}<span>${esc(t)}</span></li>`).join("")}</ul>
+      </div>
+      <div class="demo" aria-hidden="true">${p.demo}</div>
+    </div>`;
+  };
+  const navegacion = (i) => `<button type="button" data-action="tutorial-anterior" ${i === 0 ? "disabled" : ""}>← Anterior</button>
+      ${i < total - 1 ? `<button type="button" class="primario" data-action="tutorial-siguiente">Siguiente →</button>`
+        : `<button type="button" class="primario" data-action="tutorial-fin">${emo("🎉")} ¡Listo, quiero empezar!</button>`}`;
+  const progreso = (i) => `<div class="progress" role="progressbar" aria-label="Avance del tutorial" aria-valuemin="1" aria-valuemax="${total}" aria-valuenow="${i + 1}" id="tutorialProgreso"><div class="progress-bar" style="width:${((i + 1) / total) * 100}%"></div></div>`;
+  return {
+    html(formulario, despues = "") {
+      const i = paso(), vistos = ui.tutorialVistos || new Set([0]);
+      const e = ui.energia;
+      return `<div class="portada bs">
+  <section class="row g-4 g-lg-5 align-items-center" aria-labelledby="tituloPortada">
+    <div class="col-lg-7 d-flex flex-column gap-4">
+      <div class="acceso-marca">${pesa("")}<div><strong>Mi <b>Rutina</b></strong><small>Tu cuaderno de entrenamiento, en el bolsillo</small></div></div>
+      <h1 id="tituloPortada">Nunca es tarde para empezar <span class="acento">un nuevo entrenamiento</span></h1>
+      <p class="bajada">Mi Rutina es la libreta del gimnasio, pero mejor: arma tus rutinas, anota cada serie con sus repeticiones y kilos, revisa tu progreso y recibe sugerencias para seguir avanzando.</p>
+      <div class="d-flex flex-wrap gap-2">
+        <span class="sello">${emo("🔒")}Datos cifrados</span><span class="sello">${emo("📶")}Funciona sin internet</span>
+        <span class="sello">${emo("📱")}Se instala en tu celular</span><span class="sello">${emo("✨")}Gratis</span></div>
+      <div class="acciones"><button type="button" class="primario" data-action="ir-acceso">${ic("arrow")}Empezar ahora</button>
+        <button type="button" data-action="ver-tutorial">${emo("👀")} Ver cómo se usa</button></div>
+    </div>
+    <div class="col-lg-5 d-flex flex-column gap-3">${formulario}${despues}</div>
+  </section>
+
+  <section aria-labelledby="tituloFunciones">
+    <div class="seccion-titulo"><p class="eyebrow">Qué puedes hacer</p><h2 id="tituloFunciones">Todo tu entrenamiento en un solo lugar</h2>
+      <p class="muted">Toca cada tarjeta para saber más.</p></div>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
+      ${FUNCIONES.map(([em, t, d, x], k) => `<div class="col"><button type="button" class="funcion" data-action="funcion" data-k="${k}" aria-expanded="false">
+        ${emo(em)}<b>${esc(t)}</b><span>${esc(d)}</span><span class="extra" hidden>${esc(x)}</span></button></div>`).join("")}
+    </div>
+  </section>
+
+  <section id="tutorial" aria-labelledby="tituloTutorial">
+    <div class="seccion-titulo"><p class="eyebrow">Tutorial</p><h2 id="tituloTutorial">Aprende a usarla en 5 pasos</h2>
+      <p class="muted">Toca cada emoji o usa los botones para avanzar.</p></div>
+    <div class="tutorial">
+      <div class="pasos-emoji" role="tablist" aria-label="Pasos del tutorial">
+        ${PASOS.map((p, k) => `<button type="button" class="paso-tab ${vistos.has(k) ? "visto" : ""}" role="tab" id="pasoTab${k}" data-action="tutorial-paso" data-k="${k}"
+          aria-selected="${k === i}" aria-controls="panelPaso" tabindex="${k === i ? 0 : -1}"><span class="num">${k + 1}</span>${emo(p.e)}<small>${esc(p.corto)}</small></button>`).join("")}
+      </div>
+      ${progreso(i)}
+      <div id="panelPasoCaja">${panel(i)}</div>
+      <div class="tutorial-nav" id="tutorialNav">${navegacion(i)}</div>
+    </div>
+  </section>
+
+  <section class="energia" aria-labelledby="tituloEnergia">
+    <div class="seccion-titulo align-items-center mb-0"><p class="eyebrow">Antes de partir</p><h2 id="tituloEnergia">¿Con qué energía llegas hoy?</h2></div>
+    <div class="opciones" role="group" aria-label="Tu energía de hoy">
+      ${ENERGIA.map(([em, t], k) => `<button type="button" data-action="energia" data-k="${k}" aria-pressed="${e === k}">${emo(em)}<span>${esc(t)}</span></button>`).join("")}
+    </div>
+    <p class="respuesta" id="respuestaEnergia" aria-live="polite">${e != null ? esc(ENERGIA[e][2]) : ""}</p>
+  </section>
+</div>`;
+    },
+    /** Muestra un paso del tutorial actualizando solo el panel, la barra y los botones. */
+    ir(i, enfocar) {
+      i = Math.min(Math.max(i, 0), total - 1);
+      ui.tutorialPaso = i; (ui.tutorialVistos ||= new Set([0])).add(i);
+      document.querySelectorAll(".paso-tab").forEach((b, k) => {
+        const sel = k === i; b.setAttribute("aria-selected", sel); b.tabIndex = sel ? 0 : -1;
+        b.classList.toggle("visto", ui.tutorialVistos.has(k));
+        if (sel) { const em = b.querySelector(".emo"); em.classList.remove("salta"); void em.offsetWidth; em.classList.add("salta"); if (enfocar) b.focus(); }
+      });
+      const barra = $("#tutorialProgreso"); if (barra) { barra.setAttribute("aria-valuenow", i + 1); barra.firstElementChild.style.width = ((i + 1) / total) * 100 + "%"; }
+      const caja = $("#panelPasoCaja"); if (caja) caja.innerHTML = panel(i);
+      const nav = $("#tutorialNav"); if (nav) nav.innerHTML = navegacion(i);
+    },
+    funcion(b) {
+      const abierto = b.getAttribute("aria-expanded") === "true";
+      b.setAttribute("aria-expanded", !abierto); b.querySelector(".extra").hidden = abierto;
+      const em = b.querySelector(".emo"); em.classList.remove("salta"); void em.offsetWidth; em.classList.add("salta");
+    },
+    energia(k) {
+      ui.energia = k;
+      document.querySelectorAll(".energia [data-action=energia]").forEach((b, j) => {
+        b.setAttribute("aria-pressed", j === k);
+        if (j === k) { const em = b.querySelector(".emo"); em.classList.remove("salta"); void em.offsetWidth; em.classList.add("salta"); }
+      });
+      $("#respuestaEnergia").textContent = ENERGIA[k][2];
+    },
+    /** Lluvia de emojis al terminar el tutorial (se omite si la persona prefiere menos movimiento). */
+    celebrar() {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const capa = document.createElement("div"); capa.className = "confeti"; capa.setAttribute("aria-hidden", "true");
+      const lista = ["🎉", "💪", "🏋️", "🔥", "⭐", "🥇"];
+      for (let k = 0; k < 28; k++) {
+        const s = document.createElement("i"); s.className = "emo"; s.textContent = lista[k % lista.length];
+        s.style.left = Math.random() * 100 + "vw"; s.style.animationDelay = Math.random() * 0.5 + "s";
+        capa.appendChild(s);
+      }
+      document.body.appendChild(capa); setTimeout(() => capa.remove(), 2400);
+    },
+    irAlFormulario() {
+      const campo = $("#acceso"); if (!campo) return;
+      campo.closest("form").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+      campo.focus({ preventScroll: true });
+    },
+  };
+})();
+// Flechas del teclado en las pestañas del tutorial (patrón de pestañas accesible)
+document.addEventListener("keydown", (e) => {
+  const tab = e.target.closest?.(".paso-tab"); if (!tab) return;
+  const k = Number(tab.dataset.k), mover = { ArrowRight: k + 1, ArrowLeft: k - 1, Home: 0, End: 4 }[e.key];
+  if (mover === undefined) return;
+  e.preventDefault(); Portada.ir(mover, true);
+});
 function vistaAcceso() {
   const a = ui.acceso;
   const marca = `<div class="acceso-marca">${pesa("")}<div><strong>Mi <b>Rutina</b></strong><small>Nunca es tarde para empezar un nuevo entrenamiento</small></div></div>`;
@@ -1565,7 +1807,7 @@ function vistaAcceso() {
   const error = `<p class="error" id="errAcceso" role="alert">${esc(a?.error || "")}</p>`;
   let cuerpo;
   if (!a) {
-    cuerpo = `<form class="card" id="formAcceso" novalidate><p class="eyebrow">Acceso</p><h2>Entra o crea tu perfil</h2>
+    cuerpo = `<form class="card acceso-card" id="formAcceso" novalidate><p class="eyebrow">Acceso</p><h2>Entra o crea tu perfil</h2>
         <div class="campo"><label for="acceso">Correo o número de celular</label>
           <input id="acceso" autocomplete="username" inputmode="email" placeholder="nombre@correo.cl  ·  9 1234 5678" maxlength="120" value="${esc(ui.ultimoAcceso || "")}"></div>
         ${error}
@@ -1612,10 +1854,10 @@ function vistaAcceso() {
         <div class="acciones"><button class="primario" type="submit">${ic("check")}Aceptar y entrar</button><button type="button" data-action="rechazar-terminos">No acepto</button></div></form>`;
   }
   // Los perfiles guardados no se listan: para entrar hay que escribir el correo o celular.
-  return `<div class="acceso">${marca}${cuerpo}
-    ${a ? "" : Instalar.html()}
-    <p class="ayuda">Tus datos se guardan cifrados en este dispositivo: solo se abren con tu contraseña. <a href="#" data-action="ver-legal" data-doc="privacidad">Privacidad</a> · <a href="#" data-action="ver-legal" data-doc="terminos">Términos</a></p>
-  </div>`;
+  const legal = `<p class="ayuda">Tus datos se guardan cifrados en este dispositivo: solo se abren con tu contraseña. <a href="#" data-action="ver-legal" data-doc="privacidad">Privacidad</a> · <a href="#" data-action="ver-legal" data-doc="terminos">Términos</a></p>`;
+  // Primera pantalla: presentación, formulario de acceso y tutorial. Los demás pasos (contraseña, código…) van solos y centrados.
+  if (!a) return Portada.html(`<div class="acceso m-0 mw-100">${cuerpo}${legal}</div>`, Instalar.html());
+  return `<div class="acceso">${marca}${cuerpo}${legal}</div>`;
 }
 function vistaPerfil() {
   const u = estado.usuario || {};
@@ -1755,6 +1997,15 @@ const acciones = {
   "rechazar-terminos": () => { Seguridad.salir(); ui.acceso = null; ui.datosNuevos = null; render(); aviso("Sin aceptar los términos no es posible usar tu perfil."); },
   "ver-legal": (b) => verLegal(b.dataset.doc),
   "instalar-app": () => Instalar.instalar(),
+  // --- portada y tutorial
+  "ir-acceso": () => Portada.irAlFormulario(),
+  "ver-tutorial": () => $("#tutorial")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }),
+  "tutorial-paso": (b) => Portada.ir(Number(b.dataset.k)),
+  "tutorial-anterior": () => Portada.ir((ui.tutorialPaso || 0) - 1),
+  "tutorial-siguiente": () => Portada.ir((ui.tutorialPaso || 0) + 1),
+  "tutorial-fin": () => { Portada.celebrar(); aviso("¡Listo! Crea tu perfil y empieza a entrenar 💪"); Portada.irAlFormulario(); },
+  funcion: (b) => Portada.funcion(b),
+  energia: (b) => Portada.energia(Number(b.dataset.k)),
   "copiar-enlace": () => Instalar.copiarEnlace(),
   "descargar-datos": async () => {
     if (!(await confirmar({ titulo: "¿Descargar tus datos?", texto: "La copia incluye tus datos personales y de entrenamiento SIN cifrar. Guárdala en un lugar seguro y no la compartas.", ok: "Descargar" }))) return;

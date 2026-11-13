@@ -121,6 +121,10 @@ pruebas/                → pruebas automáticas (Playwright)
 
 ---
 
+## Respaldo (copia de seguridad)
+
+Mi Rutina no tiene servidor: los datos viven solo en el dispositivo. En **Perfil → Respaldo** se guarda un archivo `respaldo_mirutina_FECHA.json` cifrado con la contraseña del perfil (AES-256-GCM, PBKDF2 de 600.000 vueltas) y se restaura en el mismo u otro dispositivo. En el celular el archivo se entrega por «Compartir» para guardarlo fuera del teléfono. Al restaurar, el contenido se valida campo por campo, se pide confirmación y se puede deshacer. Inicio lo recuerda si hay entrenamientos y el último respaldo tiene más de 30 días. Pruebas: `pruebas/respaldo.js`.
+
 ## Publicación (Google Play y sitio web)
 
 - **Páginas públicas** que pide Google Play: `privacidad.html`, `terminos.html` y `eliminar-datos.html`. Se generan desde los textos de `index.html` con `npm run legales` (no las edites a mano).
@@ -129,4 +133,4 @@ pruebas/                → pruebas automáticas (Playwright)
 - **Seguridad**: contraseñas con PBKDF2-HMAC-SHA256 de 600.000 vueltas (los perfiles anteriores se actualizan solos al entrar), CSP estricta con `upgrade-insecure-requests`, HSTS de 2 años, y aislamiento de origen (COOP/CORP). `npm run seguridad` recalcula la CSP.
 - `npm test` revisa todo lo anterior (`pruebas/publicacion.js`).
 
-**Mi Rutina 1.13.0** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).
+**Mi Rutina 1.14.0** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).

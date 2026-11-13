@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-6XCOAnOt0AJ3IWoH7IgGgZrj7hdDtbwGmr2Lw0wfr40=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-VDoC6SH4/GhgL2kF20ChdX4n067MCq6FZ0a4tH8cFZw=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -1070,6 +1070,15 @@ const Seguridad = (() => {
       const llave = await desenvolver(c.llaveClave, h);
       await asignarClave(c, nueva, llave); llave.fill(0); limpiar(c); escribirC(todas); return { ok: true };
     },
+    /** Comprueba la contraseña del perfil en sesión (para crear un respaldo). */
+    async verificar(clave) {
+      if (java()) return { ok: true };
+      const todas = leerC(), c = todas[sesionWeb];
+      if (!c) return { ok: false, mensaje: "Inicia sesión para continuar." };
+      const s = segBloqueo(c); if (s) return { ok: false, mensaje: msgBloqueo(s) };
+      if (!(await comprobar(clave, c.sal, c.it, c.v, c.hash))) return fallar(todas, sesionWeb, "Contraseña incorrecta.");
+      limpiar(c); escribirC(todas); return { ok: true };
+    },
     async eliminar(clave) {
       if (java()) return llamar("eliminarCuenta", clave);
       const id = sesionWeb, todas = leerC(), c = todas[id];
@@ -1105,8 +1114,8 @@ const Seguridad = (() => {
     },
     async exportar(texto, nombre) {
       if (java()) return llamar("exportarDatos", texto);
-      // En el navegador: se copia el JSON (pégalo en un archivo .json).
-      copiar(texto, nombre); return { ok: true, copiado: true };
+      // En el navegador y en el celular: se entrega como archivo.
+      await entregarArchivo(nombre, texto); return { ok: true, copiado: true };
     },
     salir() { if (java()) window.javaApp.salir(); sesionWeb = null; llaveWeb = null; if (!java()) return SesionGuardada.borrar(); },
     /** Al abrir la app: recupera la sesión recordada en este dispositivo. Devuelve el id del perfil o null. */
@@ -1169,7 +1178,7 @@ const LEGAL = {
       <li>Tu correo o celular no queda escrito a la vista: el perfil se identifica con un código irreversible (hash).</li>
       <li>Tu contraseña nunca se guarda: solo un verificador derivado con PBKDF2-HMAC-SHA256 (600.000 vueltas) y sal aleatoria. Tras 5 intentos fallidos el perfil se bloquea temporalmente.</li>
       <li>La sesión queda abierta en tu dispositivo hasta que toques <b>Cerrar sesión</b>, para que no tengas que escribir tu contraseña cada vez. La llave que abre tus datos se guarda en el navegador de forma no exportable (ningún código puede leerla). Protege tu dispositivo con bloqueo de pantalla y cierra sesión si lo compartes.</li>
-      <li>La conexión con Claude es cifrada (HTTPS). La copia que descargas con "Descargar mis datos" no va cifrada: guárdala en un lugar seguro.</li></ul>
+      <li>La conexión con Claude es cifrada (HTTPS). La copia que descargas con "Descargar mis datos" no va cifrada: guárdala en un lugar seguro. El respaldo (Perfil → Respaldo) sí va cifrado con tu contraseña; tú decides dónde guardarlo y nosotros no recibimos copia.</li></ul>
     <h4>7. Tus derechos</h4><p>Acceso, rectificación, supresión, oposición, portabilidad y bloqueo. En la app: Perfil → Descargar mis datos (acceso y portabilidad), Perfil → Mis datos (rectificación) y Perfil → Eliminar mi perfil (supresión y retiro del consentimiento). Para oposición o bloqueo, o cualquier consulta, escribe a ${CONTACTO_PRIVACIDAD}. Respondemos dentro de 30 días corridos, prorrogables una vez por otros 30. Puedes reclamar ante la Agencia de Protección de Datos Personales.</p>
     <h4>8. Retiro del consentimiento</h4><p>Lo retiras con la misma facilidad con que lo diste, eliminando tu perfil. No afecta lo tratado antes.</p>
     <h4>9. Menores de edad</h4><p>Mi Rutina es solo para mayores de 18 años.</p>
@@ -1249,14 +1258,108 @@ function avisoSesionAbierta() {
   });
 }
 /** Pide la contraseña en un modal (para acciones delicadas). Devuelve la contraseña o null. */
-function pedirClave({ titulo, texto, ok }) {
+// ---------------------------------------------------------------------
+// RESPALDO: copia de seguridad en un archivo (no hay servidor: los datos viven solo en el dispositivo)
+// ---------------------------------------------------------------------
+/** Entrega un archivo al usuario: en el celular abre "Compartir" (Drive, correo…); si no, lo descarga. */
+async function entregarArchivo(nombre, texto) {
+  const tipo = "application/json";
+  try {
+    const archivo = new File([texto], nombre, { type: tipo });
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare && navigator.canShare({ files: [archivo] })) {
+      await navigator.share({ files: [archivo], title: "Mi Rutina" }); return "compartido";
+    }
+  } catch (e) { if (e && e.name === "AbortError") return "cancelado"; }
+  const url = URL.createObjectURL(new Blob([texto], { type: tipo })), a = document.createElement("a");
+  a.href = url; a.download = nombre; a.hidden = true; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  return "descargado";
+}
+const Respaldo = (() => {
+  const VUELTAS = 600000, MAX_ARCHIVO = 8000000;
+  const cod = (s) => new TextEncoder().encode(s);
+  const llaveDe = async (clave, sal, vueltas, usos) => {
+    const base = await crypto.subtle.importKey("raw", cod(clave), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: sal, iterations: vueltas }, base, { name: "AES-GCM", length: 256 }, false, usos);
+  };
+  /** Archivo de respaldo cifrado con la contraseña (AES-256-GCM, PBKDF2 de 600.000 vueltas). */
+  async function crear(clave, datos) {
+    const sal = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const cifrado = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await llaveDe(clave, sal, VUELTAS, ["encrypt"]), cod(JSON.stringify(datos)));
+    return JSON.stringify({ app: "Mi Rutina", tipo: "respaldo", version: 1, creado: new Date().toISOString(),
+      cifrado: { algoritmo: "AES-256-GCM", derivacion: "PBKDF2-HMAC-SHA256", vueltas: VUELTAS, sal: b64(sal), iv: b64(iv) }, datos: b64(new Uint8Array(cifrado)) });
+  }
+  /** Lee el texto de un archivo: { cifrado: true, abrir(clave) } o { cifrado: false, datos, creado }. */
+  function leer(texto) {
+    if (typeof texto !== "string" || texto.length > MAX_ARCHIVO) fallo("El archivo es demasiado grande para ser un respaldo de Mi Rutina.");
+    let o; try { o = JSON.parse(texto); } catch (e) { fallo("Ese archivo no es un respaldo de Mi Rutina."); }
+    if (!o || typeof o !== "object" || o.app !== "Mi Rutina") fallo("Ese archivo no es un respaldo de Mi Rutina.");
+    const creado = typeof o.creado === "string" ? o.creado.slice(0, 10) : typeof o.exportado === "string" ? o.exportado.slice(0, 10) : "";
+    if (o.tipo === "respaldo") {
+      const c = o.cifrado || {}, vueltas = Number(c.vueltas);
+      if (o.version !== 1 || typeof o.datos !== "string" || typeof c.sal !== "string" || typeof c.iv !== "string" || !Number.isInteger(vueltas) || vueltas < 100000 || vueltas > 2000000)
+        fallo("Este respaldo está dañado o fue creado con una versión más nueva de Mi Rutina.");
+      return { cifrado: true, creado, abrir: async (clave) => {
+        try {
+          const claro = await crypto.subtle.decrypt({ name: "AES-GCM", iv: deb64(c.iv) }, await llaveDe(clave, deb64(c.sal), vueltas, ["decrypt"]), deb64(o.datos));
+          return sanear(JSON.parse(new TextDecoder().decode(claro)));
+        } catch (e) { fallo("La contraseña no corresponde a este respaldo, o el archivo está dañado."); }
+      } };
+    }
+    if (o.datos && typeof o.datos === "object") return { cifrado: false, creado, datos: sanear(o.datos) }; // copia de "Descargar mis datos"
+    fallo("Ese archivo no es un respaldo de Mi Rutina.");
+  }
+  // --- Un archivo puede venir alterado: solo se aceptan los campos y formatos que la app conoce.
+  const texto = (v, max) => (typeof v === "string" || typeof v === "number" ? String(v) : "").replace(/[\u0000-\u001f\u007f|<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+  const numero = (v, min, max) => { const n = Number(v); return isFinite(n) && n >= min && n <= max ? n : null; };
+  const lista = (v, max) => (Array.isArray(v) ? v.slice(0, max) : []).filter((x) => x && typeof x === "object");
+  const serieDe = (v) => { const t = typeof v === "string" || typeof v === "number" ? String(v).trim() : ""; return /^[0-9.,\- ]{1,600}$/.test(t) ? t : "-"; };
+  function ejercicio(e) {
+    const nombre = texto(e.nombre, 60); if (!nombre) return null;
+    if (e.tipo === "cardio") return { tipo: "cardio", grupo: "Cardio", nombre, series: 0, objetivo: "-", minutos: numero(e.minutos, 0.1, 600) || 20 };
+    const objetivo = texto(e.objetivo, 9).toUpperCase();
+    return { grupo: texto(e.grupo, 40) || "GENERAL", nombre, series: Math.round(numero(e.series, 1, 20) || 1), objetivo: /^(\d{1,3}(-\d{1,3})?|FALLO)$/.test(objetivo) ? objetivo : "10" };
+  }
+  function registro(r) {
+    const ej = r.ej && typeof r.ej === "object" ? ejercicio(r.ej) : null, rutina = texto(r.rutina, 60);
+    if (!ej || !rutina) return null;
+    if (ej.tipo === "cardio") {
+      const c = r.cardio && typeof r.cardio === "object" ? r.cardio : {}, min = numero(c.min, 0.1, 600); if (!min) return null;
+      const cardio = { min }, km = numero(c.km, 0.01, 500); if (km) cardio.km = km; if (INTENSIDADES.includes(c.int)) cardio.int = c.int;
+      return { rutina, ej, series: 0, reps: "-", pesos: "-", cardio };
+    }
+    return { rutina, ej, series: Math.round(numero(r.series, 0, 20) || 0), reps: serieDe(r.reps), pesos: serieDe(r.pesos) };
+  }
+  function sesion(s, usados) {
+    if (typeof s.fecha !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s.fecha) || isNaN(Date.parse(s.fecha))) return null;
+    let id = typeof s.id === "string" && /^[\w-]{1,48}$/.test(s.id) ? s.id : nuevoId();
+    while (usados.has(id)) id = nuevoId(); usados.add(id);
+    return { id, fecha: s.fecha, archivo: "entrenamiento_" + s.fecha + ".txt", registros: lista(s.registros, 200).map(registro).filter(Boolean) };
+  }
+  function sanear(d) {
+    if (!d || typeof d !== "object") fallo("El respaldo no contiene datos de Mi Rutina.");
+    const u = d.usuario && typeof d.usuario === "object" ? d.usuario : {}, usados = new Set(), nombres = new Set();
+    const rutinas = lista(d.rutinas, 300).map((r) => {
+      const nombre = texto(r.nombre, 60); if (!nombre || nombres.has(nombre.toUpperCase())) return null; nombres.add(nombre.toUpperCase());
+      return { nombre, objetivo: texto(r.objetivo, 60), ejercicios: lista(r.ejercicios, 80).map(ejercicio).filter(Boolean) };
+    }).filter(Boolean);
+    const historial = lista(d.historial, 20000).map((s) => sesion(s, usados)).filter(Boolean);
+    const borrador = d.borrador && typeof d.borrador === "object" ? sesion(d.borrador, usados) : null; if (borrador) borrador.archivo = null;
+    const reco = typeof d.reco === "string" ? d.reco.replace(/[\u0000-\u0008\u000b-\u001f]/g, " ").slice(0, 40000) : null;
+    return { usuario: { nombre: texto(u.nombre, 40), apellido: texto(u.apellido, 40), peso: numero(u.peso, 20, 400), altura: numero(u.altura, 80, 260) },
+      rutinas, historial, reco: reco || null, recoFecha: reco ? texto(d.recoFecha, 30) || null : null, agente: !!reco && d.agente === true, borrador };
+  }
+  const resumen = (e) => e.rutinas.length + " rutina(s) y " + e.historial.length + " entrenamiento(s)";
+  return { crear, leer, sanear, resumen };
+})();
+function pedirClave({ titulo, texto, ok, etiqueta = "Tu contraseña", peligro = true }) {
   return new Promise((resolve) => {
     const capa = $("#capaModal");
     capa.innerHTML = `<div class="velo" role="dialog" aria-modal="true" aria-labelledby="modalTit"><form class="modal" id="formModalClave" novalidate>
       <h3 id="modalTit">${esc(titulo)}</h3><p class="muted">${esc(texto)}</p>
-      <div class="campo"><label for="mClave">Tu contraseña</label><input id="mClave" type="password" autocomplete="current-password" maxlength="64"></div>
+      <div class="campo"><label for="mClave">${esc(etiqueta)}</label><input id="mClave" type="password" autocomplete="current-password" maxlength="64"></div>
       <div class="acciones" style="justify-content:flex-end"><button type="button" id="mNo">Cancelar</button>
-      <button type="submit" id="mSi" class="lleno-peligro">${esc(ok)}</button></div></form></div>`;
+      <button type="submit" id="mSi" class="${peligro ? "lleno-peligro" : "primario"}">${esc(ok)}</button></div></form></div>`;
     const cerrar = (v) => { capa.innerHTML = ""; document.removeEventListener("keydown", tecla); resolve(v); };
     const tecla = (e) => { if (e.key === "Escape") cerrar(null); };
     document.addEventListener("keydown", tecla);
@@ -1296,7 +1399,7 @@ async function abrirSesion(id) {
 async function cerrarSesion() {
   if (estado) await guardar();
   almacen.activo = null; estado = null; escribirAlmacen(); await Seguridad.salir();
-  ui.acceso = null; ui.consultaIA = null; ui.consultandoIA = false; history.replaceState(null, "", location.pathname + location.search); render();
+  ui.antesDeRestaurar = null; ui.acceso = null; ui.consultaIA = null; ui.consultandoIA = false; history.replaceState(null, "", location.pathname + location.search); render();
 }
 function nombreArchivo(s) {
   const base = "entrenamiento_" + s.fecha, usados = new Set(estado.historial.map((x) => x.archivo));
@@ -1506,6 +1609,10 @@ function vistaInicio() {
     <button data-action="ir" data-a="mejoras">${estado.agente ? "Ver mejora" : "Ir a mejoras"}${ic("arrow")}</button></div></div>
   ${ultimo ? `<div class="card"><div class="card-head"><div><p class="eyebrow">Último entrenamiento</p><h3>${esc(fechaLarga(ultimo.fecha))}</h3></div>
     <button class="texto" data-action="ver-sesion" data-id="${esc(ultimo.id)}">Ver detalle${ic("arrow")}</button></div>${htmlEstadisticas(ultimo)}</div>` : ""}
+  ${estado.historial.length >= 3 && (!estado.ultimoRespaldo || (Date.now() - Date.parse(estado.ultimoRespaldo)) > 30 * 86400000) ? `<div class="card" id="recordatorioRespaldo"><p class="eyebrow">Copia de seguridad</p>
+    <h3>${estado.ultimoRespaldo ? "Tu último respaldo tiene más de un mes" : "Aún no tienes un respaldo"}</h3>
+    <p class="muted">Tus registros viven solo en este dispositivo. Guarda un respaldo para no perderlos si cambias o pierdes el teléfono.</p>
+    <div><button data-action="ir" data-a="perfil">Ir al respaldo${ic("arrow")}</button></div></div>` : ""}
   ${Instalar.html()}`;
 }
 
@@ -2395,6 +2502,14 @@ function vistaPerfil() {
     </div>
     <p class="error" id="errClave" role="alert"></p>
     <div class="acciones"><button type="submit">${ic("check")}Cambiar contraseña</button></div></form>
+  <div class="card" id="tarjetaRespaldo"><p class="eyebrow">Copia de seguridad</p><h3>Respaldo</h3>
+    <p class="muted">Tus datos viven solo en este dispositivo: si lo pierdes, lo cambias o borras los datos de la app, se van con él. Guarda un respaldo de vez en cuando, fuera del teléfono (tu correo, Google Drive o tu computador). El archivo va <b>cifrado con tu contraseña</b>.</p>
+    <p class="ayuda" id="estadoRespaldo">${estado.ultimoRespaldo ? "Último respaldo: " + esc(fechaLarga(estado.ultimoRespaldo)) + "." : "Aún no has guardado ningún respaldo."}</p>
+    <div class="acciones"><button class="primario" data-action="crear-respaldo">${ic("arrow")}Guardar respaldo</button>
+      <button data-action="elegir-respaldo">${ic("undo")}Restaurar un respaldo</button>
+      ${ui.antesDeRestaurar ? `<button class="texto" data-action="deshacer-restauracion">Deshacer la restauración</button>` : ""}</div>
+    <input type="file" id="archivoRespaldo" accept=".json,application/json,text/plain" hidden>
+    <p class="ayuda">Para pasar tus datos a otro teléfono: crea tu perfil allá y usa «Restaurar un respaldo». Se te pedirá la contraseña que tenías al guardar el archivo.</p></div>
   <div class="card"><h3>Privacidad y tus datos</h3>
     <p class="muted">${(() => { const c = almacen.perfiles[almacen.activo]?.consentimiento; return c ? "Aceptaste los términos y la política de privacidad (versión " + esc(c.version) + ") el " + esc(String(c.fecha).slice(0, 10)) + "." : ""; })()}
     Puedes descargar una copia de todos tus datos, corregirlos arriba o eliminarlos. Consultas: ${esc(CONTACTO_PRIVACIDAD)}.</p>
@@ -2547,6 +2662,25 @@ const acciones = {
   funcion: (b) => Portada.funcion(b),
   energia: (b) => Portada.energia(Number(b.dataset.k)),
   "copiar-enlace": () => Instalar.copiarEnlace(),
+  "crear-respaldo": async () => {
+    const clave = await pedirClave({ titulo: "Guardar respaldo", texto: "El archivo se cifra con tu contraseña actual. Para restaurarlo necesitarás esta misma contraseña, aunque después la cambies: anótala.", ok: "Guardar respaldo", peligro: false });
+    if (!clave) return;
+    const v = await Seguridad.verificar(clave);
+    if (!v.ok) { aviso(v.mensaje); return; }
+    try {
+      const { ultimoRespaldo, ...datos } = estado;
+      const r = await entregarArchivo("respaldo_mirutina_" + hoy() + ".json", await Respaldo.crear(clave, datos));
+      if (r === "cancelado") { aviso("No se guardó el respaldo."); return; }
+      estado.ultimoRespaldo = hoy(); await guardar(); render();
+      aviso(r === "compartido" ? "Respaldo listo. Guárdalo fuera de este teléfono." : "Respaldo descargado: respaldo_mirutina_" + hoy() + ".json");
+    } catch (x) { aviso("No se pudo crear el respaldo. Intenta de nuevo."); }
+  },
+  "elegir-respaldo": () => { const i = $("#archivoRespaldo"); if (i) { i.value = ""; i.click(); } },
+  "deshacer-restauracion": async () => {
+    if (!ui.antesDeRestaurar) return;
+    if (!(await confirmar({ titulo: "¿Deshacer la restauración?", texto: "Vuelven los datos que tenías antes de restaurar el respaldo.", ok: "Deshacer" }))) return;
+    estado = normalizar(JSON.parse(ui.antesDeRestaurar)); ui.antesDeRestaurar = null; await guardar(); render(); aviso("Listo: recuperaste tus datos anteriores.");
+  },
   "descargar-datos": async () => {
     if (!(await confirmar({ titulo: "¿Descargar tus datos?", texto: "La copia incluye tus datos personales y de entrenamiento SIN cifrar. Guárdala en un lugar seguro y no la compartas.", ok: "Descargar" }))) return;
     const pf = almacen.perfiles[almacen.activo];
@@ -2564,7 +2698,7 @@ const acciones = {
     if (!r.ok) { aviso(r.mensaje); return; }
     delete almacen.perfiles[almacen.activo];
     almacen.activo = null; estado = null; escribirAlmacen(); Seguridad.salir();
-    ui.acceso = null; ui.ultimoAcceso = ""; ui.consultaIA = null; ui.consultandoIA = false;
+    ui.antesDeRestaurar = null; ui.acceso = null; ui.ultimoAcceso = ""; ui.consultaIA = null; ui.consultandoIA = false;
     history.replaceState(null, "", location.pathname + location.search);
     render(); aviso("Perfil eliminado.");
   },
@@ -2785,8 +2919,32 @@ document.addEventListener("input", (e) => {
   if (t.closest("#formEjercicio")) { t.removeAttribute("aria-invalid"); $("#errEjercicio").textContent = ""; }
   if (t.matches("#libreGrupo, #libreNombre")) consejoLibre();
 });
+async function restaurarRespaldo(archivo) {
+  try {
+    if (!archivo) return;
+    if (archivo.size > 8000000) fallo("El archivo es demasiado grande para ser un respaldo de Mi Rutina.");
+    const leido = Respaldo.leer(await archivo.text());
+    let datos = leido.datos;
+    if (leido.cifrado) {
+      const clave = await pedirClave({ titulo: "Abrir el respaldo", texto: "Escribe la contraseña que tenías cuando guardaste este respaldo" + (leido.creado ? " (" + leido.creado + ")" : "") + ".", ok: "Abrir", etiqueta: "Contraseña del respaldo", peligro: false });
+      if (!clave) return;
+      datos = await leido.abrir(clave);
+    }
+    if (!datos.rutinas.length && !datos.historial.length) fallo("El respaldo no trae rutinas ni entrenamientos.");
+    if (!(await confirmar({ titulo: "¿Restaurar este respaldo?", peligro: true, ok: "Restaurar",
+      texto: "El respaldo" + (leido.creado ? " del " + leido.creado : "") + " trae " + Respaldo.resumen(datos) + ". Reemplazará lo que tienes ahora en este perfil: " + Respaldo.resumen(estado) + ". Tu correo o celular y tu contraseña no cambian." }))) return;
+    const antes = JSON.stringify(estado), u = estado.usuario || {};
+    const usuario = { ...u }; // el contacto del perfil se conserva; del respaldo solo vienen los datos personales
+    for (const k of ["nombre", "apellido", "peso", "altura"]) if (datos.usuario[k] !== null && datos.usuario[k] !== "") usuario[k] = datos.usuario[k];
+    estado = normalizar({ ...datos, usuario, tour: estado.tour, periodoProgreso: estado.periodoProgreso, ultimoRespaldo: estado.ultimoRespaldo });
+    if (!(await guardar())) { estado = normalizar(JSON.parse(antes)); await guardar(); fallo("No hay espacio suficiente en este dispositivo para restaurar el respaldo. Tus datos quedaron como estaban."); }
+    ui.antesDeRestaurar = antes; ui.rutinaActiva = null; render();
+    aviso("Respaldo restaurado: " + Respaldo.resumen(estado) + ".");
+  } catch (x) { aviso(x && x.message ? x.message : "No se pudo restaurar el respaldo."); }
+}
 document.addEventListener("change", (e) => {
   const t = e.target;
+  if (t.id === "archivoRespaldo") { restaurarRespaldo(t.files && t.files[0]); return; }
   if (t.id === "porSerie") { ui.porSerie = t.checked; $("#campoPesoUnico").hidden = t.checked; dibujarSeries(Number($("#seriesOut").textContent)); }
   if (t.id === "filtroFecha") {
     if (t.value === "") { ui.filtroFecha = ""; render(); return; }

@@ -1,6 +1,6 @@
 {
   "name": "mi-rutina-web",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "private": true,
   "description": "Mi Rutina: registra tus rutinas y entrenamientos. Versión web instalable en el celular (PWA).",
   "scripts": {

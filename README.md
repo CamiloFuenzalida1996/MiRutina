@@ -6,6 +6,7 @@ App para crear rutinas de entrenamiento, registrar cada sesión (series, repetic
 
 ## Funciones
 
+- **Rutinas editables:** cada rutina tiene **Editar** para cambiar nombre, objetivo y ejercicios (grupo, nombre, series, repeticiones), agregar, quitar o reordenar ejercicios (↑↓). Los ejercicios se numeran solos (1, 2, 3…) en el formulario, en la tabla de la rutina y al entrenar. Editar una rutina no cambia los entrenamientos ya guardados.
 - **Recorrido guiado (product tour):** la primera vez que alguien entra a su perfil nuevo, 5 pasos cortos lo llevan por Inicio, Rutinas, Entrenar, Mejoras y Perfil resaltando lo que tiene que usar. Se maneja con botones o flechas del teclado, se puede saltar (Esc) y repetir desde Perfil → «Ver el recorrido de la app».
 - **Portada con presentación y tutorial interactivo:** la primera pantalla presenta la app, muestra el acceso al lado y enseña a usarla en 5 pasos con emojis que se tocan (también con las flechas del teclado), tarjetas que se abren y un selector de "¿con qué energía llegas hoy?".
 - Acceso por **correo o celular + contraseña** (hash PBKDF2 con WebCrypto, bloqueo tras 5 intentos, código de recuperación de un solo uso).

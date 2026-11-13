@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-sTnDcaAkFIg9ZzTDcC8Zqe9UPGPIi95lKigx8dOdBjc=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-ETeawLLOAhoPZVubU5eTg5FUiwq3iEh4/hxUJ0YWA8U=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -300,7 +300,6 @@ tr.total td{font-weight:700;background:var(--bg);color:var(--accent)}
 .opcion-rutina.libre strong{display:flex;align-items:center;gap:8px}
 .libre-campos{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
 @media (max-width:620px){.libre-campos{grid-template-columns:minmax(0,1fr)}}
-.inicio-opciones{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .lista-ej{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .lista-ej li{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line);flex-wrap:wrap}
 .lista-ej li:first-child{border-top:0}
@@ -1483,10 +1482,8 @@ function vistaEntrenar() {
       <div class="campo" style="max-width:260px"><label for="fechaSesion">Fecha de entrenamiento</label>
         <input type="date" id="fechaSesion" value="${hoy()}" placeholder="AAAA-MM-DD" max="${hoy()}" min="2000-01-01" required></div>
       <p class="error" id="errFecha"></p>
-      <div class="inicio-opciones">${conRutinas ? `<button class="primario" type="submit">${ic("play")}Comenzar entrenamiento</button>
-        <button type="button" data-action="iniciar-libre">${ic("plus")}Entrenamiento libre</button>`
-        : `<button class="primario" type="button" data-action="iniciar-libre">${ic("play")}Comenzar entrenamiento libre</button>`}</div>
-      <p class="ayuda">${conRutinas ? "<b>Entrenamiento libre:</b> registra tus ejercicios a medida que los haces, sin una rutina creada. Después puedes guardarlo como rutina." : 'Aún no tienes rutinas: con el <b>entrenamiento libre</b> registras cada ejercicio a medida que lo haces en el gym, y después puedes guardarlo como rutina. También puedes <a href="#rutinas">crear una rutina</a> antes.'}
+      <div class="acciones"><button class="primario" type="submit">${ic("play")}Comenzar entrenamiento</button></div>
+      <p class="ayuda">${conRutinas ? "Después eliges una de tus rutinas o el <b>entrenamiento libre</b>, para registrar tus ejercicios a medida que los haces." : "Como aún no tienes rutinas, empezarás con el <b>entrenamiento libre</b>: registras cada ejercicio a medida que lo haces y después puedes guardarlo como rutina."}
         Cada ejercicio se guarda al instante: puedes salir y retomarlo cuando quieras.</p>
     </form>`;
 
@@ -1497,7 +1494,7 @@ function vistaEntrenar() {
   <div class="encabezado"><div><p class="eyebrow">Entrenamiento en curso</p><h1>${esc(fechaLarga(s.fecha))}</h1></div>
     <span class="chip curso">${s.registros.length} ejercicio(s) registrados</span></div>
   ${estado.agente ? `<details class="card agente-card"><summary style="cursor:pointer"><b>Mi Coach está activo.</b> Verás una sugerencia en cada ejercicio. Toca para ver tu última recomendación.</summary><pre class="informe">${esc(estado.reco || "")}</pre></details>` : ""}
-  <div class="card"><h3>${conRutinas ? "Elige la rutina que vas a realizar" : "¿Qué vas a entrenar?"}</h3>
+  <div class="card"><h3>¿Qué vas a entrenar?</h3>${conRutinas ? `<p class="muted">Elige una de tus rutinas o el entrenamiento libre.</p>` : ""}
     <div class="selector-rutinas">${estado.rutinas.map((r) => {
       const h = r.ejercicios.filter((e) => Ses.registro(s, r.nombre, e)).length;
       const estadoR = h === 0 ? "" : h === r.ejercicios.length ? '<span class="chip ok">Registrada</span>' : `<span class="chip curso">En curso ${h}/${r.ejercicios.length}</span>`;
@@ -1543,7 +1540,7 @@ function vistaLibre(s) {
 function formLibre(numero) {
   const conocidos = (campo) => [...new Set([...estado.rutinas.flatMap((r) => r.ejercicios), ...estado.historial.flatMap((h) => h.registros.map((r) => r.ej))].map((e) => e[campo]))].sort((a, b) => a.localeCompare(b, "es"));
   return `<form class="card ejercicio-form" id="formEjercicio" data-libre="1" data-objetivo="" novalidate>
-    <div class="card-head"><div><p class="eyebrow">Ejercicio ${numero}</p><h2>¿Qué ejercicio hiciste?</h2></div></div>
+    <div class="card-head"><div><p class="eyebrow">Ejercicio ${numero}</p><h2>¿Qué ejercicio estás haciendo?</h2></div></div>
     <div class="libre-campos">
       <div class="campo"><label for="libreGrupo">Grupo muscular</label><input id="libreGrupo" list="dlGrupos" maxlength="40" placeholder="Ej: Pecho" value="${esc(ui.libreGrupo || "")}" autocomplete="off"></div>
       <div class="campo"><label for="libreNombre">Ejercicio</label><input id="libreNombre" list="dlEjercicios" maxlength="60" placeholder="Ej: Press banca plano" autocomplete="off"></div>
@@ -2106,7 +2103,7 @@ const Tour = (() => {
     { s: "rutinas", o: ["[data-action=nueva-rutina]", "#formRutina", "#vista .encabezado"], e: "📝", t: "Primero, tu rutina",
       x: "Toca «Nueva rutina», ponle nombre (por ejemplo PIERNAS) y agrega ejercicios con sus series y repeticiones objetivo." },
     { s: "entrenar", o: ["#formInicioSesion", "#vista .vacio", "#vista .card"], e: "🏋️", t: "Entrena y anota",
-      x: "En el gimnasio entra aquí: elige la fecha y la rutina (o usa Entrenamiento libre si aún no tienes una), y anota repeticiones y kilos de cada ejercicio. Al finalizar, queda en tu Historial." },
+      x: "En el gimnasio entra aquí: toca «Comenzar entrenamiento» y elige tu rutina o el Entrenamiento libre, y anota repeticiones y kilos de cada ejercicio. Al finalizar, queda en tu Historial." },
     { s: "mejoras", o: ["#vista .card"], e: "💡", t: "Mejora con Mi Coach",
       x: "Genera un informe y activa Mi Coach: mientras entrenas te dirá qué hiciste la última vez y si te conviene subir la carga." },
     { s: "perfil", o: ["#formPerfil"], e: "👤", t: "Tu perfil",
@@ -2331,13 +2328,6 @@ const acciones = {
     ui.rutinaActiva = b.dataset.n; render();
     $(ui.rutinaActiva === LIBRE ? "#libreCard" : "#formEjercicio, .lista-ej")?.scrollIntoView({ behavior: "smooth", block: "start" });
     if (ui.rutinaActiva === LIBRE) $("#libreGrupo")?.focus({ preventScroll: true });
-  },
-  "iniciar-libre": () => {
-    try {
-      const fecha = V.fecha($("#fechaSesion").value);
-      estado.borrador = { id: nuevoId(), fecha, archivo: null, registros: [] }; ui.rutinaActiva = LIBRE; guardar(); render();
-      $("#libreCard")?.scrollIntoView({ behavior: "smooth", block: "start" }); $("#libreGrupo")?.focus({ preventScroll: true });
-    } catch (x) { $("#errFecha").textContent = x.message; }
   },
   "guardar-como-rutina": (b) => {
     const s = b.dataset.id === "borrador" ? estado.borrador : estado.historial.find((h) => h.id === b.dataset.id);
@@ -2584,8 +2574,10 @@ const envios = {
     try {
       const fecha = V.fecha($("#fechaSesion").value);
       estado.borrador = { id: nuevoId(), fecha, archivo: null, registros: [] }; guardar();
-      if (estado.rutinas.length === 1) ui.rutinaActiva = estado.rutinas[0].nombre;
+      if (!estado.rutinas.length) ui.rutinaActiva = LIBRE; // sin rutinas: directo al entrenamiento libre
+      else if (estado.rutinas.length === 1) ui.rutinaActiva = estado.rutinas[0].nombre;
       render();
+      if (ui.rutinaActiva === LIBRE) { $("#libreCard")?.scrollIntoView({ behavior: "smooth", block: "start" }); $("#libreGrupo")?.focus({ preventScroll: true }); }
     } catch (x) { $("#errFecha").textContent = x.message; }
   },
   formEjercicio(f) {

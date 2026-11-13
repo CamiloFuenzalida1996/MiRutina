@@ -33,9 +33,10 @@ module.exports = async (BASE, FOTOS) => {
 
   // Sin rutinas: Entrenar ofrece el entrenamiento libre
   await p.evaluate(() => { location.hash = 'entrenar'; }); await p.waitForSelector('#formInicioSesion');
-  ok('Sin rutinas, Entrenar ofrece «Comenzar entrenamiento libre»', (await p.textContent('[data-action=iniciar-libre]')).includes('entrenamiento libre'));
-  await p.click('[data-action=iniciar-libre]'); await p.waitForSelector('#libreGrupo');
-  ok('Empieza la sesión en modo libre y deja listo el primer ejercicio', await p.evaluate(() => estado.borrador !== null && document.activeElement.id === 'libreGrupo'));
+  ok('Entrenar muestra solo «Comenzar entrenamiento» (el libre va dentro)', (await p.$$('#formInicioSesion button')).length === 1 && !(await p.$('[data-action=iniciar-libre]')));
+  await p.click('#formInicioSesion button[type=submit]'); await p.waitForSelector('#libreGrupo');
+  ok('Sin rutinas, entra directo al entrenamiento libre con el primer ejercicio listo', await p.evaluate(() => estado.borrador !== null && document.activeElement.id === 'libreGrupo'));
+  ok('Pregunta «¿Qué ejercicio estás haciendo?»', (await p.textContent('#formEjercicio h2')).includes('¿Qué ejercicio estás haciendo?'));
 
   // Registrar a medida que se hacen
   await registrar(p, 'Pecho', 'Press banca plano', 3, [12, 12, 10], 50);
@@ -79,8 +80,8 @@ module.exports = async (BASE, FOTOS) => {
 
   // Usar la rutina nueva + mezclar con ejercicios libres en la misma sesión
   await p.evaluate(() => { location.hash = 'entrenar'; }); await p.waitForSelector('#formInicioSesion');
-  ok('Con rutinas, Entrenar ofrece las dos opciones', await p.isVisible('#formInicioSesion button[type=submit]') && await p.isVisible('[data-action=iniciar-libre]'));
   await p.click('#formInicioSesion button[type=submit]'); await p.waitForSelector('.lista-ej');
+  ok('Dentro de «Comenzar entrenamiento» están tus rutinas y el entrenamiento libre', await p.isVisible('[data-action=elegir-rutina][data-n="TORSO LIBRE"]') && await p.isVisible('.opcion-rutina.libre'));
   ok('La rutina creada desde el libre se puede entrenar', (await p.textContent('.lista-ej')).includes('Press banca plano'));
   await p.click('.opcion-rutina.libre'); await p.waitForSelector('#libreGrupo');
   ok('En la misma sesión se puede agregar un ejercicio libre', await p.isVisible('#libreNombre'));
@@ -93,8 +94,8 @@ module.exports = async (BASE, FOTOS) => {
   // Celular
   const m = await (await b.newContext({ ...devices['Pixel 7'] })).newPage(); m.on('pageerror', (e) => errores.push('celular: ' + e.message));
   await crear(m, 'libre-cel@correo.cl');
-  await m.evaluate(() => { location.hash = 'entrenar'; }); await m.waitForSelector('[data-action=iniciar-libre]');
-  await m.click('[data-action=iniciar-libre]'); await m.waitForSelector('#libreGrupo');
+  await m.evaluate(() => { location.hash = 'entrenar'; }); await m.waitForSelector('#formInicioSesion');
+  await m.click('#formInicioSesion button[type=submit]'); await m.waitForSelector('#libreGrupo');
   await registrar(m, 'Piernas', 'Sentadilla', 4, [8, 8, 8, 8], 70);
   await m.waitForSelector('#libreCard .lista-ej');
   ok('Celular: nada se sale de la pantalla', await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

@@ -1,13 +1,22 @@
 # Cabeceras de seguridad para Cloudflare Pages (GitHub Pages ignora este archivo).
 # Generado por herramientas/actualizar-seguridad.js: no lo edites a mano.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-tpDzdf0YwkJzDGvEPRmRWF+uP7PQurgbr9z4fBxtcaY=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-6XCOAnOt0AJ3IWoH7IgGgZrj7hdDtbwGmr2Lw0wfr40=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests; frame-ancestors 'none'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
-  Strict-Transport-Security: max-age=31536000
+  Permissions-Policy: accelerometer=(), bluetooth=(), browsing-topics=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), serial=(), usb=(), interest-cohort=()
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Origin-Agent-Cluster: ?1
+  X-Permitted-Cross-Domain-Policies: none
 
 /sw.js
   Cache-Control: no-cache
+
+# Vínculo con la app de Android (Google Play): debe servirse como JSON.
+/.well-known/assetlinks.json
+  Content-Type: application/json
+  Cross-Origin-Resource-Policy: cross-origin
+  Access-Control-Allow-Origin: *

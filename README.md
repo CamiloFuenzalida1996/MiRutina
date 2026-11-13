@@ -121,4 +121,12 @@ pruebas/                → pruebas automáticas (Playwright)
 
 ---
 
-**Mi Rutina 1.12.1** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).
+## Publicación (Google Play y sitio web)
+
+- **Páginas públicas** que pide Google Play: `privacidad.html`, `terminos.html` y `eliminar-datos.html`. Se generan desde los textos de `index.html` con `npm run legales` (no las edites a mano).
+- **Material de la ficha** en `tienda/`: 4 capturas 1080x1920, gráfico de funciones 1024x500 e ícono 512x512. Se regeneran con `npm run tienda` (usa datos de ejemplo).
+- **Vínculo con la app de Android**: `node herramientas/enlace-android.js <paquete> <huella SHA-256>` crea `.well-known/assetlinks.json`. Hay que publicarlo en el mismo dominio que abre la app.
+- **Seguridad**: contraseñas con PBKDF2-HMAC-SHA256 de 600.000 vueltas (los perfiles anteriores se actualizan solos al entrar), CSP estricta con `upgrade-insecure-requests`, HSTS de 2 años, y aislamiento de origen (COOP/CORP). `npm run seguridad` recalcula la CSP.
+- `npm test` revisa todo lo anterior (`pruebas/publicacion.js`).
+
+**Mi Rutina 1.13.0** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).

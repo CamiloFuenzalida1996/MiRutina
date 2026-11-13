@@ -22,6 +22,7 @@ function politica(html) {
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'none'",
+    "upgrade-insecure-requests",
   ].join('; ');
 }
 
@@ -38,12 +39,21 @@ if (require.main === module) {
     '  X-Frame-Options: DENY',
     '  X-Content-Type-Options: nosniff',
     '  Referrer-Policy: no-referrer',
-    '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
-    '  Strict-Transport-Security: max-age=31536000',
+    '  Permissions-Policy: accelerometer=(), bluetooth=(), browsing-topics=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), serial=(), usb=(), interest-cohort=()',
+    '  Strict-Transport-Security: max-age=63072000; includeSubDomains',
     '  Cross-Origin-Opener-Policy: same-origin',
+    '  Cross-Origin-Resource-Policy: same-origin',
+    '  Origin-Agent-Cluster: ?1',
+    '  X-Permitted-Cross-Domain-Policies: none',
     '',
     '/sw.js',
     '  Cache-Control: no-cache',
+    '',
+    '# Vínculo con la app de Android (Google Play): debe servirse como JSON.',
+    '/.well-known/assetlinks.json',
+    '  Content-Type: application/json',
+    '  Cross-Origin-Resource-Policy: cross-origin',
+    '  Access-Control-Allow-Origin: *',
     '',
   ].join('\n'));
   console.log('CSP actualizada en index.html y _headers.');

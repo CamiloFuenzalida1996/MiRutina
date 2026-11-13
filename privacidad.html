@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Política de privacidad · Mi Rutina</title>
+<meta name="description" content="Política de privacidad de Mi Rutina: qué datos trata la app, dónde se guardan y cuáles son tus derechos.">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="iconos/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="iconos/favicon-32.png" type="image/png" sizes="32x32">
+<style>
+@font-face{font-family:"Oswald";font-weight:700;font-display:swap;src:url("fuentes/oswald-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Montserrat";font-weight:400;font-display:swap;src:url("fuentes/montserrat-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Montserrat";font-weight:700;font-display:swap;src:url("fuentes/montserrat-latin-700-normal.woff2") format("woff2")}
+:root{color-scheme:dark}
+body{margin:0;background:#0a0a0a;color:#f6f5ef;font:400 1rem/1.65 "Montserrat",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 16px 56px}
+.marca{font:700 1.1rem "Oswald",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffd400;text-decoration:none}
+h1{font:700 2rem/1.15 "Oswald",sans-serif;text-transform:uppercase;letter-spacing:.03em;margin:18px 0 8px}
+h4{font:700 1.05rem "Oswald",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#ffd400;margin:26px 0 6px}
+p,li{color:#e4e2d8}ul,ol{padding-left:22px}li{margin:6px 0}
+a{color:#ffd400}a:focus-visible{outline:2px solid #ffd400;outline-offset:3px}
+nav{margin-top:36px;padding-top:16px;border-top:1px solid #2f2e29;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:.92rem}
+.pie{margin-top:18px;color:#a6a499;font-size:.85rem}
+</style>
+</head>
+<body>
+<main>
+<a class="marca" href="./">Mi Rutina</a>
+<h1>Política de privacidad</h1>
+
+    <p><b>Versión 1.0, vigente desde el 8 de noviembre de 2026 (actualizada el 13 de noviembre de 2026).</b> Aplica a la app web y a la app de Android (Google Play), que son la misma aplicación. En esta versión de Mi Rutina tus datos se guardan solo en tu dispositivo; nadie más los recibe, salvo Anthropic cuando tú pides un análisis de Claude.</p>
+    <h4>1. Responsable</h4><p>Camilo Fuenzalida. Contacto para privacidad: [completar: correo de contacto].</p>
+    <h4>2. Datos que tratamos</h4><ul>
+      <li>Correo o celular (para identificar tu perfil, guardado de forma cifrada o como código irreversible) y tu contraseña, de la que solo se guarda un verificador, nunca la contraseña.</li>
+      <li>Nombre, apellido, peso y altura (opcionales).</li>
+      <li>Rutinas, entrenamientos, series, repeticiones y cargas.</li>
+      <li>Fecha y versión de los términos que aceptaste, y cuántas consultas a Claude haces por día y mes.</li></ul>
+    <p>El peso, la altura y los entrenamientos pueden considerarse datos relativos a la salud (datos sensibles). Por eso pedimos tu consentimiento expreso y separado.</p>
+    <h4>3. Para qué</h4><p>Registrar tus rutinas e historial, mostrar estadísticas, generar informes de mejoras y proteger tu perfil. No usamos tus datos para publicidad, no los vendemos y no creamos perfiles comerciales. Base legal: tu consentimiento y la prestación del servicio que solicitas.</p>
+    <h4>4. Dónde se guardan y quién los recibe</h4><ul>
+      <li>En tu dispositivo, en la carpeta de la app. No se envían a servidores de Mi Rutina.</li>
+      <li>Claude (Anthropic, Estados Unidos): solo si la función está activada y tú pides un informe. Se envían tu peso, altura, rutinas e historiales elegidos; nunca tu nombre, correo ni celular. Es una transferencia internacional que ocurre solo con tu acción en cada consulta.</li>
+      <li>Estadísticas de visitas (solo en la versión web): Cloudflare Web Analytics cuenta las visitas de forma anónima (páginas vistas, país, tipo de dispositivo y navegador), sin cookies ni identificadores. Nunca recibe tu nombre, correo, celular ni tus entrenamientos.</li>
+      <li>Nadie más, salvo obligación legal o requerimiento de una autoridad competente. No vendemos ni compartimos tus datos con terceros, y la app no muestra publicidad.</li></ul>
+    <h4>5. Conservación</h4><p>Mientras mantengas tu perfil. Si lo eliminas, se borran de inmediato tus datos y tu contraseña de este dispositivo. Como no guardamos nada en servidores, no queda ninguna copia en nuestro poder. Los pasos están en la página «Eliminar mis datos» del sitio (eliminar-datos.html).</p>
+    <h4>6. Seguridad</h4><ul>
+      <li>Tus datos se guardan <b>cifrados (AES-256)</b> con una llave propia de tu perfil, que solo se abre con tu contraseña o tu código de recuperación. Ni otras personas que usen el mismo dispositivo ni quien copie los archivos pueden leerlos.</li>
+      <li>Tu correo o celular no queda escrito a la vista: el perfil se identifica con un código irreversible (hash).</li>
+      <li>Tu contraseña nunca se guarda: solo un verificador derivado con PBKDF2-HMAC-SHA256 (600.000 vueltas) y sal aleatoria. Tras 5 intentos fallidos el perfil se bloquea temporalmente.</li>
+      <li>La sesión queda abierta en tu dispositivo hasta que toques <b>Cerrar sesión</b>, para que no tengas que escribir tu contraseña cada vez. La llave que abre tus datos se guarda en el navegador de forma no exportable (ningún código puede leerla). Protege tu dispositivo con bloqueo de pantalla y cierra sesión si lo compartes.</li>
+      <li>La conexión con Claude es cifrada (HTTPS). La copia que descargas con "Descargar mis datos" no va cifrada: guárdala en un lugar seguro.</li></ul>
+    <h4>7. Tus derechos</h4><p>Acceso, rectificación, supresión, oposición, portabilidad y bloqueo. En la app: Perfil → Descargar mis datos (acceso y portabilidad), Perfil → Mis datos (rectificación) y Perfil → Eliminar mi perfil (supresión y retiro del consentimiento). Para oposición o bloqueo, o cualquier consulta, escribe a [completar: correo de contacto]. Respondemos dentro de 30 días corridos, prorrogables una vez por otros 30. Puedes reclamar ante la Agencia de Protección de Datos Personales.</p>
+    <h4>8. Retiro del consentimiento</h4><p>Lo retiras con la misma facilidad con que lo diste, eliminando tu perfil. No afecta lo tratado antes.</p>
+    <h4>9. Menores de edad</h4><p>Mi Rutina es solo para mayores de 18 años.</p>
+    <h4>10. Recomendaciones automáticas</h4><p>Mi Coach, el agente de mejoras, compara tus últimos registros de cada ejercicio con el plan de tu rutina; Claude analiza los datos que eliges. Son sugerencias, no decisiones: no producen efectos jurídicos ni reemplazan a un profesional.</p>
+    <h4>11. Cambios y normativa</h4><p>Si cambiamos esta política, la app te pedirá aceptar la nueva versión. Se rige por la Ley 19.628, modificada por la Ley 21.719.</p>
+<nav aria-label="Documentos">
+<a href="./">Abrir Mi Rutina</a>
+<a href="terminos.html">Términos de uso</a>
+<a href="eliminar-datos.html">Eliminar mis datos</a>
+</nav>
+<p class="pie">Mi Rutina · Camilo Fuenzalida · Chile</p>
+</main>
+</body>
+</html>

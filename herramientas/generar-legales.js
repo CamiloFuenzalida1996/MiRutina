@@ -10,7 +10,7 @@ const constante = (n) => { const m = html.match(new RegExp('const ' + n + ' = ("
 const TERMINOS_VERSION = constante('TERMINOS_VERSION'), CONTACTO_PRIVACIDAD = constante('CONTACTO_PRIVACIDAD');
 const bloque = html.match(/const LEGAL = (\{[\s\S]*?\n\});/);
 if (!bloque) throw new Error('No se encontró LEGAL en index.html');
-const LEGAL = new Function('TERMINOS_VERSION', 'CONTACTO_PRIVACIDAD', 'return ' + bloque[1])(TERMINOS_VERSION, CONTACTO_PRIVACIDAD);
+const LEGAL = new Function('TERMINOS_VERSION', 'CONTACTO_PRIVACIDAD', 'Disco', 'return ' + bloque[1])(TERMINOS_VERSION, CONTACTO_PRIVACIDAD, { escritorio: false });
 
 const pagina = (archivo, titulo, descripcion, cuerpo) => `<!doctype html>
 <html lang="es-CL">

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-VDoC6SH4/GhgL2kF20ChdX4n067MCq6FZ0a4tH8cFZw=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-BijVTGc2YjnkGs0y4VcwHG3aORq+waVsA82YsavLvC4=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -1072,12 +1072,23 @@ const Seguridad = (() => {
     },
     /** Comprueba la contraseña del perfil en sesión (para crear un respaldo). */
     async verificar(clave) {
-      if (java()) return { ok: true };
+      if (java()) return llamar("verificarClave", clave);
       const todas = leerC(), c = todas[sesionWeb];
       if (!c) return { ok: false, mensaje: "Inicia sesión para continuar." };
       const s = segBloqueo(c); if (s) return { ok: false, mensaje: msgBloqueo(s) };
       if (!(await comprobar(clave, c.sal, c.it, c.v, c.hash))) return fallar(todas, sesionWeb, "Contraseña incorrecta.");
       limpiar(c); escribirC(todas); return { ok: true };
+    },
+    /** Crea el archivo de respaldo cifrado con la contraseña. Devuelve { ok, ruta } (escritorio) o { ok, modo }. */
+    async respaldar(clave, datos, nombre) {
+      if (java()) return llamar("crearRespaldo", clave, JSON.stringify(datos)); // Java comprueba la contraseña, cifra y guarda en Descargas
+      const v = await this.verificar(clave); if (!v.ok) return v;
+      return { ok: true, modo: await entregarArchivo(nombre, await Respaldo.crear(clave, datos)) };
+    },
+    /** Descifra un respaldo. Devuelve el JSON en claro o null si la contraseña no corresponde. */
+    async abrirRespaldo(clave, sobre) {
+      if (java()) { const r = llamar("abrirRespaldo", clave, JSON.stringify(sobre)); return r.ok ? String(r.datos) : null; }
+      return Respaldo.descifrar(clave, sobre);
     },
     async eliminar(clave) {
       if (java()) return llamar("eliminarCuenta", clave);
@@ -1177,7 +1188,7 @@ const LEGAL = {
       <li>Tus datos se guardan <b>cifrados (AES-256)</b> con una llave propia de tu perfil, que solo se abre con tu contraseña o tu código de recuperación. Ni otras personas que usen el mismo dispositivo ni quien copie los archivos pueden leerlos.</li>
       <li>Tu correo o celular no queda escrito a la vista: el perfil se identifica con un código irreversible (hash).</li>
       <li>Tu contraseña nunca se guarda: solo un verificador derivado con PBKDF2-HMAC-SHA256 (600.000 vueltas) y sal aleatoria. Tras 5 intentos fallidos el perfil se bloquea temporalmente.</li>
-      <li>La sesión queda abierta en tu dispositivo hasta que toques <b>Cerrar sesión</b>, para que no tengas que escribir tu contraseña cada vez. La llave que abre tus datos se guarda en el navegador de forma no exportable (ningún código puede leerla). Protege tu dispositivo con bloqueo de pantalla y cierra sesión si lo compartes.</li>
+      ${Disco.escritorio ? `<li>La sesión se cierra sola tras 20 minutos sin uso o 5 minutos con la app en segundo plano.</li>` : `<li>La sesión queda abierta en tu dispositivo hasta que toques <b>Cerrar sesión</b>, para que no tengas que escribir tu contraseña cada vez. La llave que abre tus datos se guarda en el navegador de forma no exportable (ningún código puede leerla). Protege tu dispositivo con bloqueo de pantalla y cierra sesión si lo compartes.</li>`}
       <li>La conexión con Claude es cifrada (HTTPS). La copia que descargas con "Descargar mis datos" no va cifrada: guárdala en un lugar seguro. El respaldo (Perfil → Respaldo) sí va cifrado con tu contraseña; tú decides dónde guardarlo y nosotros no recibimos copia.</li></ul>
     <h4>7. Tus derechos</h4><p>Acceso, rectificación, supresión, oposición, portabilidad y bloqueo. En la app: Perfil → Descargar mis datos (acceso y portabilidad), Perfil → Mis datos (rectificación) y Perfil → Eliminar mi perfil (supresión y retiro del consentimiento). Para oposición o bloqueo, o cualquier consulta, escribe a ${CONTACTO_PRIVACIDAD}. Respondemos dentro de 30 días corridos, prorrogables una vez por otros 30. Puedes reclamar ante la Agencia de Protección de Datos Personales.</p>
     <h4>8. Retiro del consentimiento</h4><p>Lo retiras con la misma facilidad con que lo diste, eliminando tu perfil. No afecta lo tratado antes.</p>
@@ -1300,10 +1311,10 @@ const Respaldo = (() => {
       if (o.version !== 1 || typeof o.datos !== "string" || typeof c.sal !== "string" || typeof c.iv !== "string" || !Number.isInteger(vueltas) || vueltas < 100000 || vueltas > 2000000)
         fallo("Este respaldo está dañado o fue creado con una versión más nueva de Mi Rutina.");
       return { cifrado: true, creado, abrir: async (clave) => {
-        try {
-          const claro = await crypto.subtle.decrypt({ name: "AES-GCM", iv: deb64(c.iv) }, await llaveDe(clave, deb64(c.sal), vueltas, ["decrypt"]), deb64(o.datos));
-          return sanear(JSON.parse(new TextDecoder().decode(claro)));
-        } catch (e) { fallo("La contraseña no corresponde a este respaldo, o el archivo está dañado."); }
+        let claro = null; try { claro = await Seguridad.abrirRespaldo(clave, o); } catch (e) { claro = null; }
+        let datos = null; try { datos = claro == null ? null : JSON.parse(claro); } catch (e) { datos = null; }
+        if (!datos) fallo("La contraseña no corresponde a este respaldo, o el archivo está dañado.");
+        return sanear(datos);
       } };
     }
     if (o.datos && typeof o.datos === "object") return { cifrado: false, creado, datos: sanear(o.datos) }; // copia de "Descargar mis datos"
@@ -1349,8 +1360,16 @@ const Respaldo = (() => {
     return { usuario: { nombre: texto(u.nombre, 40), apellido: texto(u.apellido, 40), peso: numero(u.peso, 20, 400), altura: numero(u.altura, 80, 260) },
       rutinas, historial, reco: reco || null, recoFecha: reco ? texto(d.recoFecha, 30) || null : null, agente: !!reco && d.agente === true, borrador };
   }
+  async function descifrar(clave, o) {
+    try {
+      const c = o.cifrado, claro = await crypto.subtle.decrypt({ name: "AES-GCM", iv: deb64(c.iv) }, await llaveDe(clave, deb64(c.sal), Number(c.vueltas), ["decrypt"]), deb64(o.datos));
+      return new TextDecoder().decode(claro);
+    } catch (e) { return null; }
+  }
+  /** Texto de un archivo elegido por la persona (con alternativa para navegadores sin File.text). */
+  const textoDe = (archivo) => (typeof archivo.text === "function" ? archivo.text() : new Promise((si, no) => { const l = new FileReader(); l.onload = () => si(String(l.result)); l.onerror = () => no(l.error); l.readAsText(archivo); }));
   const resumen = (e) => e.rutinas.length + " rutina(s) y " + e.historial.length + " entrenamiento(s)";
-  return { crear, leer, sanear, resumen };
+  return { crear, descifrar, leer, sanear, resumen, textoDe };
 })();
 function pedirClave({ titulo, texto, ok, etiqueta = "Tu contraseña", peligro = true }) {
   return new Promise((resolve) => {
@@ -2503,13 +2522,13 @@ function vistaPerfil() {
     <p class="error" id="errClave" role="alert"></p>
     <div class="acciones"><button type="submit">${ic("check")}Cambiar contraseña</button></div></form>
   <div class="card" id="tarjetaRespaldo"><p class="eyebrow">Copia de seguridad</p><h3>Respaldo</h3>
-    <p class="muted">Tus datos viven solo en este dispositivo: si lo pierdes, lo cambias o borras los datos de la app, se van con él. Guarda un respaldo de vez en cuando, fuera del teléfono (tu correo, Google Drive o tu computador). El archivo va <b>cifrado con tu contraseña</b>.</p>
+    <p class="muted">Tus datos viven solo en este dispositivo: si lo pierdes, lo cambias o borras los datos de la app, se van con él. Guarda un respaldo de vez en cuando${Disco.escritorio ? "; el archivo queda en tu carpeta Descargas: cópialo también fuera de este computador (tu correo, Google Drive o un pendrive)" : ", fuera del teléfono (tu correo, Google Drive o tu computador)"}. El archivo va <b>cifrado con tu contraseña</b>.</p>
     <p class="ayuda" id="estadoRespaldo">${estado.ultimoRespaldo ? "Último respaldo: " + esc(fechaLarga(estado.ultimoRespaldo)) + "." : "Aún no has guardado ningún respaldo."}</p>
     <div class="acciones"><button class="primario" data-action="crear-respaldo">${ic("arrow")}Guardar respaldo</button>
       <button data-action="elegir-respaldo">${ic("undo")}Restaurar un respaldo</button>
       ${ui.antesDeRestaurar ? `<button class="texto" data-action="deshacer-restauracion">Deshacer la restauración</button>` : ""}</div>
     <input type="file" id="archivoRespaldo" accept=".json,application/json,text/plain" hidden>
-    <p class="ayuda">Para pasar tus datos a otro teléfono: crea tu perfil allá y usa «Restaurar un respaldo». Se te pedirá la contraseña que tenías al guardar el archivo.</p></div>
+    <p class="ayuda">Para pasar tus datos a otro teléfono o computador: crea tu perfil allá y usa «Restaurar un respaldo». Se te pedirá la contraseña que tenías al guardar el archivo.</p></div>
   <div class="card"><h3>Privacidad y tus datos</h3>
     <p class="muted">${(() => { const c = almacen.perfiles[almacen.activo]?.consentimiento; return c ? "Aceptaste los términos y la política de privacidad (versión " + esc(c.version) + ") el " + esc(String(c.fecha).slice(0, 10)) + "." : ""; })()}
     Puedes descargar una copia de todos tus datos, corregirlos arriba o eliminarlos. Consultas: ${esc(CONTACTO_PRIVACIDAD)}.</p>
@@ -2665,14 +2684,13 @@ const acciones = {
   "crear-respaldo": async () => {
     const clave = await pedirClave({ titulo: "Guardar respaldo", texto: "El archivo se cifra con tu contraseña actual. Para restaurarlo necesitarás esta misma contraseña, aunque después la cambies: anótala.", ok: "Guardar respaldo", peligro: false });
     if (!clave) return;
-    const v = await Seguridad.verificar(clave);
-    if (!v.ok) { aviso(v.mensaje); return; }
     try {
-      const { ultimoRespaldo, ...datos } = estado;
-      const r = await entregarArchivo("respaldo_mirutina_" + hoy() + ".json", await Respaldo.crear(clave, datos));
-      if (r === "cancelado") { aviso("No se guardó el respaldo."); return; }
+      const { ultimoRespaldo, ...datos } = estado, nombre = "respaldo_mirutina_" + hoy() + ".json";
+      const r = await Seguridad.respaldar(clave, datos, nombre);
+      if (!r.ok) { aviso(r.mensaje); return; }
+      if (r.modo === "cancelado") { aviso("No se guardó el respaldo."); return; }
       estado.ultimoRespaldo = hoy(); await guardar(); render();
-      aviso(r === "compartido" ? "Respaldo listo. Guárdalo fuera de este teléfono." : "Respaldo descargado: respaldo_mirutina_" + hoy() + ".json");
+      aviso(r.ruta ? "Respaldo guardado en " + r.ruta : r.modo === "compartido" ? "Respaldo listo. Guárdalo fuera de este teléfono." : "Respaldo descargado: " + nombre);
     } catch (x) { aviso("No se pudo crear el respaldo. Intenta de nuevo."); }
   },
   "elegir-respaldo": () => { const i = $("#archivoRespaldo"); if (i) { i.value = ""; i.click(); } },
@@ -2923,7 +2941,7 @@ async function restaurarRespaldo(archivo) {
   try {
     if (!archivo) return;
     if (archivo.size > 8000000) fallo("El archivo es demasiado grande para ser un respaldo de Mi Rutina.");
-    const leido = Respaldo.leer(await archivo.text());
+    const leido = Respaldo.leer(await Respaldo.textoDe(archivo));
     let datos = leido.datos;
     if (leido.cifrado) {
       const clave = await pedirClave({ titulo: "Abrir el respaldo", texto: "Escribe la contraseña que tenías cuando guardaste este respaldo" + (leido.creado ? " (" + leido.creado + ")" : "") + ".", ok: "Abrir", etiqueta: "Contraseña del respaldo", peligro: false });
@@ -2972,6 +2990,26 @@ window.addEventListener("storage", async (e) => {
   }
   render();
 });
+// App de escritorio: no recuerda la sesión, así que se cierra sola tras 20 minutos sin uso
+// o 5 minutos con la ventana en segundo plano. (En el celular la sesión queda abierta hasta «Cerrar sesión».)
+if (Disco.escritorio) {
+  const INACTIVIDAD_MS = 20 * 60 * 1000, SEGUNDO_PLANO_MS = 5 * 60 * 1000;
+  let ultimaActividad = Date.now(), ocultaDesde = 0;
+  ["pointerdown", "keydown", "touchstart", "wheel", "scroll"].forEach((ev) =>
+    window.addEventListener(ev, () => { ultimaActividad = Date.now(); }, { passive: true, capture: true }));
+  const bloquearPorInactividad = async () => {
+    if (!estado) return;
+    document.querySelector("#capaModal").innerHTML = "";
+    await cerrarSesion();
+    aviso("Por seguridad cerramos tu sesión por inactividad. Todo quedó guardado.");
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { ocultaDesde = Date.now(); return; }
+    if (estado && ocultaDesde && Date.now() - ocultaDesde > SEGUNDO_PLANO_MS) bloquearPorInactividad();
+    ocultaDesde = 0; ultimaActividad = Date.now();
+  });
+  setInterval(() => { if (estado && !ui.consultandoIA && Date.now() - ultimaActividad > INACTIVIDAD_MS) bloquearPorInactividad(); }, 30000);
+}
 alertaDatos(null);
 // Sesión recordada: si este dispositivo tenía la sesión abierta, entra directo (sin pedir la contraseña).
 (async () => {

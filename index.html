@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-ETeawLLOAhoPZVubU5eTg5FUiwq3iEh4/hxUJ0YWA8U=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-G87AyazG0JSCZAWhTvfGnFVG6ipYmuxrMYEx170UvhQ=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -266,6 +266,9 @@ td.col-num{width:44px;text-align:center}
 .ej-fila-cab .acciones{gap:4px}
 .ej-fila .rejilla-4{grid-template-columns:1.2fr 1.6fr .7fr .9fr}
 .lista-ej-form{display:flex;flex-direction:column;gap:10px}
+.ej-fila .rejilla-4.cardio{grid-template-columns:1.6fr .8fr}
+.tipo-ej{align-self:flex-start}
+select:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
 .rutina-acciones{display:flex;gap:8px;flex-wrap:wrap}
 @media (max-width:620px){
   .plan-tabla th.col-grupo,.plan-tabla td.col-grupo{display:none}
@@ -531,6 +534,17 @@ const V = {
     if (l.includes("|")) fallo(campo + " no puede contener el carácter '|'.");
     return l;
   },
+  minutos(t) {
+    const l = String(t ?? "").trim().replace(",", "."), n = Number(l);
+    if (!l || !isFinite(n) || n <= 0 || n > 600) fallo("Los minutos deben ser un número entre 1 y 600.");
+    return Math.round(n * 10) / 10;
+  },
+  km(t) {
+    const l = String(t ?? "").trim().replace(",", "."); if (!l) return null;
+    const n = Number(l);
+    if (!isFinite(n) || n <= 0 || n > 500) fallo("La distancia debe ser un número de kilómetros entre 0 y 500 (o déjala vacía).");
+    return Math.round(n * 100) / 100;
+  },
   objetivo(t) {
     if (!t || !t.trim()) fallo("Indica las repeticiones por serie (ej: 10, 8-12 o FALLO).");
     const l = t.trim().toUpperCase().replace(/ /g, "");
@@ -590,19 +604,27 @@ const V = {
 // ---------------------------------------------------------------------
 // MODELO (Ejercicio, RegistroEjercicio, SesionEntrenamiento)
 // ---------------------------------------------------------------------
+/* CARDIO: un ejercicio de cardio lleva tipo "cardio" y "minutos" (plan) en vez de series y repeticiones.
+   Su registro guarda cardio: { min, km?, int? } y series 0, así no altera series, repeticiones ni kilos. */
+const esCardio = (e) => Boolean(e) && e.tipo === "cardio";
+const INTENSIDADES = ["Suave", "Media", "Alta"];
+const CARDIO_COMUNES = ["Trotadora", "Bicicleta estática", "Elíptica", "Remo", "Escaladora", "Saltar la cuerda", "Caminata"];
+const Cardio = {
+  texto: (c) => num(c.min) + " min" + (c.km ? " · " + num(c.km) + " km" : "") + (c.int ? " · intensidad " + c.int.toLowerCase() : ""),
+};
 const Ej = {
-  plan: (e) => e.series + "X" + e.objetivo,
+  plan: (e) => (esCardio(e) ? num(e.minutos) + " MIN" : e.series + "X" + e.objetivo),
   clave: (e) => (e.grupo + "|" + e.nombre).toUpperCase(),
   objNum: (e) => (e.objetivo === "FALLO" ? -1 : Number(String(e.objetivo).split("-").pop()) || -1),
 };
 const nums = (s) => String(s || "").split(/[,;]/).map((x) => x.trim()).filter((x) => x !== "" && isFinite(Number(x))).map(Number);
 const Reg = {
-  hecho: (r) => r.series > 0,
+  hecho: (r) => r.series > 0 || Boolean(r.cardio && r.cardio.min > 0),
   totalReps: (r) => nums(r.reps).reduce((a, b) => a + Math.trunc(b), 0),
   volumen(r) { const re = nums(r.reps), p = nums(r.pesos); if (!re.length || !p.length) return 0; return re.reduce((a, x, i) => a + x * (i < p.length ? p[i] : p[p.length - 1]), 0); },
   pesoMax: (r) => { const p = nums(r.pesos); return p.length ? Math.max(...p) : -1; },
   repsMin: (r) => { const re = nums(r.reps); return re.length ? Math.min(...re) : -1; },
-  esfuerzo: (r) => (r.series > 0 ? r.series + " series | reps: " + r.reps.replace(/,/g, "/") + " | kg: " + r.pesos.replace(/,/g, "/") : "NO REALIZADO"),
+  esfuerzo: (r) => (r.cardio && r.cardio.min > 0 ? "Cardio: " + Cardio.texto(r.cardio) : r.series > 0 ? r.series + " series | reps: " + r.reps.replace(/,/g, "/") + " | kg: " + r.pesos.replace(/,/g, "/") : "NO REALIZADO"),
 };
 const Ses = {
   porRutina(s) { const m = new Map(); for (const r of s.registros) { if (!m.has(r.rutina)) m.set(r.rutina, []); m.get(r.rutina).push(r); } return m; },
@@ -611,6 +633,7 @@ const Ses = {
   reps: (s) => s.registros.reduce((a, r) => a + Reg.totalReps(r), 0),
   vol: (s) => s.registros.reduce((a, r) => a + Reg.volumen(r), 0),
   hechos: (s) => s.registros.filter(Reg.hecho).length,
+  cardio: (s) => s.registros.reduce((a, r) => a + (r.cardio ? Number(r.cardio.min) || 0 : 0), 0),
 };
 /** Nombre con que se guardan los ejercicios del entrenamiento libre (reservado: no se puede usar como rutina). */
 const LIBRE = "ENTRENAMIENTO LIBRE";
@@ -630,9 +653,9 @@ function filasEstadisticas(s) {
   const filas = []; let h = 0;
   for (const [nombre, regs] of Ses.porRutina(s)) {
     const hechos = regs.filter(Reg.hecho).length; h += hechos;
-    filas.push([nombre, hechos + "/" + regs.length, regs.reduce((a, r) => a + r.series, 0), regs.reduce((a, r) => a + Reg.totalReps(r), 0), num(regs.reduce((a, r) => a + Reg.volumen(r), 0))]);
+    filas.push([nombre, hechos + "/" + regs.length, regs.reduce((a, r) => a + r.series, 0), regs.reduce((a, r) => a + Reg.totalReps(r), 0), num(regs.reduce((a, r) => a + Reg.volumen(r), 0)), num(Ses.cardio({ registros: regs }))]);
   }
-  filas.push(["TOTAL", h + "/" + s.registros.length, Ses.series(s), Ses.reps(s), num(Ses.vol(s))]);
+  filas.push(["TOTAL", h + "/" + s.registros.length, Ses.series(s), Ses.reps(s), num(Ses.vol(s)), num(Ses.cardio(s))]);
   return filas;
 }
 function textoSesion(s) {
@@ -641,7 +664,7 @@ function textoSesion(s) {
     l.push("MIRUTINA: " + n, "FECHA DE ENTRENAMIENTO: " + s.fecha,
       ...tablaTexto([["EJERCICIO", "SERIES Y SUS REPETICIONES", "MI ESFUERZO"], ...regs.map((r) => [r.ej.nombre, Ej.plan(r.ej), Reg.esfuerzo(r)])]), "");
   }
-  l.push("ESTADÍSTICAS DEL ENTRENAMIENTO", ...tablaTexto([["RUTINA", "EJERCICIOS HECHOS", "TOTAL SERIES", "TOTAL REPETICIONES", "VOLUMEN (KG)"], ...filasEstadisticas(s)]));
+  l.push("ESTADÍSTICAS DEL ENTRENAMIENTO", ...tablaTexto([["RUTINA", "EJERCICIOS HECHOS", "TOTAL SERIES", "TOTAL REPETICIONES", "VOLUMEN (KG)", "CARDIO (MIN)"], ...filasEstadisticas(s)]));
   return l.join("\n");
 }
 function textoArchivo(s) {
@@ -662,6 +685,11 @@ function textoHistorialCompleto() {
 // ---------------------------------------------------------------------
 const kg = (p) => (p === 0 ? "peso corporal" : num(p) + " kg");
 function accion(plan, u) {
+  if (esCardio(plan)) {
+    if (!Reg.hecho(u)) return "No lo realizaste la última vez: retómalo a un ritmo cómodo.";
+    if (u.cardio.min < plan.minutos) return "Hiciste " + num(u.cardio.min) + " de " + num(plan.minutos) + " min: busca completar el tiempo antes de subir la intensidad.";
+    return "Completaste el tiempo: suma 1 o 2 minutos, o sube un poco la intensidad.";
+  }
   if (!Reg.hecho(u)) return "No lo realizaste la última vez: retómalo con una carga que te permita completar las " + plan.series + " series.";
   const peso = Reg.pesoMax(u) >= 0 ? kg(Reg.pesoMax(u)) : "tu carga actual";
   if (u.series < plan.series) return "Completaste " + u.series + " de " + plan.series + " series: mantén " + peso + " y prioriza completar todas las series antes de subir carga.";
@@ -685,6 +713,13 @@ function informeSesiones(h) {
     const u = regs[regs.length - 1], e = u.ej;
     l.push(i++ + ". " + e.nombre + " [" + e.grupo + "] - plan " + Ej.plan(e) + " - " + regs.length + " registro(s)", "   - Último registro: " + Reg.esfuerzo(u) + ".", "   - " + accion(e, u));
     const hechos = regs.filter(Reg.hecho);
+    if (esCardio(e)) {
+      if (hechos.length >= 2) {
+        const a = hechos[hechos.length - 2].cardio.min, b = hechos[hechos.length - 1].cardio.min;
+        l.push("   - " + (b > a ? "Subiste de " + num(a) + " a " + num(b) + " min: hay progreso." : b < a ? "Bajaste de " + num(a) + " a " + num(b) + " min." : "Mismo tiempo (" + num(b) + " min) que el registro anterior."));
+      }
+      l.push(""); continue;
+    }
     if (hechos.length >= 2) {
       const a = hechos[hechos.length - 2], b = hechos[hechos.length - 1], pa = Reg.pesoMax(a), pb = Reg.pesoMax(b);
       if (pb > pa) l.push("   - Progresión de carga: subiste de " + kg(pa) + " a " + kg(pb) + ".");
@@ -704,8 +739,8 @@ function informeSesiones(h) {
 function informeRutinas(rutinas) {
   const l = ["ANÁLISIS DE MI COACH - RUTINAS", ""], g = new Map();
   for (const r of rutinas) {
-    l.push("Rutina " + r.nombre + " (objetivo: " + r.objetivo + ")", "   - " + r.ejercicios.length + " ejercicio(s), " + r.ejercicios.reduce((a, e) => a + e.series, 0) + " series planificadas por sesión.", "");
-    for (const e of r.ejercicios) g.set(e.grupo.toUpperCase(), (g.get(e.grupo.toUpperCase()) || 0) + e.series);
+    l.push("Rutina " + r.nombre + " (objetivo: " + r.objetivo + ")", "   - " + r.ejercicios.length + " ejercicio(s), " + r.ejercicios.reduce((a, e) => a + e.series, 0) + " series planificadas por sesión." + (r.ejercicios.some(esCardio) ? " Cardio: " + num(r.ejercicios.filter(esCardio).reduce((a, e) => a + e.minutos, 0)) + " min." : ""), "");
+    for (const e of r.ejercicios) if (!esCardio(e)) g.set(e.grupo.toUpperCase(), (g.get(e.grupo.toUpperCase()) || 0) + e.series);
   }
   l.push("Series planificadas por grupo muscular (sumando todas las rutinas):");
   let menor = null, min = Infinity;
@@ -1288,6 +1323,7 @@ const ui = {
   nuevaRutina: null,
   editando: null,              // índice de la rutina que se está editando (null = rutina nueva)
   desdeLibre: null,            // fecha del entrenamiento libre con que se armó la rutina nueva
+  libreTipo: "fuerza",         // tipo elegido en el entrenamiento libre: fuerza o cardio
   libreGrupo: "",              // último grupo muscular usado en el entrenamiento libre
   tipoInforme: "completo",
   seleccion: null,             // ids de historiales elegidos para el informe
@@ -1426,11 +1462,11 @@ window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); }
 function htmlTablaRealizada(regs) {
   return `<div class="tabla-wrap"><table><thead><tr><th>Ejercicio</th><th>Series y sus repeticiones</th><th>Mi esfuerzo</th></tr></thead><tbody>${regs.map((r) => `
     <tr><td>${esc(r.ej.nombre)}</td><td><span class="chip plan">${esc(Ej.plan(r.ej))}</span></td>
-    <td>${Reg.hecho(r) ? `${r.series} series · ${esc(r.reps.replace(/,/g, " / "))} reps · ${esc(r.pesos.replace(/,/g, " / "))} kg` : '<span class="no-hecho">No realizado</span>'}</td></tr>`).join("")}</tbody></table></div>`;
+    <td>${Reg.hecho(r) && r.cardio ? esc(Cardio.texto(r.cardio)) : Reg.hecho(r) ? `${r.series} series · ${esc(r.reps.replace(/,/g, " / "))} reps · ${esc(r.pesos.replace(/,/g, " / "))} kg` : '<span class="no-hecho">No realizado</span>'}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function htmlEstadisticas(s) {
   const filas = filasEstadisticas(s);
-  return `<div class="tabla-wrap"><table><thead><tr><th>Rutina</th><th class="num">Ejercicios hechos</th><th class="num">Total series</th><th class="num">Total repeticiones</th><th class="num">Volumen (kg)</th></tr></thead><tbody>
+  return `<div class="tabla-wrap"><table><thead><tr><th>Rutina</th><th class="num">Ejercicios hechos</th><th class="num">Total series</th><th class="num">Total repeticiones</th><th class="num">Volumen (kg)</th><th class="num">Cardio (min)</th></tr></thead><tbody>
     ${filas.map((f, i) => `<tr class="${i === filas.length - 1 ? "total" : ""}"><td>${esc(f[0])}</td>${f.slice(1).map((c) => `<td class="num">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 function htmlSesion(s) {
@@ -1538,9 +1574,11 @@ function vistaLibre(s) {
     ${formLibre(regs.length + 1)}`;
 }
 function formLibre(numero) {
-  const conocidos = (campo) => [...new Set([...estado.rutinas.flatMap((r) => r.ejercicios), ...estado.historial.flatMap((h) => h.registros.map((r) => r.ej))].map((e) => e[campo]))].sort((a, b) => a.localeCompare(b, "es"));
+  if (ui.libreTipo === "cardio") return formLibreCardio(numero);
+  const conocidos = (campo) => [...new Set([...estado.rutinas.flatMap((r) => r.ejercicios), ...estado.historial.flatMap((h) => h.registros.map((r) => r.ej))].filter((e) => !esCardio(e)).map((e) => e[campo]))].sort((a, b) => a.localeCompare(b, "es"));
   return `<form class="card ejercicio-form" id="formEjercicio" data-libre="1" data-objetivo="" novalidate>
     <div class="card-head"><div><p class="eyebrow">Ejercicio ${numero}</p><h2>¿Qué ejercicio estás haciendo?</h2></div></div>
+    ${selectorTipoLibre()}
     <div class="libre-campos">
       <div class="campo"><label for="libreGrupo">Grupo muscular</label><input id="libreGrupo" list="dlGrupos" maxlength="40" placeholder="Ej: Pecho" value="${esc(ui.libreGrupo || "")}" autocomplete="off"></div>
       <div class="campo"><label for="libreNombre">Ejercicio</label><input id="libreNombre" list="dlEjercicios" maxlength="60" placeholder="Ej: Press banca plano" autocomplete="off"></div>
@@ -1562,7 +1600,7 @@ function formLibre(numero) {
 /** Consejo de Mi Coach mientras escribes un ejercicio en el entrenamiento libre. */
 function consejoLibre() {
   const c = $("#consejoLibre"); if (!c) return;
-  const g = $("#libreGrupo").value.trim(), n = $("#libreNombre").value.trim();
+  const g = $("#libreGrupo") ? $("#libreGrupo").value.trim() : "Cardio", n = $("#libreNombre").value.trim();
   const regs = g && n ? registrosDe({ grupo: g, nombre: n }, estado.historial) : [];
   const u = regs[regs.length - 1];
   c.lastElementChild.innerHTML = "<b>Mi Coach:</b> " + esc(u ? "Última vez: " + Reg.esfuerzo(u) + ". " + accion(u.ej, u)
@@ -1576,6 +1614,16 @@ function objetivoDesde(reps) {
   return a === b ? String(a) : a + "-" + b;
 }
 function guardarLibre(f, n) {
+  if (f.dataset.cardio) {
+    const nombre = V.texto($("#libreNombre").value, "El nombre del ejercicio", 60), cardio = leerCardio();
+    const ej = { tipo: "cardio", grupo: "Cardio", nombre, series: 0, objetivo: "-", minutos: cardio.min };
+    if (estado.borrador.registros.some((r) => r.rutina === LIBRE && Ej.clave(r.ej) === Ej.clave(ej)))
+      fallo('Ya registraste "' + nombre + '" en este entrenamiento libre. Quítalo de la lista si quieres registrarlo de nuevo.');
+    estado.borrador.registros.push({ rutina: LIBRE, ej, series: 0, reps: "-", pesos: "-", cardio }); guardar();
+    aviso("Guardado: " + nombre); render();
+    $("#libreNombre")?.focus({ preventScroll: true }); $("#formEjercicio")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
   const grupo = V.texto($("#libreGrupo").value, "El grupo muscular", 40), nombre = V.texto($("#libreNombre").value, "El nombre del ejercicio", 60);
   if (n === 0) fallo("Indica cuántas series hiciste (al menos 1).");
   const reps = V.reps($$("[data-reps]", f).map((i) => i.value), n);
@@ -1587,7 +1635,45 @@ function guardarLibre(f, n) {
   aviso("Guardado: " + nombre); render();
   $("#libreNombre")?.focus({ preventScroll: true }); $("#formEjercicio")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
+/** Campos para registrar cardio: minutos, distancia e intensidad (las dos últimas opcionales). */
+function camposCardio(min) {
+  return `<div class="rejilla">
+      <div class="campo"><label for="cardioMin">Minutos</label><input id="cardioMin" inputmode="decimal" value="${esc(min ?? "")}" placeholder="Ej: 20"></div>
+      <div class="campo"><label for="cardioKm">Distancia en km (opcional)</label><input id="cardioKm" inputmode="decimal" placeholder="Ej: 3,5"></div></div>
+    <div class="campo" style="max-width:260px"><label for="cardioInt">Intensidad (opcional)</label>
+      <select id="cardioInt"><option value="">Sin indicar</option>${INTENSIDADES.map((x) => `<option>${x}</option>`).join("")}</select></div>`;
+}
+function leerCardio() {
+  const c = { min: V.minutos($("#cardioMin").value) }, km = V.km($("#cardioKm").value), int = $("#cardioInt").value;
+  if (km) c.km = km; if (int) c.int = int;
+  return c;
+}
+function formCardio(r, e) {
+  const sug = estado.agente ? sugerencia(e) : null;
+  return `<form class="card ejercicio-form" id="formEjercicio" data-cardio="1" data-rutina="${esc(r.nombre)}" data-clave="${esc(Ej.clave(e))}" novalidate>
+    <div class="card-head"><div><p class="eyebrow">Cardio</p><h2>${esc(e.nombre)}</h2></div><span class="chip plan">Plan ${esc(Ej.plan(e))}</span></div>
+    ${estado.agente ? `<div class="consejo">${ic("bulb")}<div><b>Mi Coach:</b> ${sug ? esc("Última vez: " + sug.ultimo + ". " + sug.accion) : "Primera vez que registras este ejercicio: anota tu tiempo de referencia."}</div></div>` : ""}
+    ${camposCardio(num(e.minutos))}
+    <p class="error" id="errEjercicio" role="alert"></p>
+    <div class="acciones"><button class="primario" type="submit">${ic("check")}Guardar ejercicio</button><button type="button" data-action="no-hecho">${ic("x")}No lo hice</button></div>
+  </form>`;
+}
+const selectorTipoLibre = () => `<div class="periodos tipo-ej" role="group" aria-label="Tipo de ejercicio"><button type="button" data-action="tipo-libre" data-t="fuerza" aria-pressed="${ui.libreTipo !== "cardio"}">Fuerza</button><button type="button" data-action="tipo-libre" data-t="cardio" aria-pressed="${ui.libreTipo === "cardio"}">Cardio</button></div>`;
+function formLibreCardio(numero) {
+  const conocidos = [...new Set([...CARDIO_COMUNES, ...[...estado.rutinas.flatMap((r) => r.ejercicios), ...estado.historial.flatMap((h) => h.registros.map((r) => r.ej))].filter(esCardio).map((e) => e.nombre)])];
+  return `<form class="card ejercicio-form" id="formEjercicio" data-libre="1" data-cardio="1" novalidate>
+    <div class="card-head"><div><p class="eyebrow">Ejercicio ${numero}</p><h2>¿Qué ejercicio estás haciendo?</h2></div></div>
+    ${selectorTipoLibre()}
+    <div class="campo"><label for="libreNombre">Ejercicio de cardio</label><input id="libreNombre" list="dlEjercicios" maxlength="60" placeholder="Ej: Trotadora" autocomplete="off"></div>
+    <datalist id="dlEjercicios">${conocidos.map((g) => `<option value="${esc(g)}">`).join("")}</datalist>
+    ${estado.agente ? `<div class="consejo" id="consejoLibre">${ic("bulb")}<div><b>Mi Coach:</b> escribe el ejercicio y te diré cómo te fue la última vez.</div></div>` : ""}
+    ${camposCardio("")}
+    <p class="error" id="errEjercicio" role="alert"></p>
+    <div class="acciones"><button class="primario" type="submit">${ic("check")}Guardar ejercicio</button></div>
+  </form>`;
+}
 function formEjercicio(r, e) {
+  if (esCardio(e)) return formCardio(r, e);
   const sug = estado.agente ? sugerencia(e) : null;
   const objetivo = Ej.objNum(e) > 0 ? Ej.objNum(e) : "";
   return `<form class="card ejercicio-form" id="formEjercicio" data-rutina="${esc(r.nombre)}" data-clave="${esc(Ej.clave(e))}" data-objetivo="${objetivo}" novalidate>
@@ -1604,7 +1690,7 @@ function formEjercicio(r, e) {
     <div class="acciones"><button class="primario" type="submit">${ic("check")}Guardar ejercicio</button><button type="button" data-action="no-hecho">${ic("x")}No lo hice</button></div>
   </form>`;
 }
-function prepararFormEjercicio() { if ($("#formEjercicio")) dibujarSeries(Number($("#seriesOut").value || $("#seriesOut").textContent)); }
+function prepararFormEjercicio() { if ($("#formEjercicio") && $("#seriesOut")) dibujarSeries(Number($("#seriesOut").value || $("#seriesOut").textContent)); }
 function dibujarSeries(n) {
   const cont = $("#series"), form = $("#formEjercicio"); if (!cont) return;
   const prev = $$(".serie", cont).map((d) => ({ r: $("[data-reps]", d).value, p: $("[data-peso]", d)?.value ?? "" }));
@@ -1626,7 +1712,7 @@ function vistaRutinas() {
   const lista = estado.rutinas.length ? estado.rutinas.map((r, i) => editando && ui.editando === i ? formRutina() : `<div class="card" id="rutina-${i}"><div class="card-head"><div><p class="eyebrow">${esc(r.objetivo)}</p><h2>${esc(r.nombre)}</h2></div>
       <div class="rutina-acciones"><button class="chico" data-action="editar-rutina" data-i="${i}" ${ui.creando ? "disabled" : ""}>${ic("edit")}Editar</button>
       <button class="peligro chico" data-action="eliminar-rutina" data-i="${i}" ${ui.creando ? "disabled" : ""}>${ic("trash")}Eliminar</button></div></div>
-      ${htmlPlan(r)}<p class="ayuda">${r.ejercicios.length} ejercicio(s) · ${r.ejercicios.reduce((a, e) => a + e.series, 0)} series por sesión. El peso se registra al entrenar.</p></div>`).join("")
+      ${htmlPlan(r)}<p class="ayuda">${r.ejercicios.length} ejercicio(s) · ${r.ejercicios.reduce((a, e) => a + e.series, 0)} series${r.ejercicios.some(esCardio) ? " y " + num(r.ejercicios.filter(esCardio).reduce((a, e) => a + e.minutos, 0)) + " min de cardio" : ""} por sesión. El peso se registra al entrenar.</p></div>`).join("")
     : (ui.creando ? "" : vacio("Aún no tienes rutinas", "Una rutina agrupa tus ejercicios con sus series y repeticiones objetivo.", `<button class="primario" data-action="nueva-rutina">${ic("plus")}Crear mi rutina</button>`));
   return `<div class="encabezado"><div><p class="eyebrow">${estado.rutinas.length} rutina(s)</p><h1>Mis rutinas</h1></div>
     ${ui.creando ? "" : `<button class="primario" data-action="nueva-rutina">${ic("plus")}Nueva rutina</button>`}</div>${form}${lista}`;
@@ -1643,12 +1729,18 @@ function formRutina() {
       <div class="acciones"><button type="button" class="texto chico" data-action="mover-ej" data-i="${i}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="Subir ejercicio ${i + 1}">↑</button>
       <button type="button" class="texto chico" data-action="mover-ej" data-i="${i}" data-d="1" ${i === d.ejercicios.length - 1 ? "disabled" : ""} aria-label="Bajar ejercicio ${i + 1}">↓</button>
       <button type="button" class="texto chico" data-action="quitar-ej" data-i="${i}" ${d.ejercicios.length === 1 ? "disabled" : ""} aria-label="Quitar ejercicio ${i + 1}">${ic("x")}Quitar</button></div></div>
-      <div class="rejilla-4">
+      <div class="periodos tipo-ej" role="group" aria-label="Tipo del ejercicio ${i + 1}"><button type="button" data-action="tipo-ej" data-i="${i}" data-t="fuerza" aria-pressed="${e.tipo !== "cardio"}">Fuerza</button><button type="button" data-action="tipo-ej" data-i="${i}" data-t="cardio" aria-pressed="${e.tipo === "cardio"}">Cardio</button></div>
+      ${e.tipo === "cardio" ? `<div class="rejilla-4 cardio">
+      <div class="campo"><label for="en${i}">Ejercicio de cardio</label><input id="en${i}" data-e="${i}" data-f="nombre" value="${esc(e.nombre)}" placeholder="Trotadora" maxlength="60" list="dlCardioRutina"></div>
+      <div class="campo"><label for="em${i}">Minutos</label><input id="em${i}" data-e="${i}" data-f="minutos" value="${esc(e.minutos ?? "")}" inputmode="decimal" placeholder="20"></div>
+    </div>` : `<div class="rejilla-4">
       <div class="campo"><label for="eg${i}">Grupo muscular</label><input id="eg${i}" data-e="${i}" data-f="grupo" value="${esc(e.grupo)}" placeholder="Espalda" maxlength="40"></div>
       <div class="campo"><label for="en${i}">Ejercicio</label><input id="en${i}" data-e="${i}" data-f="nombre" value="${esc(e.nombre)}" placeholder="Jalón al pecho" maxlength="60"></div>
       <div class="campo"><label for="es${i}">Series</label><input id="es${i}" data-e="${i}" data-f="series" value="${esc(e.series)}" inputmode="numeric"></div>
       <div class="campo"><label for="eo${i}">Reps</label><input id="eo${i}" data-e="${i}" data-f="objetivo" value="${esc(e.objetivo)}" placeholder="10, 8-12, FALLO"></div>
-    </div></div>`).join("")}</div>
+    </div>`}
+    </div>`).join("")}</div>
+    <datalist id="dlCardioRutina">${CARDIO_COMUNES.map((c) => `<option value="${esc(c)}">`).join("")}</datalist>
     <div><button type="button" data-action="agregar-ej">${ic("plus")}Agregar ejercicio ${d.ejercicios.length + 1}</button></div>
     <p class="error" id="errRutina" role="alert"></p>
     <div class="acciones"><button class="primario" type="submit">${ic("check")}${editar ? "Guardar cambios" : "Guardar rutina"}</button><button type="button" class="texto" data-action="cancelar-rutina">Cancelar</button></div>
@@ -1696,13 +1788,13 @@ const Progreso = {
     const grupos = new Map();
     for (const s of h) {
       const k = this.clave(tipo, s.fecha);
-      const g = grupos.get(k) || { k, sesiones: 0, series: 0, reps: 0, kg: 0 };
-      g.sesiones++; g.series += Ses.series(s); g.reps += Ses.reps(s); g.kg += Ses.vol(s);
+      const g = grupos.get(k) || { k, sesiones: 0, series: 0, reps: 0, kg: 0, cardio: 0 };
+      g.sesiones++; g.series += Ses.series(s); g.reps += Ses.reps(s); g.kg += Ses.vol(s); g.cardio += Ses.cardio(s);
       grupos.set(k, g);
     }
     const n = this.CANTIDAD[tipo];
     if (tipo === "diario") return [...grupos.values()].sort((a, b) => (a.k < b.k ? 1 : -1)).slice(0, n + 1);
-    const lista = [], vacio = (k) => ({ k, sesiones: 0, series: 0, reps: 0, kg: 0 });
+    const lista = [], vacio = (k) => ({ k, sesiones: 0, series: 0, reps: 0, kg: 0, cardio: 0 });
     const d = tipo === "semanal" ? this.lunes(new Date()) : new Date(new Date().getFullYear(), new Date().getMonth(), 1, 12);
     for (let i = 0; i <= n; i++) {
       const k = tipo === "semanal" ? this.iso(d) : this.iso(d).slice(0, 7);
@@ -1729,7 +1821,7 @@ const Progreso = {
         `<button type="button" data-action="periodo" data-p="${v}" aria-pressed="${v === tipo}">${t}</button>`).join("")}</div></div>
       <div class="progreso-resumen" aria-label="${esc(nombre)}">
         <div><span>${esc(nombre)}</span><b>${actual.sesiones}</b><small class="muted">entrenamiento(s)</small></div>
-        <div><span>Series</span><b>${miles(actual.series)}</b><small class="muted">${miles(actual.reps)} repeticiones</small></div>
+        <div><span>Series</span><b>${miles(actual.series)}</b><small class="muted">${miles(actual.reps)} repeticiones${actual.cardio ? " · " + miles(actual.cardio) + " min cardio" : ""}</small></div>
         <div><span>Kg levantados</span><b>${miles(actual.kg)}</b><small class="${cambio.c}">${esc(cambio.t)}</small></div>
         <div><span>Promedio por ${tipo === "diario" ? "día" : tipo === "semanal" ? "semana" : "mes"}</span><b>${miles(lista.reduce((a, g) => a + g.kg, 0) / lista.length)}</b><small class="muted">kg en ${lista.length} ${tipo === "diario" ? "días" : tipo === "semanal" ? "semanas" : "meses"}</small></div>
       </div>
@@ -1737,7 +1829,7 @@ const Progreso = {
         const e = this.etiqueta(tipo, g.k), c = this.cambio(g, todos[i + 1]);
         return `<li class="${g.sesiones ? "" : "sin-datos"}"><span class="per">${esc(e.t)}${e.s ? `<small>${esc(e.s)}</small>` : ""}</span>
           <span class="barra" role="img" aria-label="${miles(g.kg)} kg"><i style="width:${(g.kg / max) * 100}%"></i></span>
-          <span class="num">${g.sesiones ? `<b>${miles(g.kg)} kg</b> · ${g.sesiones} entr. · ${miles(g.series)} series${tipo !== "diario" && g.kg ? ` <span class="${c.c}">${c.c === "sube" ? "▲" : c.c === "baja" ? "▼" : "="}</span>` : ""}` : "Sin entrenar"}</span></li>`;
+          <span class="num">${g.sesiones ? `<b>${miles(g.kg)} kg</b> · ${g.sesiones} entr. · ${miles(g.series)} series${g.cardio ? " · " + miles(g.cardio) + " min cardio" : ""}${tipo !== "diario" && g.kg ? ` <span class="${c.c}">${c.c === "sube" ? "▲" : c.c === "baja" ? "▼" : "="}</span>` : ""}` : "Sin entrenar"}</span></li>`;
       }).join("")}</ul>
       <p class="ayuda">${tipo === "diario" ? "Tus últimos " + lista.length + " días con entrenamiento." : tipo === "semanal" ? "Semanas de lunes a domingo; las sin entrenamiento aparecen atenuadas." : "Los meses sin entrenamiento aparecen atenuados."} Tu elección queda guardada.</p></div>`;
   },
@@ -1765,7 +1857,7 @@ function vistaHistorial() {
     return `<div class="card sesion-item" id="s-${esc(s.id)}"><button class="sesion-cab" data-action="alternar" data-id="${esc(s.id)}" aria-expanded="${abierto}">
       <span class="fecha-bloque"><b>${dia(s.fecha)}</b><span>${esc(mes(s.fecha))} ${s.fecha.slice(0, 4)}</span></span>
       <span class="sesion-info"><span class="chips">${[...Ses.porRutina(s).keys()].map((n) => `<span class="chip">${esc(n)}</span>`).join("")}</span>
-        <span class="sesion-datos">${Ses.series(s)} series · ${Ses.reps(s)} repeticiones · ${miles(Ses.vol(s))} kg</span></span>
+        <span class="sesion-datos">${Ses.series(s)} series · ${Ses.reps(s)} repeticiones · ${miles(Ses.vol(s))} kg${Ses.cardio(s) ? " · " + num(Ses.cardio(s)) + " min de cardio" : ""}</span></span>
       <svg class="chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
       ${abierto ? `<div class="sesion-detalle">${htmlSesion(s)}
         <div class="barra-sesion"><span class="archivo">historiales/${esc(s.archivo)}</span>
@@ -2334,7 +2426,8 @@ const acciones = {
     if (!s) return;
     const hechos = s.registros.filter(Reg.hecho), libres = hechos.filter((r) => r.rutina === LIBRE), base = libres.length ? libres : hechos, vistos = new Set();
     const ejercicios = base.filter((r) => !vistos.has(Ej.clave(r.ej)) && vistos.add(Ej.clave(r.ej)))
-      .map((r) => ({ grupo: r.ej.grupo, nombre: r.ej.nombre, series: String(r.series), objetivo: r.ej.objetivo || objetivoDesde(r.reps) }));
+      .map((r) => (r.cardio ? { tipo: "cardio", grupo: "", nombre: r.ej.nombre, series: "3", objetivo: "10", minutos: String(r.cardio.min) }
+        : { grupo: r.ej.grupo, nombre: r.ej.nombre, series: String(r.series), objetivo: r.ej.objetivo || objetivoDesde(r.reps) }));
     if (!ejercicios.length) { aviso("Ese entrenamiento no tiene ejercicios realizados para armar una rutina."); return; }
     Object.assign(ui, { creando: true, editando: null, desdeLibre: s.fecha, nuevaRutina: { nombre: "", objetivo: "", ejercicios } });
     if (seccionActual() === "rutinas") render(); else ir("rutinas");
@@ -2366,9 +2459,16 @@ const acciones = {
   "editar-rutina": (b) => {
     const i = Number(b.dataset.i), r = estado.rutinas[i]; if (!r) return;
     ui.creando = true; ui.editando = i;
-    ui.nuevaRutina = { nombre: r.nombre, objetivo: r.objetivo, ejercicios: r.ejercicios.map((e) => ({ grupo: e.grupo, nombre: e.nombre, series: String(e.series), objetivo: e.objetivo })) };
+    ui.nuevaRutina = { nombre: r.nombre, objetivo: r.objetivo, ejercicios: r.ejercicios.map((e) => (esCardio(e) ? { tipo: "cardio", grupo: "", nombre: e.nombre, series: "3", objetivo: "10", minutos: String(e.minutos) }
+      : { grupo: e.grupo, nombre: e.nombre, series: String(e.series), objetivo: e.objetivo })) };
     render(); $("#formRutina").scrollIntoView({ behavior: "smooth", block: "start" }); $("#rNombre").focus({ preventScroll: true });
   },
+  "tipo-ej": (b) => {
+    const e = ui.nuevaRutina.ejercicios[Number(b.dataset.i)];
+    e.tipo = b.dataset.t === "cardio" ? "cardio" : "fuerza"; if (e.tipo === "cardio" && !e.minutos) e.minutos = "20";
+    render(); $("#en" + b.dataset.i)?.focus();
+  },
+  "tipo-libre": (b) => { ui.libreTipo = b.dataset.t === "cardio" ? "cardio" : "fuerza"; render(); $(ui.libreTipo === "cardio" ? "#libreNombre" : "#libreGrupo")?.focus({ preventScroll: true }); },
   "mover-ej": (b) => {
     const l = ui.nuevaRutina.ejercicios, i = Number(b.dataset.i), j = i + Number(b.dataset.d);
     if (j < 0 || j >= l.length) return;
@@ -2376,7 +2476,7 @@ const acciones = {
     $(`#ejFila${j} [data-action=mover-ej][data-d="${b.dataset.d}"]:not([disabled])`)?.focus() || $(`#ejFila${j} [data-action=mover-ej]:not([disabled])`)?.focus();
   },
   "cancelar-rutina": () => { const i = ui.editando; ui.creando = false; ui.editando = null; ui.desdeLibre = null; ui.nuevaRutina = null; render(); if (i != null) $("#rutina-" + i)?.scrollIntoView({ block: "center" }); },
-  "agregar-ej": () => { const ult = ui.nuevaRutina.ejercicios.slice(-1)[0]; ui.nuevaRutina.ejercicios.push({ grupo: ult?.grupo || "", nombre: "", series: "3", objetivo: "10" }); render(); $("#en" + (ui.nuevaRutina.ejercicios.length - 1)).focus(); },
+  "agregar-ej": () => { const ult = ui.nuevaRutina.ejercicios.slice(-1)[0]; ui.nuevaRutina.ejercicios.push({ grupo: ult && ult.tipo !== "cardio" ? ult.grupo : "", nombre: "", series: "3", objetivo: "10" }); render(); $("#en" + (ui.nuevaRutina.ejercicios.length - 1)).focus(); },
   "quitar-ej": (b) => { const i = Number(b.dataset.i); ui.nuevaRutina.ejercicios.splice(i, 1); render(); $("#eg" + Math.min(i, ui.nuevaRutina.ejercicios.length - 1))?.focus(); },
   "eliminar-rutina": async (b) => {
     const r = estado.rutinas[Number(b.dataset.i)];
@@ -2486,11 +2586,12 @@ document.addEventListener("click", (e) => {
 // ---------------------------------------------------------------------
 // FORMULARIOS (envíos y cambios)
 // ---------------------------------------------------------------------
-function guardarRegistro(form, series, reps, pesos) {
+function guardarRegistro(form, series, reps, pesos, cardio) {
   const r = buscarRutina(form.dataset.rutina), e = r.ejercicios.find((x) => Ej.clave(x) === form.dataset.clave);
-  const reg = { rutina: r.nombre, ej: { ...e }, series, reps, pesos };
+ const reg = { rutina: r.nombre, ej: { ...e }, series, reps, pesos };
+  if (cardio) reg.cardio = cardio;
   estado.borrador.registros.push(reg); guardar();
-  aviso(series ? "Guardado: " + e.nombre : e.nombre + ": no realizado");
+  aviso(series || cardio ? "Guardado: " + e.nombre : e.nombre + ": no realizado");
   render();
   $("#formEjercicio")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -2581,10 +2682,11 @@ const envios = {
     } catch (x) { $("#errFecha").textContent = x.message; }
   },
   formEjercicio(f) {
-    const err = $("#errEjercicio"), n = Number($("#seriesOut").textContent);
+    const err = $("#errEjercicio"), n = Number($("#seriesOut")?.textContent || 0);
     $$("input", f).forEach((i) => i.removeAttribute("aria-invalid"));
     try {
       if (f.dataset.libre) { guardarLibre(f, n); return; }
+      if (f.dataset.cardio) { guardarRegistro(f, 0, "-", "-", leerCardio()); return; }
       if (n === 0) { guardarRegistro(f, 0, "-", "-"); return; }
       const repsInputs = $$("[data-reps]", f);
       const reps = V.reps(repsInputs.map((i) => i.value), n);
@@ -2595,6 +2697,8 @@ const envios = {
       const m = /^Serie (\d+)/.exec(x.message);
       if (m) $$(".serie", f)[Number(m[1]) - 1]?.querySelectorAll("input").forEach((i) => i.setAttribute("aria-invalid", "true"));
       else if (!ui.porSerie && /peso/i.test(x.message)) $("#pesoUnico").setAttribute("aria-invalid", "true");
+      else if (/minutos/i.test(x.message)) $("#cardioMin")?.setAttribute("aria-invalid", "true");
+      else if (/distancia/i.test(x.message)) $("#cardioKm")?.setAttribute("aria-invalid", "true");
       else if (f.dataset.libre && /grupo/i.test(x.message)) $("#libreGrupo").setAttribute("aria-invalid", "true");
       else if (f.dataset.libre && /ejercicio/i.test(x.message)) $("#libreNombre").setAttribute("aria-invalid", "true");
     }
@@ -2610,9 +2714,13 @@ const envios = {
       d.ejercicios.forEach((e, i) => {
         const pre = "Ejercicio " + (i + 1) + ": ";
         try {
-          const ej = { grupo: V.texto(e.grupo, "El grupo muscular", 40), nombre: V.texto(e.nombre, "El nombre del ejercicio", 60), series: 0, objetivo: V.objetivo(e.objetivo) };
-          if (!/^\d+$/.test(String(e.series).trim()) || Number(e.series) < 1 || Number(e.series) > 20) fallo("Las series deben ser un número entre 1 y 20.");
-          ej.series = Number(e.series);
+          let ej;
+          if (e.tipo === "cardio") ej = { tipo: "cardio", grupo: "Cardio", nombre: V.texto(e.nombre, "El nombre del ejercicio", 60), series: 0, objetivo: "-", minutos: V.minutos(e.minutos) };
+          else {
+            ej = { grupo: V.texto(e.grupo, "El grupo muscular", 40), nombre: V.texto(e.nombre, "El nombre del ejercicio", 60), series: 0, objetivo: V.objetivo(e.objetivo) };
+            if (!/^\d+$/.test(String(e.series).trim()) || Number(e.series) < 1 || Number(e.series) > 20) fallo("Las series deben ser un número entre 1 y 20.");
+            ej.series = Number(e.series);
+          }
           if (rutina.ejercicios.some((x) => Ej.clave(x) === Ej.clave(ej))) fallo('"' + ej.nombre + '" está repetido para ese grupo muscular.');
           rutina.ejercicios.push(ej);
         } catch (x) { fallo(pre + x.message); }

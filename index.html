@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-jbxssCNEyg8+QZeKPw/whRk2ztj9CONKhuHfGwo2Rx0=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-sTnDcaAkFIg9ZzTDcC8Zqe9UPGPIi95lKigx8dOdBjc=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -296,6 +296,11 @@ tr.total td{font-weight:700;background:var(--bg);color:var(--accent)}
 .opcion-rutina{flex-direction:column;align-items:flex-start;text-align:left;gap:4px;padding:14px;min-height:0}
 .opcion-rutina strong{font:700 1.15rem var(--display);text-transform:uppercase}
 .opcion-rutina[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.opcion-rutina.libre{border-style:dashed}
+.opcion-rutina.libre strong{display:flex;align-items:center;gap:8px}
+.libre-campos{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+@media (max-width:620px){.libre-campos{grid-template-columns:minmax(0,1fr)}}
+.inicio-opciones{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .lista-ej{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .lista-ej li{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line);flex-wrap:wrap}
 .lista-ej li:first-child{border-top:0}
@@ -608,6 +613,8 @@ const Ses = {
   vol: (s) => s.registros.reduce((a, r) => a + Reg.volumen(r), 0),
   hechos: (s) => s.registros.filter(Reg.hecho).length,
 };
+/** Nombre con que se guardan los ejercicios del entrenamiento libre (reservado: no se puede usar como rutina). */
+const LIBRE = "ENTRENAMIENTO LIBRE";
 const ordenar = (h) => [...h].sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
 
 // ---------------------------------------------------------------------
@@ -1281,6 +1288,8 @@ const ui = {
   creando: false,              // formulario de rutina visible
   nuevaRutina: null,
   editando: null,              // índice de la rutina que se está editando (null = rutina nueva)
+  desdeLibre: null,            // fecha del entrenamiento libre con que se armó la rutina nueva
+  libreGrupo: "",              // último grupo muscular usado en el entrenamiento libre
   tipoInforme: "completo",
   seleccion: null,             // ids de historiales elegidos para el informe
   informeNuevo: false,
@@ -1467,34 +1476,37 @@ function vistaInicio() {
 // ENTRENAR (opción 3)
 // ---------------------------------------------------------------------
 function vistaEntrenar() {
-  if (!estado.rutinas.length && !estado.borrador) return `<div class="encabezado"><div><h1>Entrenar</h1></div></div>` +
-    vacio("Todavía no tienes rutinas", "Crea tu primera rutina con sus ejercicios, series y repeticiones; después podrás registrar tu entrenamiento aquí.", `<button class="primario" data-action="ir" data-a="rutinas">${ic("plus")}Crear mi rutina</button>`);
-  const s = estado.borrador;
+  const s = estado.borrador, conRutinas = estado.rutinas.length > 0;
   if (!s) return `<div class="encabezado"><div><p class="eyebrow">Nueva sesión</p><h1>Entrenar</h1></div></div>
     <form class="card" id="formInicioSesion" novalidate>
       <p class="eyebrow con-ic">${ic("calendar")}Fecha</p><h3>¿Cuándo entrenaste?</h3>
       <div class="campo" style="max-width:260px"><label for="fechaSesion">Fecha de entrenamiento</label>
         <input type="date" id="fechaSesion" value="${hoy()}" placeholder="AAAA-MM-DD" max="${hoy()}" min="2000-01-01" required></div>
       <p class="error" id="errFecha"></p>
-      <div class="acciones"><button class="primario" type="submit">${ic("play")}Comenzar entrenamiento</button></div>
-      <p class="ayuda">Cada ejercicio se guarda al instante: puedes salir y retomarlo cuando quieras.</p>
+      <div class="inicio-opciones">${conRutinas ? `<button class="primario" type="submit">${ic("play")}Comenzar entrenamiento</button>
+        <button type="button" data-action="iniciar-libre">${ic("plus")}Entrenamiento libre</button>`
+        : `<button class="primario" type="button" data-action="iniciar-libre">${ic("play")}Comenzar entrenamiento libre</button>`}</div>
+      <p class="ayuda">${conRutinas ? "<b>Entrenamiento libre:</b> registra tus ejercicios a medida que los haces, sin una rutina creada. Después puedes guardarlo como rutina." : 'Aún no tienes rutinas: con el <b>entrenamiento libre</b> registras cada ejercicio a medida que lo haces en el gym, y después puedes guardarlo como rutina. También puedes <a href="#rutinas">crear una rutina</a> antes.'}
+        Cada ejercicio se guarda al instante: puedes salir y retomarlo cuando quieras.</p>
     </form>`;
 
-  if (ui.rutinaActiva && !buscarRutina(ui.rutinaActiva)) ui.rutinaActiva = null;
-  const rutina = ui.rutinaActiva ? buscarRutina(ui.rutinaActiva) : null;
+  if (ui.rutinaActiva && ui.rutinaActiva !== LIBRE && !buscarRutina(ui.rutinaActiva)) ui.rutinaActiva = null;
+  const libre = ui.rutinaActiva === LIBRE, rutina = ui.rutinaActiva && !libre ? buscarRutina(ui.rutinaActiva) : null;
+  const nLibres = s.registros.filter((r) => r.rutina === LIBRE).length;
   return `
   <div class="encabezado"><div><p class="eyebrow">Entrenamiento en curso</p><h1>${esc(fechaLarga(s.fecha))}</h1></div>
     <span class="chip curso">${s.registros.length} ejercicio(s) registrados</span></div>
   ${estado.agente ? `<details class="card agente-card"><summary style="cursor:pointer"><b>Mi Coach está activo.</b> Verás una sugerencia en cada ejercicio. Toca para ver tu última recomendación.</summary><pre class="informe">${esc(estado.reco || "")}</pre></details>` : ""}
-  <div class="card"><h3>Elige la rutina que vas a realizar</h3>
-    ${estado.rutinas.length ? "" : `<p class="muted">Ya no tienes rutinas creadas. Puedes guardar o descartar este entrenamiento, o <a href="#rutinas">crear una rutina nueva</a>.</p>`}
+  <div class="card"><h3>${conRutinas ? "Elige la rutina que vas a realizar" : "¿Qué vas a entrenar?"}</h3>
     <div class="selector-rutinas">${estado.rutinas.map((r) => {
       const h = r.ejercicios.filter((e) => Ses.registro(s, r.nombre, e)).length;
       const estadoR = h === 0 ? "" : h === r.ejercicios.length ? '<span class="chip ok">Registrada</span>' : `<span class="chip curso">En curso ${h}/${r.ejercicios.length}</span>`;
       return `<button class="opcion-rutina" data-action="elegir-rutina" data-n="${esc(r.nombre)}" aria-pressed="${rutina && rutina.nombre === r.nombre}">
         <strong>${esc(r.nombre)}</strong><span class="muted">${r.ejercicios.length} ejercicios · ${esc(r.objetivo)}</span>${estadoR}</button>`;
-    }).join("")}</div></div>
-  ${rutina ? vistaRutinaEnCurso(s, rutina) : ""}
+    }).join("")}
+      <button class="opcion-rutina libre" data-action="elegir-rutina" data-n="${LIBRE}" aria-pressed="${libre}">
+        <strong>${ic("plus")}Entrenamiento libre</strong><span class="muted">Registra ejercicios sin una rutina creada</span>${nLibres ? `<span class="chip curso">${nLibres} registrado(s)</span>` : ""}</button></div></div>
+  ${rutina ? vistaRutinaEnCurso(s, rutina) : ""}${libre ? vistaLibre(s) : ""}
   ${s.registros.length ? `<div class="card"><h3>Mi entrenamiento</h3>${htmlSesion(s)}</div>` : ""}
   <div class="card"><div class="barra-sesion">
     <button class="primario" data-action="finalizar">${ic("check")}Guardar mi entrenamiento en historial y finalizar</button>
@@ -1514,6 +1526,69 @@ function vistaRutinaEnCurso(s, r) {
     <div class="progreso" aria-hidden="true"><i style="width:${(hechos / r.ejercicios.length) * 100}%"></i></div>
     ${lista}</div>
     ${actual ? formEjercicio(r, actual) : `<div class="card vacio">${pesa("pesa-vacio")}<h3>¡Rutina ${esc(r.nombre)} completa!</h3><p class="muted">Elige otra rutina o guarda tu entrenamiento en el historial.</p></div>`}`;
+}
+/** Ejercicios registrados en modo libre durante esta sesión + formulario para agregar el siguiente. */
+function vistaLibre(s) {
+  const regs = s.registros.filter((r) => r.rutina === LIBRE);
+  const lista = regs.length ? `<ul class="lista-ej">${regs.map((r, k) => `<li><span class="marca ok">${k + 1}</span>
+      <span class="nombre">${esc(r.ej.nombre)} <small class="muted">· ${esc(r.ej.grupo)}</small></span><span class="esf">${esc(Reg.esfuerzo(r))}</span>
+      <button class="texto chico" data-action="rehacer" data-n="${LIBRE}" data-k="${esc(Ej.clave(r.ej))}" aria-label="Quitar ${esc(r.ej.nombre)}">${ic("x")}Quitar</button></li>`).join("")}</ul>`
+    : `<p class="muted">Aún no registras ejercicios. Anota cada uno apenas lo termines.</p>`;
+  return `<div class="card" id="libreCard"><div class="card-head"><div><p class="eyebrow">Sin rutina</p><h2>Entrenamiento libre</h2></div><span class="muted">${regs.length} ejercicio(s)</span></div>
+    ${lista}
+    ${regs.some(Reg.hecho) ? `<div class="acciones"><button data-action="guardar-como-rutina" data-id="borrador">${ic("plus")}Guardar como rutina</button>
+      <span class="ayuda">Úsalos como rutina en tus próximos entrenamientos.</span></div>` : ""}</div>
+    ${formLibre(regs.length + 1)}`;
+}
+function formLibre(numero) {
+  const conocidos = (campo) => [...new Set([...estado.rutinas.flatMap((r) => r.ejercicios), ...estado.historial.flatMap((h) => h.registros.map((r) => r.ej))].map((e) => e[campo]))].sort((a, b) => a.localeCompare(b, "es"));
+  return `<form class="card ejercicio-form" id="formEjercicio" data-libre="1" data-objetivo="" novalidate>
+    <div class="card-head"><div><p class="eyebrow">Ejercicio ${numero}</p><h2>¿Qué ejercicio hiciste?</h2></div></div>
+    <div class="libre-campos">
+      <div class="campo"><label for="libreGrupo">Grupo muscular</label><input id="libreGrupo" list="dlGrupos" maxlength="40" placeholder="Ej: Pecho" value="${esc(ui.libreGrupo || "")}" autocomplete="off"></div>
+      <div class="campo"><label for="libreNombre">Ejercicio</label><input id="libreNombre" list="dlEjercicios" maxlength="60" placeholder="Ej: Press banca plano" autocomplete="off"></div>
+    </div>
+    <datalist id="dlGrupos">${conocidos("grupo").map((g) => `<option value="${esc(g)}">`).join("")}</datalist>
+    <datalist id="dlEjercicios">${conocidos("nombre").map((g) => `<option value="${esc(g)}">`).join("")}</datalist>
+    ${estado.agente ? `<div class="consejo" id="consejoLibre">${ic("bulb")}<div><b>Mi Coach:</b> escribe el ejercicio y te diré cómo te fue la última vez.</div></div>` : ""}
+    <div class="campo"><span class="etq" id="lblSeries">Series completadas</span>
+      <div class="stepper" role="group" aria-labelledby="lblSeries"><button type="button" data-action="series-menos" aria-label="Una serie menos">−</button>
+      <output id="seriesOut">3</output><button type="button" data-action="series-mas" aria-label="Una serie más">+</button></div></div>
+    <label class="check"><input type="checkbox" id="porSerie" ${ui.porSerie ? "checked" : ""}> Peso distinto en cada serie</label>
+    <div class="campo" id="campoPesoUnico" ${ui.porSerie ? "hidden" : ""}><label for="pesoUnico">Peso (kg) para todas las series</label>
+      <input id="pesoUnico" inputmode="decimal" placeholder="Ej: 60  ·  0 = peso corporal" style="max-width:260px"></div>
+    <div class="series-grid" id="series"></div>
+    <p class="error" id="errEjercicio" role="alert"></p>
+    <div class="acciones"><button class="primario" type="submit">${ic("check")}Guardar ejercicio</button></div>
+  </form>`;
+}
+/** Consejo de Mi Coach mientras escribes un ejercicio en el entrenamiento libre. */
+function consejoLibre() {
+  const c = $("#consejoLibre"); if (!c) return;
+  const g = $("#libreGrupo").value.trim(), n = $("#libreNombre").value.trim();
+  const regs = g && n ? registrosDe({ grupo: g, nombre: n }, estado.historial) : [];
+  const u = regs[regs.length - 1];
+  c.lastElementChild.innerHTML = "<b>Mi Coach:</b> " + esc(u ? "Última vez: " + Reg.esfuerzo(u) + ". " + accion(u.ej, u)
+    : g && n ? "Primera vez que registras este ejercicio: anota una carga de referencia." : "escribe el ejercicio y te diré cómo te fue la última vez.");
+}
+/** Repeticiones objetivo para la rutina a partir de lo que hiciste (10 · 8-12). */
+function objetivoDesde(reps) {
+  const v = nums(reps).map(Math.trunc).filter((x) => x > 0);
+  if (!v.length) return "FALLO";
+  const a = Math.min(...v), b = Math.max(...v);
+  return a === b ? String(a) : a + "-" + b;
+}
+function guardarLibre(f, n) {
+  const grupo = V.texto($("#libreGrupo").value, "El grupo muscular", 40), nombre = V.texto($("#libreNombre").value, "El nombre del ejercicio", 60);
+  if (n === 0) fallo("Indica cuántas series hiciste (al menos 1).");
+  const reps = V.reps($$("[data-reps]", f).map((i) => i.value), n);
+  const pesos = ui.porSerie ? V.pesos($$("[data-peso]", f).map((i) => i.value), n) : V.pesos([$("#pesoUnico").value], n);
+  const ej = { grupo, nombre, series: n, objetivo: objetivoDesde(reps) };
+  if (estado.borrador.registros.some((r) => r.rutina === LIBRE && Ej.clave(r.ej) === Ej.clave(ej)))
+    fallo('Ya registraste "' + nombre + '" en este entrenamiento libre. Quítalo de la lista si quieres registrarlo de nuevo.');
+  estado.borrador.registros.push({ rutina: LIBRE, ej, series: n, reps, pesos }); ui.libreGrupo = grupo; guardar();
+  aviso("Guardado: " + nombre); render();
+  $("#libreNombre")?.focus({ preventScroll: true }); $("#formEjercicio")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 function formEjercicio(r, e) {
   const sug = estado.agente ? sugerencia(e) : null;
@@ -1563,6 +1638,7 @@ function formRutina() {
   const d = ui.nuevaRutina;
   const editar = ui.editando != null;
   return `<form class="card ejercicio-form" id="formRutina" novalidate><p class="eyebrow">${editar ? "Editando" : "Rutina"}</p><h2>${editar ? "Editar rutina" : "Nueva rutina"}</h2>
+    ${!editar && ui.desdeLibre ? `<p class="ayuda">Armada con los ejercicios de tu entrenamiento libre del ${esc(fechaLarga(ui.desdeLibre))}: series y repeticiones según lo que hiciste. Ponle nombre y ajusta lo que quieras.</p>` : ""}
     <div class="rejilla"><div class="campo"><label for="rNombre">Nombre de la rutina</label><input id="rNombre" data-f="nombre" value="${esc(d.nombre)}" placeholder="Ej: ESPALDA" maxlength="40"></div>
     <div class="campo"><label for="rObjetivo">Objetivo</label><input id="rObjetivo" data-f="objetivo" value="${esc(d.objetivo)}" placeholder="Ej: HIPERTROFIA" maxlength="60"></div></div>
     <h3>Ejercicios <span class="muted" style="font:500 .85rem var(--body)">(${d.ejercicios.length})</span></h3>
@@ -1696,7 +1772,7 @@ function vistaHistorial() {
       <svg class="chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
       ${abierto ? `<div class="sesion-detalle">${htmlSesion(s)}
         <div class="barra-sesion"><span class="archivo">historiales/${esc(s.archivo)}</span>
-        <div class="acciones"><button class="chico" data-action="copiar-sesion" data-id="${esc(s.id)}">${ic("copy")}Copiar archivo</button><button class="peligro chico" data-action="borrar-sesion" data-id="${esc(s.id)}">${ic("trash")}Eliminar</button></div></div></div>` : ""}</div>`;
+        <div class="acciones">${s.registros.some((r) => r.rutina === LIBRE && Reg.hecho(r)) ? `<button class="chico" data-action="guardar-como-rutina" data-id="${esc(s.id)}">${ic("plus")}Guardar como rutina</button>` : ""}<button class="chico" data-action="copiar-sesion" data-id="${esc(s.id)}">${ic("copy")}Copiar archivo</button><button class="peligro chico" data-action="borrar-sesion" data-id="${esc(s.id)}">${ic("trash")}Eliminar</button></div></div></div>` : ""}</div>`;
   }).join("")}
   ${filtrada.length > lista.length ? `<div class="mas-items"><button data-action="ver-mas-historial">${ic("plus")}Ver ${Math.min(PAGINA, filtrada.length - lista.length)} más (quedan ${filtrada.length - lista.length})</button></div>` : ""}`;
 }
@@ -1880,7 +1956,7 @@ const Portada = (() => {
       demo: `<div class="titulo-d">Piernas</div><div class="fila"><b>Sentadilla</b><span class="chip-d">4 × 10</span></div><div class="fila"><b>Prensa</b><span class="chip-d">3 × 12</span></div><div class="fila"><b>Curl femoral</b><span class="chip-d">3 × 12</span></div>` },
     { e: "🏋️", corto: "Entrena", titulo: "Entrena y anota",
       texto: "En Entrenar elige tu rutina. Por cada ejercicio indica las series hechas, las repeticiones y los kilos, y toca «Guardar ejercicio».",
-      tips: [["⏸️", "Si te interrumpen, pausa y sigue después: no se pierde nada."], ["✅", "Al terminar, guarda tu entrenamiento en el historial."]],
+      tips: [["🧩", "¿Sin rutina? Usa Entrenamiento libre y guárdalo como rutina después."], ["⏸️", "Si te interrumpen, pausa y sigue después: no se pierde nada."], ["✅", "Al terminar, guarda tu entrenamiento en el historial."]],
       demo: `<div class="fila"><b>Sentadilla</b><span class="chip-d">Plan 4 × 10</span></div><div class="fila"><span>Serie 1 · 10 reps</span><b>60 kg</b></div><div class="fila"><span>Serie 2 · 10 reps</span><b>60 kg</b></div><div class="fila"><span>Serie 3 · 9 reps</span><b>60 kg</b></div><span class="falso-btn">Guardar ejercicio</span>` },
     { e: "📊", corto: "Historial", titulo: "Revisa tu historial",
       texto: "En Historial están todos tus entrenamientos ordenados por fecha. Abre cualquiera para ver cada serie que hiciste.",
@@ -2030,7 +2106,7 @@ const Tour = (() => {
     { s: "rutinas", o: ["[data-action=nueva-rutina]", "#formRutina", "#vista .encabezado"], e: "📝", t: "Primero, tu rutina",
       x: "Toca «Nueva rutina», ponle nombre (por ejemplo PIERNAS) y agrega ejercicios con sus series y repeticiones objetivo." },
     { s: "entrenar", o: ["#formInicioSesion", "#vista .vacio", "#vista .card"], e: "🏋️", t: "Entrena y anota",
-      x: "En el gimnasio entra aquí: elige la fecha y la rutina, y anota repeticiones y kilos de cada ejercicio. Al finalizar, queda guardado en tu Historial." },
+      x: "En el gimnasio entra aquí: elige la fecha y la rutina (o usa Entrenamiento libre si aún no tienes una), y anota repeticiones y kilos de cada ejercicio. Al finalizar, queda en tu Historial." },
     { s: "mejoras", o: ["#vista .card"], e: "💡", t: "Mejora con Mi Coach",
       x: "Genera un informe y activa Mi Coach: mientras entrenas te dirá qué hiciste la última vez y si te conviene subir la carga." },
     { s: "perfil", o: ["#formPerfil"], e: "👤", t: "Tu perfil",
@@ -2251,7 +2327,29 @@ const acciones = {
     ui.verHistorial = Math.max(PAGINA_INICIAL, pos + 1); ir("historial");
   },
   // --- entrenar
-  "elegir-rutina": (b) => { ui.rutinaActiva = b.dataset.n; render(); $("#formEjercicio, .lista-ej")?.scrollIntoView({ behavior: "smooth", block: "start" }); },
+  "elegir-rutina": (b) => {
+    ui.rutinaActiva = b.dataset.n; render();
+    $(ui.rutinaActiva === LIBRE ? "#libreCard" : "#formEjercicio, .lista-ej")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (ui.rutinaActiva === LIBRE) $("#libreGrupo")?.focus({ preventScroll: true });
+  },
+  "iniciar-libre": () => {
+    try {
+      const fecha = V.fecha($("#fechaSesion").value);
+      estado.borrador = { id: nuevoId(), fecha, archivo: null, registros: [] }; ui.rutinaActiva = LIBRE; guardar(); render();
+      $("#libreCard")?.scrollIntoView({ behavior: "smooth", block: "start" }); $("#libreGrupo")?.focus({ preventScroll: true });
+    } catch (x) { $("#errFecha").textContent = x.message; }
+  },
+  "guardar-como-rutina": (b) => {
+    const s = b.dataset.id === "borrador" ? estado.borrador : estado.historial.find((h) => h.id === b.dataset.id);
+    if (!s) return;
+    const hechos = s.registros.filter(Reg.hecho), libres = hechos.filter((r) => r.rutina === LIBRE), base = libres.length ? libres : hechos, vistos = new Set();
+    const ejercicios = base.filter((r) => !vistos.has(Ej.clave(r.ej)) && vistos.add(Ej.clave(r.ej)))
+      .map((r) => ({ grupo: r.ej.grupo, nombre: r.ej.nombre, series: String(r.series), objetivo: r.ej.objetivo || objetivoDesde(r.reps) }));
+    if (!ejercicios.length) { aviso("Ese entrenamiento no tiene ejercicios realizados para armar una rutina."); return; }
+    Object.assign(ui, { creando: true, editando: null, desdeLibre: s.fecha, nuevaRutina: { nombre: "", objetivo: "", ejercicios } });
+    if (seccionActual() === "rutinas") render(); else ir("rutinas");
+    setTimeout(() => { $("#formRutina")?.scrollIntoView({ block: "start" }); $("#rNombre")?.focus({ preventScroll: true }); }, 60);
+  },
   "series-menos": () => dibujarSeries(Math.max(0, Number($("#seriesOut").textContent) - 1)),
   "series-mas": () => dibujarSeries(Math.min(20, Number($("#seriesOut").textContent) + 1)),
   "no-hecho": () => { const f = $("#formEjercicio"); guardarRegistro(f, 0, "-", "-"); },
@@ -2274,7 +2372,7 @@ const acciones = {
     estado.borrador = null; ui.rutinaActiva = null; guardar(); aviso("Entrenamiento descartado."); render();
   },
   // --- rutinas
-  "nueva-rutina": () => { ui.creando = true; ui.editando = null; ui.nuevaRutina = rutinaVacia(); render(); $("#rNombre").focus(); },
+  "nueva-rutina": () => { ui.creando = true; ui.editando = null; ui.desdeLibre = null; ui.nuevaRutina = rutinaVacia(); render(); $("#rNombre").focus(); },
   "editar-rutina": (b) => {
     const i = Number(b.dataset.i), r = estado.rutinas[i]; if (!r) return;
     ui.creando = true; ui.editando = i;
@@ -2287,7 +2385,7 @@ const acciones = {
     [l[i], l[j]] = [l[j], l[i]]; render();
     $(`#ejFila${j} [data-action=mover-ej][data-d="${b.dataset.d}"]:not([disabled])`)?.focus() || $(`#ejFila${j} [data-action=mover-ej]:not([disabled])`)?.focus();
   },
-  "cancelar-rutina": () => { const i = ui.editando; ui.creando = false; ui.editando = null; ui.nuevaRutina = null; render(); if (i != null) $("#rutina-" + i)?.scrollIntoView({ block: "center" }); },
+  "cancelar-rutina": () => { const i = ui.editando; ui.creando = false; ui.editando = null; ui.desdeLibre = null; ui.nuevaRutina = null; render(); if (i != null) $("#rutina-" + i)?.scrollIntoView({ block: "center" }); },
   "agregar-ej": () => { const ult = ui.nuevaRutina.ejercicios.slice(-1)[0]; ui.nuevaRutina.ejercicios.push({ grupo: ult?.grupo || "", nombre: "", series: "3", objetivo: "10" }); render(); $("#en" + (ui.nuevaRutina.ejercicios.length - 1)).focus(); },
   "quitar-ej": (b) => { const i = Number(b.dataset.i); ui.nuevaRutina.ejercicios.splice(i, 1); render(); $("#eg" + Math.min(i, ui.nuevaRutina.ejercicios.length - 1))?.focus(); },
   "eliminar-rutina": async (b) => {
@@ -2494,6 +2592,7 @@ const envios = {
     const err = $("#errEjercicio"), n = Number($("#seriesOut").textContent);
     $$("input", f).forEach((i) => i.removeAttribute("aria-invalid"));
     try {
+      if (f.dataset.libre) { guardarLibre(f, n); return; }
       if (n === 0) { guardarRegistro(f, 0, "-", "-"); return; }
       const repsInputs = $$("[data-reps]", f);
       const reps = V.reps(repsInputs.map((i) => i.value), n);
@@ -2504,12 +2603,15 @@ const envios = {
       const m = /^Serie (\d+)/.exec(x.message);
       if (m) $$(".serie", f)[Number(m[1]) - 1]?.querySelectorAll("input").forEach((i) => i.setAttribute("aria-invalid", "true"));
       else if (!ui.porSerie && /peso/i.test(x.message)) $("#pesoUnico").setAttribute("aria-invalid", "true");
+      else if (f.dataset.libre && /grupo/i.test(x.message)) $("#libreGrupo").setAttribute("aria-invalid", "true");
+      else if (f.dataset.libre && /ejercicio/i.test(x.message)) $("#libreNombre").setAttribute("aria-invalid", "true");
     }
   },
   formRutina() {
     const d = ui.nuevaRutina, err = $("#errRutina");
     try {
       const nombre = V.texto(d.nombre, "El nombre de la rutina", 40), editar = ui.editando, anterior = editar != null ? estado.rutinas[editar] : null;
+      if (nombre.toUpperCase() === LIBRE) fallo('"Entrenamiento libre" es un nombre reservado de la app; elige otro.');
       const igual = buscarRutina(nombre);
       if (igual && igual !== anterior) fallo('Ya existe una rutina llamada "' + nombre + '".');
       const rutina = { nombre, objetivo: V.texto(d.objetivo, "El objetivo de la rutina", 60), ejercicios: [] };
@@ -2531,7 +2633,7 @@ const envios = {
         estado.rutinas.push(rutina);
         aviso('¡Rutina "' + rutina.nombre + '" guardada con ' + rutina.ejercicios.length + " ejercicio(s)!");
       }
-      ui.creando = false; ui.editando = null; ui.nuevaRutina = null; guardar(); render();
+      ui.creando = false; ui.editando = null; ui.nuevaRutina = null; ui.desdeLibre = null; guardar(); render();
       $("#rutina-" + (anterior ? editar : estado.rutinas.length - 1))?.scrollIntoView({ block: "center" });
     } catch (x) { err.textContent = x.message; err.scrollIntoView({ behavior: "smooth", block: "center" }); }
   },
@@ -2579,6 +2681,7 @@ document.addEventListener("input", (e) => {
     if (t.dataset.e !== undefined) d.ejercicios[Number(t.dataset.e)][t.dataset.f] = t.value; else if (t.dataset.f) d[t.dataset.f] = t.value;
   }
   if (t.closest("#formEjercicio")) { t.removeAttribute("aria-invalid"); $("#errEjercicio").textContent = ""; }
+  if (t.matches("#libreGrupo, #libreNombre")) consejoLibre();
 });
 document.addEventListener("change", (e) => {
   const t = e.target;

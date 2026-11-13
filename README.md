@@ -6,6 +6,7 @@ App para crear rutinas de entrenamiento, registrar cada sesión (series, repetic
 
 ## Funciones
 
+- **Entrenamiento libre:** en Entrenar puedes registrar tus ejercicios a medida que los haces en el gym, sin haber creado una rutina (grupo, ejercicio, series, repeticiones y kilos, con sugerencias de los que ya usaste). Se guarda en el historial como cualquier entrenamiento y con **Guardar como rutina** (en la sesión o en el historial) se convierte en una rutina para usarla después.
 - **Rutinas editables:** cada rutina tiene **Editar** para cambiar nombre, objetivo y ejercicios (grupo, nombre, series, repeticiones), agregar, quitar o reordenar ejercicios (↑↓). Los ejercicios se numeran solos (1, 2, 3…) en el formulario, en la tabla de la rutina y al entrenar. Editar una rutina no cambia los entrenamientos ya guardados.
 - **Recorrido guiado (product tour):** la primera vez que alguien entra a su perfil nuevo, 5 pasos cortos lo llevan por Inicio, Rutinas, Entrenar, Mejoras y Perfil resaltando lo que tiene que usar. Se maneja con botones o flechas del teclado, se puede saltar (Esc) y repetir desde Perfil → «Ver el recorrido de la app».
 - **Portada con presentación y tutorial interactivo:** la primera pantalla presenta la app, muestra el acceso al lado y enseña a usarla en 5 pasos con emojis que se tocan (también con las flechas del teclado), tarjetas que se abren y un selector de "¿con qué energía llegas hoy?".
@@ -119,4 +120,4 @@ pruebas/                → pruebas automáticas (Playwright)
 
 ---
 
-**Mi Rutina 1.10.0** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).
+**Mi Rutina 1.11.0** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).

@@ -37,7 +37,7 @@ module.exports = async (BASE, FOTOS) => {
   ok('Paso 2 lleva a Rutinas y resalta «Nueva rutina»', await esperaFoco(p, '[data-action=nueva-rutina]') && await p.evaluate(() => location.hash === '#rutinas'));
   await p.screenshot({ path: FOTOS + '/51-recorrido-2.png' });
   await p.keyboard.press('ArrowRight');
-  ok('Con la flecha → avanza a Entrenar', await esperaFoco(p, '#vista .vacio') && (await p.textContent('#tourTitulo')).includes('Entrena'));
+  ok('Con la flecha → avanza a Entrenar', await esperaFoco(p, '#formInicioSesion') && (await p.textContent('#tourTitulo')).includes('Entrena'));
   await p.keyboard.press('ArrowLeft');
   ok('Con la flecha ← vuelve atrás', await esperaFoco(p, '[data-action=nueva-rutina]'));
   await p.click('[data-tour=siguiente]'); await p.click('[data-tour=siguiente]');

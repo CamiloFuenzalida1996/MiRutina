@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-G87AyazG0JSCZAWhTvfGnFVG6ipYmuxrMYEx170UvhQ=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-tpDzdf0YwkJzDGvEPRmRWF+uP7PQurgbr9z4fBxtcaY=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -1658,7 +1658,7 @@ function formCardio(r, e) {
     <div class="acciones"><button class="primario" type="submit">${ic("check")}Guardar ejercicio</button><button type="button" data-action="no-hecho">${ic("x")}No lo hice</button></div>
   </form>`;
 }
-const selectorTipoLibre = () => `<div class="periodos tipo-ej" role="group" aria-label="Tipo de ejercicio"><button type="button" data-action="tipo-libre" data-t="fuerza" aria-pressed="${ui.libreTipo !== "cardio"}">Fuerza</button><button type="button" data-action="tipo-libre" data-t="cardio" aria-pressed="${ui.libreTipo === "cardio"}">Cardio</button></div>`;
+const selectorTipoLibre = () => `<div class="periodos tipo-ej" role="group" aria-label="Tipo de ejercicio"><button type="button" data-action="tipo-libre" data-t="fuerza" aria-pressed="${ui.libreTipo !== "cardio"}">Pesas</button><button type="button" data-action="tipo-libre" data-t="cardio" aria-pressed="${ui.libreTipo === "cardio"}">Cardio</button></div>`;
 function formLibreCardio(numero) {
   const conocidos = [...new Set([...CARDIO_COMUNES, ...[...estado.rutinas.flatMap((r) => r.ejercicios), ...estado.historial.flatMap((h) => h.registros.map((r) => r.ej))].filter(esCardio).map((e) => e.nombre)])];
   return `<form class="card ejercicio-form" id="formEjercicio" data-libre="1" data-cardio="1" novalidate>
@@ -1729,7 +1729,7 @@ function formRutina() {
       <div class="acciones"><button type="button" class="texto chico" data-action="mover-ej" data-i="${i}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="Subir ejercicio ${i + 1}">↑</button>
       <button type="button" class="texto chico" data-action="mover-ej" data-i="${i}" data-d="1" ${i === d.ejercicios.length - 1 ? "disabled" : ""} aria-label="Bajar ejercicio ${i + 1}">↓</button>
       <button type="button" class="texto chico" data-action="quitar-ej" data-i="${i}" ${d.ejercicios.length === 1 ? "disabled" : ""} aria-label="Quitar ejercicio ${i + 1}">${ic("x")}Quitar</button></div></div>
-      <div class="periodos tipo-ej" role="group" aria-label="Tipo del ejercicio ${i + 1}"><button type="button" data-action="tipo-ej" data-i="${i}" data-t="fuerza" aria-pressed="${e.tipo !== "cardio"}">Fuerza</button><button type="button" data-action="tipo-ej" data-i="${i}" data-t="cardio" aria-pressed="${e.tipo === "cardio"}">Cardio</button></div>
+      <div class="periodos tipo-ej" role="group" aria-label="Tipo del ejercicio ${i + 1}"><button type="button" data-action="tipo-ej" data-i="${i}" data-t="fuerza" aria-pressed="${e.tipo !== "cardio"}">Pesas</button><button type="button" data-action="tipo-ej" data-i="${i}" data-t="cardio" aria-pressed="${e.tipo === "cardio"}">Cardio</button></div>
       ${e.tipo === "cardio" ? `<div class="rejilla-4 cardio">
       <div class="campo"><label for="en${i}">Ejercicio de cardio</label><input id="en${i}" data-e="${i}" data-f="nombre" value="${esc(e.nombre)}" placeholder="Trotadora" maxlength="60" list="dlCardioRutina"></div>
       <div class="campo"><label for="em${i}">Minutos</label><input id="em${i}" data-e="${i}" data-f="minutos" value="${esc(e.minutos ?? "")}" inputmode="decimal" placeholder="20"></div>

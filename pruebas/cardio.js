@@ -25,7 +25,7 @@ module.exports = async (BASE, FOTOS) => {
   await p.fill('#rNombre', 'FULL BODY'); await p.fill('#rObjetivo', 'RESISTENCIA');
   await p.fill('#eg0', 'Piernas'); await p.fill('#en0', 'Sentadilla'); await p.fill('#es0', '3'); await p.fill('#eo0', '10');
   await p.click('[data-action=agregar-ej]');
-  ok('Cada ejercicio de la rutina permite elegir Fuerza o Cardio', (await p.$$('#ejFila1 [data-action=tipo-ej]')).length === 2);
+  ok('Cada ejercicio de la rutina permite elegir Pesas o Cardio', (await p.$$('#ejFila1 [data-action=tipo-ej]')).length === 2);
   await p.click('#ejFila1 [data-action=tipo-ej][data-t=cardio]');
   ok('En Cardio se piden nombre y minutos (sin series ni repeticiones)', await p.isVisible('#em1') && !(await p.$('#es1')) && !(await p.$('#eg1')));
   await p.fill('#en1', 'Trotadora'); await p.fill('#em1', '0'); await p.click('#formRutina button[type=submit]');
@@ -62,7 +62,7 @@ module.exports = async (BASE, FOTOS) => {
   await p.waitForSelector('#libreCard .lista-ej');
   ok('El cardio libre queda en la lista con su tiempo', (await p.textContent('#libreCard .lista-ej')).includes('Bicicleta estática') && (await p.textContent('#libreCard .lista-ej')).includes('15 min'));
   await p.click('[data-action=tipo-libre][data-t=fuerza]');
-  ok('Se puede volver a Fuerza en el mismo entrenamiento libre', await p.isVisible('#libreGrupo') && await p.isVisible('#seriesOut'));
+  ok('Se puede volver a Pesas en el mismo entrenamiento libre', await p.isVisible('#libreGrupo') && await p.isVisible('#seriesOut'));
   await p.screenshot({ path: FOTOS + '/95-cardio-libre.png', fullPage: true });
 
   // Historial

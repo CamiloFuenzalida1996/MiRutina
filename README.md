@@ -121,6 +121,10 @@ pruebas/                → pruebas automáticas (Playwright)
 
 ---
 
+## Inicio: resumen por músculo
+
+Inicio muestra, por grupo muscular, las series, repeticiones y kilos promedio por repetición de la **semana**, el **mes** o **todo** el historial, marca el músculo más y el menos trabajado, y cuenta los entrenamientos realizados. Los músculos salen de las rutinas creadas y de lo entrenado (incluido el entrenamiento libre). El **cardio** va aparte, con veces, minutos y kilómetros. «Guardar mi semana» y «Guardar mi mes» dejan una copia fija en Historial → «Resumen de mis entrenamientos» (`estado.resumenes`). Pruebas: `pruebas/resumen.js`.
+
 ## Respaldo (copia de seguridad)
 
 Mi Rutina no tiene servidor: los datos viven solo en el dispositivo. En **Perfil → Respaldo** se guarda un archivo `respaldo_mirutina_FECHA.json` cifrado con la contraseña del perfil (AES-256-GCM, PBKDF2 de 600.000 vueltas) y se restaura en el mismo u otro dispositivo. En el celular el archivo se entrega por «Compartir» para guardarlo fuera del teléfono. Al restaurar, el contenido se valida campo por campo, se pide confirmación y se puede deshacer. Inicio lo recuerda si hay entrenamientos y el último respaldo tiene más de 30 días. Pruebas: `pruebas/respaldo.js`.
@@ -137,4 +141,4 @@ La app de escritorio (repositorio MiRutina-App) usa esta misma `index.html`. `np
 - **Seguridad**: contraseñas con PBKDF2-HMAC-SHA256 de 600.000 vueltas (los perfiles anteriores se actualizan solos al entrar), CSP estricta con `upgrade-insecure-requests`, HSTS de 2 años, y aislamiento de origen (COOP/CORP). `npm run seguridad` recalcula la CSP.
 - `npm test` revisa todo lo anterior (`pruebas/publicacion.js`).
 
-**Mi Rutina 1.14.1** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).
+**Mi Rutina 1.15.0** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).

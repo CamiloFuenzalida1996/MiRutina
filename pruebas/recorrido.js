@@ -27,7 +27,7 @@ module.exports = async (BASE, FOTOS) => {
   await crear(p, 'recorrido@correo.cl', 'Pesas2026Tour');
   await p.waitForSelector('.tour-globo');
   ok('Al entrar por primera vez aparece el recorrido', (await p.textContent('#tourPaso')) === 'Paso 1 de 5');
-  ok('Paso 1 resalta el resumen de Inicio', await esperaFoco(p, '.cifras') && await p.evaluate(() => location.hash === '#inicio'));
+  ok('Paso 1 resalta el resumen de Inicio', await esperaFoco(p, '#resumenInicio') && await p.evaluate(() => location.hash === '#inicio'));
   ok('El globo queda dentro de la pantalla', await globoVisible(p));
   ok('El foco del teclado queda en «Siguiente»', await p.evaluate(() => document.activeElement.dataset.tour === 'siguiente'));
   await p.screenshot({ path: FOTOS + '/50-recorrido-1.png' });

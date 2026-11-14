@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-BijVTGc2YjnkGs0y4VcwHG3aORq+waVsA82YsavLvC4=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-nGFETyw7o7/QlII2lOE8hxI5yWdBRR4j65lKqgKe2TI=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -356,6 +356,25 @@ tr.total td{font-weight:700;background:var(--bg);color:var(--accent)}
 .progreso-resumen span{font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
 .progreso-resumen small{font-size:.76rem;font-weight:600}
 .sube{color:var(--ok)}.baja{color:var(--err)}.igual{color:var(--muted)}
+/* ---------- resumen por músculo (Inicio) ---------- */
+.resumen-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.resumen-top div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.resumen-top span{font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.resumen-top b{font:600 1.5rem/1.05 var(--display);color:var(--accent);overflow-wrap:anywhere}
+.resumen-top b.texto{font-size:1.15rem;color:var(--ink);text-transform:uppercase;letter-spacing:.02em}
+.resumen-top small{font-size:.76rem;color:var(--muted);font-weight:600}
+.musculos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.musculos li{display:grid;grid-template-columns:minmax(0,1.2fr) repeat(3,minmax(0,.8fr));gap:10px;align-items:center;padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line);position:relative;overflow:hidden}
+.musculos li.cab{background:none;border:0;padding:0 12px;font:600 .66rem var(--body);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.musculos li.sin-datos{opacity:.55}
+.musculos .nom{font-weight:700;font-size:.9rem;min-width:0;overflow-wrap:break-word;text-transform:uppercase;letter-spacing:.02em}
+.musculos .nom small{display:block;font-weight:600;font-size:.7rem;letter-spacing:.04em;margin-top:2px}
+.musculos .nom small.mas{color:var(--accent)}.musculos .nom small.menos{color:var(--muted)}
+.musculos .dato{font:600 1.05rem var(--display);text-align:right;white-space:nowrap}
+.musculos li.cab .dato{font:inherit}
+.musculos li > i{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);border-radius:0 3px 0 0}
+.resumen-guardado dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+@media (max-width:620px){.resumen-top{grid-template-columns:minmax(0,1fr)}.musculos li{grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,.7fr));gap:6px;padding:10px}.musculos .nom{font-size:.84rem}.musculos .dato{font-size:.95rem}.musculos li.cab{padding:0 10px;font-size:.6rem;letter-spacing:.06em}}
 .progreso-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .progreso-lista li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.6fr) minmax(0,1.5fr);gap:14px;align-items:center;padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
 .progreso-lista li.sin-datos{opacity:.55}
@@ -801,7 +820,8 @@ function EJEMPLO(usuario) {
   };
 }
 function normalizar(d) {
-  const e = Object.assign({ usuario: null, rutinas: [], historial: [], reco: null, recoFecha: null, agente: false, borrador: null }, d);
+  const e = Object.assign({ usuario: null, rutinas: [], historial: [], reco: null, recoFecha: null, agente: false, borrador: null, resumenes: [] }, d);
+  if (!Array.isArray(e.resumenes)) e.resumenes = [];
   e.historial.forEach((s) => { s.id = s.id || nuevoId(); });
   if (e.borrador) e.borrador.id = e.borrador.id || nuevoId();
   return e;
@@ -1358,7 +1378,8 @@ const Respaldo = (() => {
     const borrador = d.borrador && typeof d.borrador === "object" ? sesion(d.borrador, usados) : null; if (borrador) borrador.archivo = null;
     const reco = typeof d.reco === "string" ? d.reco.replace(/[\u0000-\u0008\u000b-\u001f]/g, " ").slice(0, 40000) : null;
     return { usuario: { nombre: texto(u.nombre, 40), apellido: texto(u.apellido, 40), peso: numero(u.peso, 20, 400), altura: numero(u.altura, 80, 260) },
-      rutinas, historial, reco: reco || null, recoFecha: reco ? texto(d.recoFecha, 30) || null : null, agente: !!reco && d.agente === true, borrador };
+      rutinas, historial, reco: reco || null, recoFecha: reco ? texto(d.recoFecha, 30) || null : null, agente: !!reco && d.agente === true, borrador,
+      resumenes: lista(d.resumenes, 600).map((r) => Resumen.limpio(r)).filter(Boolean) };
   }
   async function descifrar(clave, o) {
     try {
@@ -1607,6 +1628,106 @@ const vacio = (titulo, texto, boton) => `<div class="card vacio">${pesa("pesa-va
 // ---------------------------------------------------------------------
 // INICIO
 // ---------------------------------------------------------------------
+// ---------------------------------------------------------------------
+// RESUMEN POR MÚSCULO (Inicio): series, repeticiones y kilos promedio por grupo muscular, y el cardio aparte
+// ---------------------------------------------------------------------
+const Resumen = {
+  TIPOS: [["semana", "Semana"], ["mes", "Mes"], ["todo", "Todo"]],
+  tipo() { return this.TIPOS.some(([v]) => v === estado.periodoResumen) ? estado.periodoResumen : "todo"; },
+  /** Rango de fechas del periodo: la semana va de lunes a domingo. */
+  rango(tipo, base = new Date()) {
+    if (tipo === "semana") { const l = Progreso.lunes(base), f = new Date(l); f.setDate(f.getDate() + 6); return { clave: Progreso.iso(l), desde: Progreso.iso(l), hasta: Progreso.iso(f) }; }
+    if (tipo === "mes") { const y = base.getFullYear(), m = base.getMonth(); return { clave: Progreso.iso(new Date(y, m, 1)).slice(0, 7), desde: Progreso.iso(new Date(y, m, 1)), hasta: Progreso.iso(new Date(y, m + 1, 0)) }; }
+    return { clave: "todo", desde: "0000-00-00", hasta: "9999-99-99" };
+  },
+  titulo(tipo, r) {
+    if (tipo === "semana") return Progreso.etiqueta("semanal", r.clave).t;
+    if (tipo === "mes") return Progreso.etiqueta("mensual", r.clave).t;
+    return "Todos tus entrenamientos";
+  },
+  /** Cuenta por grupo muscular lo entrenado entre dos fechas. Los grupos de tus rutinas aparecen aunque estén en cero. */
+  calcular(tipo, base) {
+    const r = this.rango(tipo, base), grupos = new Map(), cardio = new Map();
+    const grupo = (n) => { const k = String(n || "GENERAL").toUpperCase(); if (!grupos.has(k)) grupos.set(k, { grupo: k, series: 0, reps: 0, kg: 0, ejercicios: new Set() }); return grupos.get(k); };
+    for (const ru of estado.rutinas) for (const e of ru.ejercicios) if (!esCardio(e)) grupo(e.grupo);
+    let entrenamientos = 0, sesionesCardio = 0;
+    for (const s of estado.historial) {
+      if (s.fecha < r.desde || s.fecha > r.hasta) continue;
+      entrenamientos++; let huboCardio = false;
+      for (const x of s.registros) {
+        if (!Reg.hecho(x)) continue;
+        if (x.cardio && x.cardio.min > 0) {
+          const k = String(x.ej.nombre).toUpperCase(), c = cardio.get(k) || { nombre: k, veces: 0, min: 0, km: 0 };
+          c.veces++; c.min += Number(x.cardio.min) || 0; c.km += Number(x.cardio.km) || 0; cardio.set(k, c); huboCardio = true;
+        } else { const g = grupo(x.ej.grupo); g.series += x.series; g.reps += Reg.totalReps(x); g.kg += Reg.volumen(x); g.ejercicios.add(String(x.ej.nombre).toUpperCase()); }
+      }
+      if (huboCardio) sesionesCardio++;
+    }
+    const lista = [...grupos.values()].map((g) => ({ grupo: g.grupo, series: g.series, reps: g.reps, prom: g.reps ? Math.round((g.kg / g.reps) * 10) / 10 : 0, ejercicios: g.ejercicios.size }))
+      .sort((a, b) => b.series - a.series || b.reps - a.reps || (a.grupo < b.grupo ? -1 : 1));
+    const conTrabajo = lista.filter((g) => g.series > 0);
+    const mas = conTrabajo.length ? lista[0].grupo : null;
+    const menos = mas && lista.length > 1 && lista[lista.length - 1].series < lista[0].series ? lista[lista.length - 1].grupo : null;
+    const ejCardio = [...cardio.values()].map((c) => ({ nombre: c.nombre, veces: c.veces, min: Math.round(c.min * 10) / 10, km: Math.round(c.km * 100) / 100 })).sort((a, b) => b.min - a.min);
+    return { tipo, clave: r.clave, desde: r.desde, hasta: r.hasta, entrenamientos, grupos: lista, mas, menos,
+      cardio: { sesiones: sesionesCardio, min: Math.round(ejCardio.reduce((a, c) => a + c.min, 0) * 10) / 10, km: Math.round(ejCardio.reduce((a, c) => a + c.km, 0) * 100) / 100, ejercicios: ejCardio } };
+  },
+  filas(d) {
+    const max = Math.max(1, ...d.grupos.map((g) => g.series));
+    return `<ul class="musculos"><li class="cab"><span>Músculo</span><span class="dato">Series</span><span class="dato">Repet.</span><span class="dato">Kg prom.</span></li>${d.grupos.map((g) =>
+      `<li class="${g.series ? "" : "sin-datos"}"><span class="nom">${esc(g.grupo)}${g.grupo === d.mas ? `<small class="mas">▲ El más trabajado</small>` : g.grupo === d.menos ? `<small class="menos">▼ El menos trabajado</small>` : ""}</span>
+        <span class="dato">${miles(g.series)}</span><span class="dato">${miles(g.reps)}</span><span class="dato">${g.reps ? num(g.prom) : "–"}</span><i style="width:${(g.series / max) * 100}%"></i></li>`).join("")}</ul>`;
+  },
+  filasCardio(c) {
+    return `<ul class="musculos"><li class="cab"><span>Ejercicio</span><span class="dato">Veces</span><span class="dato">Minutos</span><span class="dato">Km</span></li>${c.ejercicios.map((e) =>
+      `<li><span class="nom">${esc(e.nombre)}</span><span class="dato">${miles(e.veces)}</span><span class="dato">${num(e.min)}</span><span class="dato">${e.km ? num(e.km) : "–"}</span></li>`).join("")}</ul>`;
+  },
+  /** Frase "más / menos trabajado" de la semana y del mes en curso. */
+  destacado(tipo) {
+    const d = this.calcular(tipo), nombre = tipo === "semana" ? "Esta semana" : "Este mes";
+    return `<div><span>${nombre}</span>${d.mas ? `<b class="texto">${esc(d.mas)}</b><small>el más trabajado${d.menos ? " · el menos: " + esc(d.menos) : ""}</small>` : `<b class="texto">Sin entrenar</b><small>${d.grupos.length ? "aún no registras pesas" : "crea una rutina para empezar"}</small>`}</div>`;
+  },
+  html() {
+    const tipo = this.tipo(), d = this.calcular(tipo), hayCardio = d.cardio.ejercicios.length || estado.rutinas.some((r) => r.ejercicios.some(esCardio));
+    const periodo = tipo === "semana" ? "esta semana" : tipo === "mes" ? "este mes" : "en total";
+    return `<div class="card cifras-resumen" id="resumenInicio"><div class="card-head"><div><p class="eyebrow">Resumen por músculo</p><h3>${esc(this.titulo(tipo, d))}</h3></div>
+      <div class="periodos" role="group" aria-label="Periodo del resumen">${this.TIPOS.map(([v, t]) => `<button type="button" data-action="periodo-resumen" data-p="${v}" aria-pressed="${v === tipo}">${t}</button>`).join("")}</div></div>
+      <div class="resumen-top"><div id="resumenEntrenamientos"><span>Entrenamientos realizados</span><b>${miles(d.entrenamientos)}</b><small>${periodo}${tipo !== "todo" ? " · " + miles(estado.historial.length) + " en total" : ""}</small></div>
+        ${this.destacado("semana")}${this.destacado("mes")}</div>
+      ${d.grupos.length ? this.filas(d) : `<p class="muted">Aquí verás tus series, repeticiones y kilos promedio por músculo. Crea una rutina o registra un entrenamiento para empezar.</p>`}
+      ${d.grupos.length ? `<p class="ayuda">Kg prom. = kilos promedio por repetición. Los músculos de tus rutinas que no has entrenado ${periodo} aparecen atenuados.</p>` : ""}
+      ${hayCardio ? `<div id="resumenCardio"><p class="eyebrow" style="margin-top:6px">Cardio · ${esc(periodo)}</p>
+        ${d.cardio.ejercicios.length ? `<p class="muted" style="margin:4px 0 8px"><b>${miles(d.cardio.sesiones)}</b> entrenamiento(s) con cardio · <b>${num(d.cardio.min)}</b> min${d.cardio.km ? ` · <b>${num(d.cardio.km)}</b> km` : ""}</p>${this.filasCardio(d.cardio)}` : `<p class="muted" style="margin:4px 0 0">Sin cardio registrado ${periodo}.</p>`}</div>` : ""}
+      ${estado.historial.length ? `<div class="acciones"><button data-action="guardar-resumen" data-p="semana">${ic("check")}Guardar mi semana</button><button data-action="guardar-resumen" data-p="mes">${ic("check")}Guardar mi mes</button></div>
+      <p class="ayuda">Guarda la semana o el mes en curso en tu Historial como «Resumen de mis entrenamientos».</p>` : ""}</div>`;
+  },
+  /** Deja solo los campos conocidos de un resumen guardado (también al restaurar un respaldo). */
+  limpio(r) {
+    const t = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f<>|]/g, " ").trim().slice(0, n), n = (v, max) => { const x = Number(v); return isFinite(x) && x >= 0 && x <= max ? x : 0; };
+    const f = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+    if (!r || typeof r !== "object" || !["semana", "mes"].includes(r.tipo) || !f(r.desde) || !f(r.hasta)) return null;
+    const c = r.cardio && typeof r.cardio === "object" ? r.cardio : {};
+    return { id: typeof r.id === "string" && /^[\w-]{1,48}$/.test(r.id) ? r.id : nuevoId(), tipo: r.tipo, clave: r.tipo === "mes" ? r.desde.slice(0, 7) : r.desde, desde: r.desde, hasta: r.hasta, creado: f(r.creado) || hoy(),
+      entrenamientos: Math.round(n(r.entrenamientos, 100000)), mas: t(r.mas, 40) || null, menos: t(r.menos, 40) || null,
+      grupos: (Array.isArray(r.grupos) ? r.grupos.slice(0, 100) : []).filter((g) => g && typeof g === "object" && t(g.grupo, 40)).map((g) => ({ grupo: t(g.grupo, 40), series: Math.round(n(g.series, 1e6)), reps: Math.round(n(g.reps, 1e7)), prom: n(g.prom, 2000), ejercicios: Math.round(n(g.ejercicios, 1000)) })),
+      cardio: { sesiones: Math.round(n(c.sesiones, 100000)), min: n(c.min, 1e7), km: n(c.km, 1e6), ejercicios: (Array.isArray(c.ejercicios) ? c.ejercicios.slice(0, 100) : []).filter((e) => e && typeof e === "object" && t(e.nombre, 60)).map((e) => ({ nombre: t(e.nombre, 60), veces: Math.round(n(e.veces, 100000)), min: n(e.min, 1e7), km: n(e.km, 1e6) })) } };
+  },
+  /** Tarjetas de los resúmenes guardados (Historial). */
+  guardados() {
+    const lista = [...estado.resumenes].sort((a, b) => (a.desde < b.desde ? 1 : a.desde > b.desde ? -1 : a.tipo < b.tipo ? 1 : -1));
+    if (!lista.length) return "";
+    return `<div class="card" id="resumenesGuardados"><div class="card-head"><div><p class="eyebrow">${lista.length} guardado(s)</p><h3>Resumen de mis entrenamientos</h3></div></div>
+      ${lista.map((r) => { const abierto = ui.abiertos.has(r.id), titulo = Progreso.etiqueta(r.tipo === "mes" ? "mensual" : "semanal", r.clave).t;
+        return `<div class="sesion-item resumen-guardado" id="r-${esc(r.id)}"><button class="sesion-cab" data-action="alternar" data-id="${esc(r.id)}" aria-expanded="${abierto}">
+          <span class="fecha-bloque"><b>${r.tipo === "mes" ? "MES" : "SEM"}</b><span>${esc(r.desde.slice(0, 4))}</span></span>
+          <span class="sesion-info"><span class="chips"><span class="chip">${esc(titulo)}</span></span>
+            <span class="sesion-datos">${miles(r.entrenamientos)} entrenamiento(s)${r.mas ? " · más trabajado: " + esc(r.mas) : ""}${r.cardio.min ? " · " + num(r.cardio.min) + " min de cardio" : ""} · guardado el ${esc(r.creado)}</span></span>
+          <svg class="chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
+          ${abierto ? `<div class="sesion-detalle">${r.grupos.length ? this.filas(r) : `<p class="muted">Sin ejercicios de pesas en este periodo.</p>`}
+            ${r.cardio.ejercicios.length ? `<p class="eyebrow" style="margin:12px 0 8px">Cardio · ${miles(r.cardio.sesiones)} entrenamiento(s) · ${num(r.cardio.min)} min${r.cardio.km ? " · " + num(r.cardio.km) + " km" : ""}</p>${this.filasCardio(r.cardio)}` : ""}
+            <div class="barra-sesion"><span class="archivo">Del ${esc(r.desde)} al ${esc(r.hasta)}</span><div class="acciones"><button class="peligro chico" data-action="borrar-resumen" data-id="${esc(r.id)}">${ic("trash")}Eliminar</button></div></div></div>` : ""}</div>`; }).join("")}</div>`;
+  },
+};
 function vistaInicio() {
   const h = estado.historial, u = estado.usuario, b = estado.borrador, ultimo = ordenar(h).slice(-1)[0];
   return `
@@ -1617,12 +1738,7 @@ function vistaInicio() {
     : `<div class="card destacada"><div class="card-head"><div><p class="eyebrow">Hoy</p><h2>¿Listo para entrenar?</h2></div>
       <button class="primario" data-action="ir" data-a="entrenar">${ic("play")}Comenzar entrenamiento</button></div>
       <p class="muted">${estado.rutinas.length ? "Tienes " + estado.rutinas.length + " rutina(s) lista(s)." : "Primero crea una rutina."}</p></div>`}
-  <div class="cifras">
-    <div class="cifra"><b>${h.length}</b><span>Entrenamientos</span></div>
-    <div class="cifra"><b>${miles(h.reduce((a, s) => a + Ses.series(s), 0))}</b><span>Series</span></div>
-    <div class="cifra"><b>${miles(h.reduce((a, s) => a + Ses.reps(s), 0))}</b><span>Repeticiones</span></div>
-    <div class="cifra"><b>${miles(h.reduce((a, s) => a + Ses.vol(s), 0))}</b><span>Kg levantados</span></div>
-  </div>
+  ${Resumen.html()}
   <div class="card ${estado.agente ? "agente-card" : ""}"><div class="card-head"><div><p class="eyebrow con-ic">${ic("bulb")}Mi Coach · agente de mejoras</p>
     <h3>${estado.agente ? "Activo en tus entrenamientos" : estado.reco ? "Tienes una mejora sin aplicar" : "Aún sin informe de mejoras"}</h3></div>
     <button data-action="ir" data-a="mejoras">${estado.agente ? "Ver mejora" : "Ir a mejoras"}${ic("arrow")}</button></div></div>
@@ -1964,7 +2080,7 @@ const Progreso = {
 };
 function vistaHistorial() {
   const h = estado.historial;
-  if (!h.length) return `<div class="encabezado"><div><h1>Historial</h1></div></div>` + vacio("Sin entrenamientos todavía", "Cuando guardes un entrenamiento aparecerá aquí con sus tablas y estadísticas.", `<button class="primario" data-action="ir" data-a="entrenar">${ic("play")}Comenzar entrenamiento</button>`);
+  if (!h.length) return `<div class="encabezado"><div><h1>Historial</h1></div></div>` + Resumen.guardados() + vacio("Sin entrenamientos todavía", "Cuando guardes un entrenamiento aparecerá aquí con sus tablas y estadísticas.", `<button class="primario" data-action="ir" data-a="entrenar">${ic("play")}Comenzar entrenamiento</button>`);
   const filtrada = ordenar(h).reverse().filter((s) => !ui.filtroFecha || s.fecha === ui.filtroFecha);
   const lista = filtrada.slice(0, ui.verHistorial);
   return `<div class="encabezado"><div><p class="eyebrow">${h.length} entrenamiento(s)</p><h1>Historial</h1></div>
@@ -1976,6 +2092,7 @@ function vistaHistorial() {
     <div class="cifra"><b>${miles(h.reduce((a, s) => a + Ses.vol(s), 0))}</b><span>Volumen (kg)</span></div>
   </div>
   ${Progreso.html(h)}
+  ${Resumen.guardados()}
   <div class="card"><div class="acciones" style="align-items:flex-end">
     <div class="campo" style="flex:1;max-width:240px"><label for="filtroFecha">Buscar por fecha</label><input type="date" id="filtroFecha" placeholder="AAAA-MM-DD" value="${ui.filtroFecha}" max="${hoy()}"></div>
     ${ui.filtroFecha ? `<button class="texto" data-action="limpiar-filtro">${ic("x")}Ver todos</button>` : ""}</div>
@@ -2318,8 +2435,8 @@ document.addEventListener("keydown", (e) => {
 // ---------------------------------------------------------------------
 const Tour = (() => {
   const PASOS = [
-    { s: "inicio", o: [".cifras"], e: "🏠", t: "Tu inicio",
-      x: "Aquí ves tu resumen: entrenamientos, series, repeticiones y kilos. Se llena solo a medida que entrenas. Usa el menú para moverte entre secciones." },
+    { s: "inicio", o: ["#resumenInicio"], e: "🏠", t: "Tu inicio",
+      x: "Aquí ves tu resumen por músculo: series, repeticiones y kilos promedio, y cuál has trabajado más. Se llena solo a medida que entrenas. Usa el menú para moverte entre secciones." },
     { s: "rutinas", o: ["[data-action=nueva-rutina]", "#formRutina", "#vista .encabezado"], e: "📝", t: "Primero, tu rutina",
       x: "Toca «Nueva rutina», ponle nombre (por ejemplo PIERNAS) y agrega ejercicios con sus series y repeticiones objetivo." },
     { s: "entrenar", o: ["#formInicioSesion", "#vista .vacio", "#vista .card"], e: "🏋️", t: "Entrena y anota",
@@ -2631,6 +2748,19 @@ const acciones = {
     const s = estado.historial.find((x) => x.id === b.dataset.id);
     if (!(await confirmar({ titulo: "¿Eliminar el entrenamiento del " + s.fecha + "?", texto: "También se elimina su archivo " + s.archivo + ". No se puede deshacer.", ok: "Eliminar", peligro: true }))) return;
     estado.historial = estado.historial.filter((x) => x !== s); ui.seleccion?.delete(s.id); guardar(); aviso("Entrenamiento eliminado."); render();
+  },
+  "periodo-resumen": (b) => { estado.periodoResumen = b.dataset.p; guardar(); render(); },
+  "guardar-resumen": async (b) => {
+    const tipo = b.dataset.p === "mes" ? "mes" : "semana", d = Resumen.calcular(tipo), nombre = tipo === "mes" ? "mes" : "semana";
+    if (!d.entrenamientos) { aviso("Aún no tienes entrenamientos " + (tipo === "mes" ? "este mes" : "esta semana") + " para guardar."); return; }
+    const nuevo = Resumen.limpio({ ...d, id: nuevoId(), creado: hoy() }), i = estado.resumenes.findIndex((r) => r.tipo === tipo && r.clave === nuevo.clave);
+    if (i >= 0) { nuevo.id = estado.resumenes[i].id; estado.resumenes[i] = nuevo; } else estado.resumenes.push(nuevo);
+    await guardar(); render();
+    aviso(i >= 0 ? "Resumen de tu " + nombre + " actualizado en el Historial." : tipo === "mes" ? "Tu mes quedó guardado en el Historial." : "Tu semana quedó guardada en el Historial.");
+  },
+  "borrar-resumen": async (b) => {
+    if (!(await confirmar({ titulo: "¿Eliminar este resumen?", texto: "Se elimina solo el resumen guardado; tus entrenamientos no cambian.", ok: "Eliminar", peligro: true }))) return;
+    estado.resumenes = estado.resumenes.filter((r) => r.id !== b.dataset.id); await guardar(); render(); aviso("Resumen eliminado.");
   },
   "borrar-todo": async () => {
     if (!(await confirmar({ titulo: "¿Eliminar todo el historial?", texto: "Se eliminarán " + estado.historial.length + " entrenamientos. No se puede deshacer.", ok: "Eliminar todo", peligro: true }))) return;

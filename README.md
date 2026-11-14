@@ -141,4 +141,4 @@ La app de escritorio (repositorio MiRutina-App) usa esta misma `index.html`. `np
 - **Seguridad**: contraseñas con PBKDF2-HMAC-SHA256 de 600.000 vueltas (los perfiles anteriores se actualizan solos al entrar), CSP estricta con `upgrade-insecure-requests`, HSTS de 2 años, y aislamiento de origen (COOP/CORP). `npm run seguridad` recalcula la CSP.
 - `npm test` revisa todo lo anterior (`pruebas/publicacion.js`).
 
-**Mi Rutina 1.15.1** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).
+**Mi Rutina 1.16.0** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).

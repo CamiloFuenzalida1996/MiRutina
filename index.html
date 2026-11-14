@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-/xa/kOPHwLCn+2WIOaZxUDU2fTYNRnf/dJXd7wWPo0w=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-TU4YzicNWAEjvLyYFG0HvIwkn7Jp7dJtwI13KSMAs6M=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -2682,7 +2682,7 @@ const acciones = {
       .map((r) => (r.cardio ? { tipo: "cardio", grupo: "", nombre: r.ej.nombre, series: "3", objetivo: "10", minutos: String(r.cardio.min) }
         : { grupo: r.ej.grupo, nombre: r.ej.nombre, series: String(r.series), objetivo: r.ej.objetivo || objetivoDesde(r.reps) }));
     if (!ejercicios.length) { aviso("Ese entrenamiento no tiene ejercicios realizados para armar una rutina."); return; }
-    Object.assign(ui, { creando: true, editando: null, desdeLibre: s.fecha, nuevaRutina: { nombre: "", objetivo: "", ejercicios } });
+    Object.assign(ui, { creando: true, editando: null, desdeLibre: s.fecha, desdeBorrador: b.dataset.id === "borrador", nuevaRutina: { nombre: "", objetivo: "", ejercicios } });
     if (seccionActual() === "rutinas") render(); else ir("rutinas");
     setTimeout(() => { $("#formRutina")?.scrollIntoView({ block: "start" }); $("#rNombre")?.focus({ preventScroll: true }); }, 60);
   },
@@ -2697,7 +2697,13 @@ const acciones = {
   finalizar: async () => {
     const s = estado.borrador;
     if (!Ses.hechos(s)) { aviso("Registra al menos un ejercicio realizado antes de finalizar."); return; }
-    if (!(await confirmar({ titulo: "¿Guardar y finalizar?", texto: "El entrenamiento pasará a tu historial con " + s.registros.length + " ejercicio(s).", ok: "Guardar en historial" }))) return;
+    // Entrenamiento libre que no se guardó como rutina: se advierte antes de pasarlo al historial.
+    const libres = s.registros.filter((r) => r.rutina === LIBRE && Reg.hecho(r)).length;
+    const pregunta = libres > (s.comoRutina || 0)
+      ? { titulo: "Entrenamiento libre sin rutina", texto: "¿Está seguro(a) que quiere guardar este entrenamiento libre en su historial sin que sea una rutina? Después también podrá guardarlo como rutina desde el Historial.", ok: "Sí, guardar en historial" }
+      : { titulo: "¿Guardar y finalizar?", texto: "El entrenamiento pasará a tu historial con " + s.registros.length + " ejercicio(s).", ok: "Guardar en historial" };
+    if (!(await confirmar(pregunta))) return;
+    delete s.comoRutina;
     s.archivo = nombreArchivo(s); estado.historial.push(s); estado.borrador = null; ui.rutinaActiva = null; guardar();
     ui.abiertos.add(s.id); ui.filtroFecha = "";
     aviso("Entrenamiento guardado: " + s.archivo); ir("historial");
@@ -2708,7 +2714,7 @@ const acciones = {
     estado.borrador = null; ui.rutinaActiva = null; guardar(); aviso("Entrenamiento descartado."); render();
   },
   // --- rutinas
-  "nueva-rutina": () => { ui.creando = true; ui.editando = null; ui.desdeLibre = null; ui.nuevaRutina = rutinaVacia(); render(); $("#rNombre").focus(); },
+  "nueva-rutina": () => { ui.creando = true; ui.editando = null; ui.desdeLibre = null; ui.desdeBorrador = false; ui.nuevaRutina = rutinaVacia(); render(); $("#rNombre").focus(); },
   "editar-rutina": (b) => {
     const i = Number(b.dataset.i), r = estado.rutinas[i]; if (!r) return;
     ui.creando = true; ui.editando = i;
@@ -2728,7 +2734,7 @@ const acciones = {
     [l[i], l[j]] = [l[j], l[i]]; render();
     $(`#ejFila${j} [data-action=mover-ej][data-d="${b.dataset.d}"]:not([disabled])`)?.focus() || $(`#ejFila${j} [data-action=mover-ej]:not([disabled])`)?.focus();
   },
-  "cancelar-rutina": () => { const i = ui.editando; ui.creando = false; ui.editando = null; ui.desdeLibre = null; ui.nuevaRutina = null; render(); if (i != null) $("#rutina-" + i)?.scrollIntoView({ block: "center" }); },
+  "cancelar-rutina": () => { const i = ui.editando; ui.creando = false; ui.editando = null; ui.desdeLibre = null; ui.desdeBorrador = false; ui.nuevaRutina = null; render(); if (i != null) $("#rutina-" + i)?.scrollIntoView({ block: "center" }); },
   "agregar-ej": () => { const ult = ui.nuevaRutina.ejercicios.slice(-1)[0]; ui.nuevaRutina.ejercicios.push({ grupo: ult && ult.tipo !== "cardio" ? ult.grupo : "", nombre: "", series: "3", objetivo: "10" }); render(); $("#en" + (ui.nuevaRutina.ejercicios.length - 1)).focus(); },
   "quitar-ej": (b) => { const i = Number(b.dataset.i); ui.nuevaRutina.ejercicios.splice(i, 1); render(); $("#eg" + Math.min(i, ui.nuevaRutina.ejercicios.length - 1))?.focus(); },
   "eliminar-rutina": async (b) => {
@@ -3015,9 +3021,11 @@ const envios = {
         aviso('Cambios guardados en "' + rutina.nombre + '" (' + rutina.ejercicios.length + " ejercicio(s)).");
       } else {
         estado.rutinas.push(rutina);
+        // Si salió del entrenamiento libre en curso, se anota cuántos ejercicios libres cubre (para no advertir al finalizar).
+        if (ui.desdeBorrador && estado.borrador) estado.borrador.comoRutina = estado.borrador.registros.filter((r) => r.rutina === LIBRE && Reg.hecho(r)).length;
         aviso('¡Rutina "' + rutina.nombre + '" guardada con ' + rutina.ejercicios.length + " ejercicio(s)!");
       }
-      ui.creando = false; ui.editando = null; ui.nuevaRutina = null; ui.desdeLibre = null; guardar(); render();
+      ui.creando = false; ui.editando = null; ui.nuevaRutina = null; ui.desdeLibre = null; ui.desdeBorrador = false; guardar(); render();
       $("#rutina-" + (anterior ? editar : estado.rutinas.length - 1))?.scrollIntoView({ block: "center" });
     } catch (x) { err.textContent = x.message; err.scrollIntoView({ behavior: "smooth", block: "center" }); }
   },

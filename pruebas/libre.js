@@ -62,6 +62,10 @@ module.exports = async (BASE, FOTOS) => {
   await p.click('.opcion-rutina.libre'); await p.waitForSelector('#libreCard');
 
   // Guardar en el historial como cualquier entrenamiento
+  await p.click('[data-action=finalizar]'); await p.waitForSelector('#mSi');
+  ok('Al finalizar un libre sin rutina aparece la advertencia', (await p.textContent('.modal')).includes('¿Está seguro(a) que quiere guardar este entrenamiento libre en su historial sin que sea una rutina?'));
+  await p.click('#mNo');
+  ok('Si cancela la advertencia, el entrenamiento sigue en curso', await p.evaluate(() => estado.borrador !== null && estado.historial.length === 0));
   await p.click('[data-action=finalizar]'); await p.click('#mSi'); await p.waitForFunction(() => location.hash === '#historial');
   const ses = await p.evaluate(() => estado.historial[0]);
   ok('Se guarda en el historial como cualquier entrenamiento', ses && ses.registros.length === 3 && ses.archivo && ses.registros.every((x) => x.rutina === 'ENTRENAMIENTO LIBRE'));
@@ -100,6 +104,26 @@ module.exports = async (BASE, FOTOS) => {
   await m.waitForSelector('#libreCard .lista-ej');
   ok('Celular: nada se sale de la pantalla', await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await m.screenshot({ path: FOTOS + '/91-libre-celular.png', fullPage: true });
+
+  // La advertencia no aparece si el libre ya se guardó como rutina, ni en un entrenamiento con rutina
+  await p.evaluate(() => { estado.borrador = { id: 'adv1', fecha: hoy(), archivo: null, registros: [{ rutina: LIBRE, ej: { grupo: 'BRAZOS', nombre: 'CURL ADVERTENCIA', series: 3, objetivo: '10' }, series: 3, reps: '10,10,10', pesos: '12' }] }; ui.rutinaActiva = LIBRE; return guardar(); });
+  await p.evaluate(() => { location.hash = 'entrenar'; render(); }); await p.waitForSelector('[data-action=guardar-como-rutina][data-id=borrador]');
+  await p.click('[data-action=guardar-como-rutina][data-id=borrador]'); await p.waitForSelector('#formRutina');
+  await p.fill('#rNombre', 'BRAZOS ADVERTENCIA'); await p.fill('#rObjetivo', 'FUERZA'); await p.click('#formRutina button[type=submit]'); await p.waitForFunction(() => estado.rutinas.some((x) => x.nombre === 'BRAZOS ADVERTENCIA'));
+  await p.evaluate(() => { location.hash = 'entrenar'; render(); }); await p.waitForSelector('[data-action=finalizar]');
+  await p.click('[data-action=finalizar]'); await p.waitForSelector('#mSi');
+  ok('Si el libre ya se guardó como rutina, no se advierte', (await p.textContent('.modal')).includes('¿Guardar y finalizar?') && !(await p.textContent('.modal')).includes('sin que sea una rutina'));
+  await p.click('#mNo');
+  await p.evaluate(() => { estado.borrador.registros.push({ rutina: LIBRE, ej: { grupo: 'BRAZOS', nombre: 'OTRO NUEVO', series: 2, objetivo: '10' }, series: 2, reps: '10,10', pesos: '8' }); return guardar(); });
+  await p.click('[data-action=finalizar]'); await p.waitForSelector('#mSi');
+  ok('Si después agrega otro ejercicio libre, vuelve a advertir', (await p.textContent('.modal')).includes('sin que sea una rutina'));
+  await p.click('#mSi'); await p.waitForFunction(() => location.hash === '#historial');
+  ok('El entrenamiento guardado no arrastra marcas internas', await p.evaluate(() => estado.historial.every((x) => !('comoRutina' in x))));
+  await p.evaluate(() => { const ru = estado.rutinas.find((x) => x.nombre === 'BRAZOS ADVERTENCIA'); estado.borrador = { id: 'adv2', fecha: hoy(), archivo: null, registros: [{ rutina: ru.nombre, ej: ru.ejercicios[0], series: 3, reps: '10,10,10', pesos: '12' }] }; ui.rutinaActiva = ru.nombre; return guardar(); });
+  await p.evaluate(() => { location.hash = 'entrenar'; render(); }); await p.waitForSelector('[data-action=finalizar]');
+  await p.click('[data-action=finalizar]'); await p.waitForSelector('#mSi');
+  ok('Un entrenamiento hecho con una rutina no muestra la advertencia', !(await p.textContent('.modal')).includes('sin que sea una rutina'));
+  await p.click('#mNo');
 
   ok('Sin errores de JavaScript', errores.length === 0, errores.join(' | '));
   await b.close();

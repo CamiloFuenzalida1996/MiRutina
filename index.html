@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-TU4YzicNWAEjvLyYFG0HvIwkn7Jp7dJtwI13KSMAs6M=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-7dYgrDS5xlWH1khlfVmFD18B0GoRWS6pid5i+0oTGsk=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -320,6 +320,12 @@ tr.total td{font-weight:700;background:var(--bg);color:var(--accent)}
 .serie{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;background:var(--surface-2)}
 .serie .etq{font-family:var(--display);text-transform:uppercase;letter-spacing:.05em}
 .serie input{background:var(--surface)}
+.series-grid.por-rep{grid-template-columns:minmax(0,1fr)}
+.reps-kg{display:flex;flex-direction:column;gap:6px}
+.reps-kg .ayuda{margin:0}
+.etq-chica{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.reps-kg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px}
+.reps-kg-grid input{min-width:0;padding-left:8px;padding-right:8px;text-align:center}
 .consejo{display:flex;gap:10px;padding:12px 14px;border-radius:10px;background:var(--agent-soft);color:var(--ink);font-size:.92rem}
 .consejo b{color:var(--agent)}
 .consejo>.ic{color:var(--agent);margin-top:2px}
@@ -580,6 +586,23 @@ const V = {
       return String(n);
     }).join(",");
   },
+  /** Peso de cada repetición: listas = una lista de textos por serie; reps = "8,8,6". Devuelve { pesos (promedio por serie), pesosRep }. */
+  pesosRep(listas, reps) {
+    const cuantas = reps.split(",").map(Number), prom = [], det = [];
+    cuantas.forEach((n, i) => {
+      if (n > 50) fallo("Serie " + (i + 1) + ": con peso por repetición el máximo es 50 repeticiones.");
+      const l = (listas[i] || []).slice(0, n);
+      if (l.length !== n) fallo("Serie " + (i + 1) + ": ingresa el peso de cada repetición.");
+      const v = l.map((x, j) => {
+        const t = String(x).trim().replace(",", "."), p = Number(t);
+        if (t === "" || !isFinite(p)) fallo("Serie " + (i + 1) + ": ingresa el peso de la repetición " + (j + 1) + " (0 = peso corporal).");
+        if (p < 0 || p > 1000) fallo("Serie " + (i + 1) + ": cada peso debe estar entre 0 y 1000 kg.");
+        return Math.round(p * 100) / 100;
+      });
+      det.push(v.map(num).join("/")); prom.push(num(v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) / 100 : 0));
+    });
+    return { pesos: prom.join(","), pesosRep: det.join(",") };
+  },
   pesos(valores, series) {
     const n = valores.map((x, i) => {
       const t = String(x).trim().replace(",", ".");
@@ -640,10 +663,15 @@ const nums = (s) => String(s || "").split(/[,;]/).map((x) => x.trim()).filter((x
 const Reg = {
   hecho: (r) => r.series > 0 || Boolean(r.cardio && r.cardio.min > 0),
   totalReps: (r) => nums(r.reps).reduce((a, b) => a + Math.trunc(b), 0),
-  volumen(r) { const re = nums(r.reps), p = nums(r.pesos); if (!re.length || !p.length) return 0; return re.reduce((a, x, i) => a + x * (i < p.length ? p[i] : p[p.length - 1]), 0); },
-  pesoMax: (r) => { const p = nums(r.pesos); return p.length ? Math.max(...p) : -1; },
+  /** Peso de cada repetición (si se registró así): una lista por serie. pesosRep = "50/50/45,60/55". */
+  porRep: (r) => (typeof r.pesosRep === "string" && r.pesosRep ? r.pesosRep.split(",").map((s) => s.split("/").filter((x) => x !== "" && isFinite(Number(x))).map(Number)) : null),
+  /** Kilos como texto: "50 / 55" por serie o, con peso por repetición, "50-50-45 / 60-55". */
+  kgTexto(r, sep = "/") { const pr = Reg.porRep(r); return pr ? pr.map((s) => (s.length ? s.map(num).join("-") : "-")).join(sep) : r.pesos.replace(/,/g, sep); },
+  volumen(r) { const pr = Reg.porRep(r); if (pr) return pr.reduce((a, s) => a + s.reduce((b, x) => b + x, 0), 0);
+    const re = nums(r.reps), p = nums(r.pesos); if (!re.length || !p.length) return 0; return re.reduce((a, x, i) => a + x * (i < p.length ? p[i] : p[p.length - 1]), 0); },
+  pesoMax: (r) => { const pr = Reg.porRep(r), p = pr ? pr.flat() : nums(r.pesos); return p.length ? Math.max(...p) : -1; },
   repsMin: (r) => { const re = nums(r.reps); return re.length ? Math.min(...re) : -1; },
-  esfuerzo: (r) => (r.cardio && r.cardio.min > 0 ? "Cardio: " + Cardio.texto(r.cardio) : r.series > 0 ? r.series + " series | reps: " + r.reps.replace(/,/g, "/") + " | kg: " + r.pesos.replace(/,/g, "/") : "NO REALIZADO"),
+  esfuerzo: (r) => (r.cardio && r.cardio.min > 0 ? "Cardio: " + Cardio.texto(r.cardio) : r.series > 0 ? r.series + " series | reps: " + r.reps.replace(/,/g, "/") + " | kg: " + Reg.kgTexto(r) : "NO REALIZADO"),
 };
 const Ses = {
   porRutina(s) { const m = new Map(); for (const r of s.registros) { if (!m.has(r.rutina)) m.set(r.rutina, []); m.get(r.rutina).push(r); } return m; },
@@ -1359,7 +1387,13 @@ const Respaldo = (() => {
       const cardio = { min }, km = numero(c.km, 0.01, 500); if (km) cardio.km = km; if (INTENSIDADES.includes(c.int)) cardio.int = c.int;
       return { rutina, ej, series: 0, reps: "-", pesos: "-", cardio };
     }
-    return { rutina, ej, series: Math.round(numero(r.series, 0, 20) || 0), reps: serieDe(r.reps), pesos: serieDe(r.pesos) };
+    const limpio = { rutina, ej, series: Math.round(numero(r.series, 0, 20) || 0), reps: serieDe(r.reps), pesos: serieDe(r.pesos) };
+    // Peso por repetición: solo si calza con las series y repeticiones registradas.
+    if (typeof r.pesosRep === "string" && /^[0-9.\/,]{1,6000}$/.test(r.pesosRep)) {
+      const pr = r.pesosRep.split(",").map((x) => x.split("/")), cu = limpio.reps.split(",").map(Number);
+      if (pr.length === cu.length && pr.every((l, i) => (cu[i] === 0 ? l.join("") === "" : l.length === cu[i] && l.every((x) => x !== "" && isFinite(Number(x)) && Number(x) <= 1000)))) limpio.pesosRep = r.pesosRep;
+    }
+    return limpio;
   }
   function sesion(s, usados) {
     if (typeof s.fecha !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s.fecha) || isNaN(Date.parse(s.fecha))) return null;
@@ -1462,6 +1496,7 @@ const ui = {
   consultandoIA: false,
   rutinaActiva: null,          // rutina abierta en el entrenamiento
   porSerie: false,             // peso distinto por serie
+  porRep: false,               // peso distinto por repetición
   abiertos: new Set(),         // sesiones del historial expandidas
   filtroFecha: "",
   creando: false,              // formulario de rutina visible
@@ -1607,7 +1642,7 @@ window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); }
 function htmlTablaRealizada(regs) {
   return `<div class="tabla-wrap"><table><thead><tr><th>Ejercicio</th><th>Series y sus repeticiones</th><th>Mi esfuerzo</th></tr></thead><tbody>${regs.map((r) => `
     <tr><td>${esc(r.ej.nombre)}</td><td><span class="chip plan">${esc(Ej.plan(r.ej))}</span></td>
-    <td>${Reg.hecho(r) && r.cardio ? esc(Cardio.texto(r.cardio)) : Reg.hecho(r) ? `${r.series} series · ${esc(r.reps.replace(/,/g, " / "))} reps · ${esc(r.pesos.replace(/,/g, " / "))} kg` : '<span class="no-hecho">No realizado</span>'}</td></tr>`).join("")}</tbody></table></div>`;
+    <td>${Reg.hecho(r) && r.cardio ? esc(Cardio.texto(r.cardio)) : Reg.hecho(r) ? `${r.series} series · ${esc(r.reps.replace(/,/g, " / "))} reps · ${esc(Reg.kgTexto(r, " / "))} kg` : '<span class="no-hecho">No realizado</span>'}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function htmlEstadisticas(s) {
   const filas = filasEstadisticas(s);
@@ -1834,7 +1869,8 @@ function formLibre(numero) {
       <div class="stepper" role="group" aria-labelledby="lblSeries"><button type="button" data-action="series-menos" aria-label="Una serie menos">−</button>
       <output id="seriesOut">3</output><button type="button" data-action="series-mas" aria-label="Una serie más">+</button></div></div>
     <label class="check"><input type="checkbox" id="porSerie" ${ui.porSerie ? "checked" : ""}> Peso distinto en cada serie</label>
-    <div class="campo" id="campoPesoUnico" ${ui.porSerie ? "hidden" : ""}><label for="pesoUnico">Peso (kg) para todas las series</label>
+    <label class="check"><input type="checkbox" id="porRep" ${ui.porRep ? "checked" : ""}> Peso distinto en cada repetición</label>
+    <div class="campo" id="campoPesoUnico" ${ui.porSerie || ui.porRep ? "hidden" : ""}><label for="pesoUnico">Peso (kg) para todas las series</label>
       <input id="pesoUnico" inputmode="decimal" placeholder="Ej: 60  ·  0 = peso corporal" style="max-width:260px"></div>
     <div class="series-grid" id="series"></div>
     <p class="error" id="errEjercicio" role="alert"></p>
@@ -1871,11 +1907,12 @@ function guardarLibre(f, n) {
   const grupo = V.texto($("#libreGrupo").value, "El grupo muscular", 40), nombre = V.texto($("#libreNombre").value, "El nombre del ejercicio", 60);
   if (n === 0) fallo("Indica cuántas series hiciste (al menos 1).");
   const reps = V.reps($$("[data-reps]", f).map((i) => i.value), n);
-  const pesos = ui.porSerie ? V.pesos($$("[data-peso]", f).map((i) => i.value), n) : V.pesos([$("#pesoUnico").value], n);
+  const porRep = ui.porRep ? V.pesosRep($$(".serie", f).map((d) => $$("[data-peso-rep]", d).map((i) => i.value)), reps) : null;
+  const pesos = porRep ? porRep.pesos : ui.porSerie ? V.pesos($$("[data-peso]", f).map((i) => i.value), n) : V.pesos([$("#pesoUnico").value], n);
   const ej = { grupo, nombre, series: n, objetivo: objetivoDesde(reps) };
   if (estado.borrador.registros.some((r) => r.rutina === LIBRE && Ej.clave(r.ej) === Ej.clave(ej)))
     fallo('Ya registraste "' + nombre + '" en este entrenamiento libre. Quítalo de la lista si quieres registrarlo de nuevo.');
-  estado.borrador.registros.push({ rutina: LIBRE, ej, series: n, reps, pesos }); ui.libreGrupo = grupo; guardar();
+  estado.borrador.registros.push(porRep ? { rutina: LIBRE, ej, series: n, reps, pesos, pesosRep: porRep.pesosRep } : { rutina: LIBRE, ej, series: n, reps, pesos }); ui.libreGrupo = grupo; guardar();
   aviso("Guardado: " + nombre); render();
   $("#libreNombre")?.focus({ preventScroll: true }); $("#formEjercicio")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -1927,7 +1964,8 @@ function formEjercicio(r, e) {
       <div class="stepper" role="group" aria-labelledby="lblSeries"><button type="button" data-action="series-menos" aria-label="Una serie menos">−</button>
       <output id="seriesOut">${e.series}</output><button type="button" data-action="series-mas" aria-label="Una serie más">+</button></div></div>
     <label class="check"><input type="checkbox" id="porSerie" ${ui.porSerie ? "checked" : ""}> Peso distinto en cada serie</label>
-    <div class="campo" id="campoPesoUnico" ${ui.porSerie ? "hidden" : ""}><label for="pesoUnico">Peso (kg) para todas las series</label>
+    <label class="check"><input type="checkbox" id="porRep" ${ui.porRep ? "checked" : ""}> Peso distinto en cada repetición</label>
+    <div class="campo" id="campoPesoUnico" ${ui.porSerie || ui.porRep ? "hidden" : ""}><label for="pesoUnico">Peso (kg) para todas las series</label>
       <input id="pesoUnico" inputmode="decimal" placeholder="Ej: 60  ·  0 = peso corporal" style="max-width:260px"></div>
     <div class="series-grid" id="series"></div>
     <p class="error" id="errEjercicio" role="alert"></p>
@@ -1937,13 +1975,23 @@ function formEjercicio(r, e) {
 function prepararFormEjercicio() { if ($("#formEjercicio") && $("#seriesOut")) dibujarSeries(Number($("#seriesOut").value || $("#seriesOut").textContent)); }
 function dibujarSeries(n) {
   const cont = $("#series"), form = $("#formEjercicio"); if (!cont) return;
-  const prev = $$(".serie", cont).map((d) => ({ r: $("[data-reps]", d).value, p: $("[data-peso]", d)?.value ?? "" }));
+  const prev = $$(".serie", cont).map((d) => ({ r: $("[data-reps]", d).value, p: $("[data-peso]", d)?.value ?? "", pr: $$("[data-peso-rep]", d).map((x) => x.value) }));
   const obj = form.dataset.objetivo;
   $("#seriesOut").textContent = n;
   cont.innerHTML = Array.from({ length: n }, (_, i) => `<div class="serie"><span class="etq">Serie ${i + 1}</span>
     <input data-reps inputmode="numeric" aria-label="Repeticiones de la serie ${i + 1}" placeholder="Reps" value="${esc(prev[i]?.r ?? obj)}">
-    ${ui.porSerie ? `<input data-peso inputmode="decimal" aria-label="Peso de la serie ${i + 1} en kg" placeholder="Kg" value="${esc(prev[i]?.p ?? "")}">` : ""}</div>`).join("");
+    ${ui.porSerie ? `<input data-peso inputmode="decimal" aria-label="Peso de la serie ${i + 1} en kg" placeholder="Kg" value="${esc(prev[i]?.p ?? "")}">` : ""}
+    ${ui.porRep ? `<div class="reps-kg" data-serie="${i}">${camposPesoRep(i, prev[i]?.r ?? obj, prev[i]?.pr || [])}</div>` : ""}</div>`).join("");
+  cont.classList.toggle("por-rep", ui.porRep);
   cont.hidden = n === 0;
+}
+/** Un campo de kilos por cada repetición de la serie (peso distinto en cada repetición). */
+function camposPesoRep(i, reps, previos) {
+  const n = /^\d+$/.test(String(reps).trim()) ? Number(reps) : 0;
+  if (!n) return `<p class="ayuda">Escribe las repeticiones y aparecerá un casillero de kilos para cada una.</p>`;
+  if (n > 50) return `<p class="ayuda">Con peso por repetición el máximo es 50 repeticiones por serie.</p>`;
+  return `<span class="etq-chica">Kg de cada repetición</span><div class="reps-kg-grid">${Array.from({ length: n }, (_, j) =>
+    `<input data-peso-rep inputmode="decimal" aria-label="Kilos de la repetición ${j + 1} de la serie ${i + 1}" placeholder="Rep ${j + 1}" value="${esc(previos[j] ?? "")}">`).join("")}</div>`;
 }
 
 // ---------------------------------------------------------------------
@@ -2876,10 +2924,11 @@ document.addEventListener("click", (e) => {
 // ---------------------------------------------------------------------
 // FORMULARIOS (envíos y cambios)
 // ---------------------------------------------------------------------
-function guardarRegistro(form, series, reps, pesos, cardio) {
+function guardarRegistro(form, series, reps, pesos, cardio, pesosRep) {
   const r = buscarRutina(form.dataset.rutina), e = r.ejercicios.find((x) => Ej.clave(x) === form.dataset.clave);
  const reg = { rutina: r.nombre, ej: { ...e }, series, reps, pesos };
   if (cardio) reg.cardio = cardio;
+  if (pesosRep) reg.pesosRep = pesosRep;
   estado.borrador.registros.push(reg); guardar();
   aviso(series || cardio ? "Guardado: " + e.nombre : e.nombre + ": no realizado");
   render();
@@ -2980,13 +3029,14 @@ const envios = {
       if (n === 0) { guardarRegistro(f, 0, "-", "-"); return; }
       const repsInputs = $$("[data-reps]", f);
       const reps = V.reps(repsInputs.map((i) => i.value), n);
-      const pesos = ui.porSerie ? V.pesos($$("[data-peso]", f).map((i) => i.value), n) : V.pesos([$("#pesoUnico").value], n);
-      guardarRegistro(f, n, reps, pesos);
+      const porRep = ui.porRep ? V.pesosRep($$(".serie", f).map((d) => $$("[data-peso-rep]", d).map((i) => i.value)), reps) : null;
+  const pesos = porRep ? porRep.pesos : ui.porSerie ? V.pesos($$("[data-peso]", f).map((i) => i.value), n) : V.pesos([$("#pesoUnico").value], n);
+      guardarRegistro(f, n, reps, pesos, null, porRep && porRep.pesosRep);
     } catch (x) {
       err.textContent = x.message;
       const m = /^Serie (\d+)/.exec(x.message);
       if (m) $$(".serie", f)[Number(m[1]) - 1]?.querySelectorAll("input").forEach((i) => i.setAttribute("aria-invalid", "true"));
-      else if (!ui.porSerie && /peso/i.test(x.message)) $("#pesoUnico").setAttribute("aria-invalid", "true");
+      else if (!ui.porSerie && !ui.porRep && /peso/i.test(x.message)) $("#pesoUnico").setAttribute("aria-invalid", "true");
       else if (/minutos/i.test(x.message)) $("#cardioMin")?.setAttribute("aria-invalid", "true");
       else if (/distancia/i.test(x.message)) $("#cardioKm")?.setAttribute("aria-invalid", "true");
       else if (f.dataset.libre && /grupo/i.test(x.message)) $("#libreGrupo").setAttribute("aria-invalid", "true");
@@ -3073,6 +3123,10 @@ document.addEventListener("input", (e) => {
     if (t.dataset.e !== undefined) d.ejercicios[Number(t.dataset.e)][t.dataset.f] = t.value; else if (t.dataset.f) d[t.dataset.f] = t.value;
   }
   if (t.closest("#formEjercicio")) { t.removeAttribute("aria-invalid"); $("#errEjercicio").textContent = ""; }
+  if (ui.porRep && t.matches && t.matches("#formEjercicio [data-reps]")) { // al cambiar las repeticiones, se ajustan sus casilleros de kilos
+    const caja = t.closest(".serie").querySelector(".reps-kg");
+    if (caja) caja.innerHTML = camposPesoRep(Number(caja.dataset.serie), t.value, $$("[data-peso-rep]", caja).map((x) => x.value));
+  }
   if (t.matches("#libreGrupo, #libreNombre")) consejoLibre();
 });
 async function restaurarRespaldo(archivo) {
@@ -3101,7 +3155,11 @@ async function restaurarRespaldo(archivo) {
 document.addEventListener("change", (e) => {
   const t = e.target;
   if (t.id === "archivoRespaldo") { restaurarRespaldo(t.files && t.files[0]); return; }
-  if (t.id === "porSerie") { ui.porSerie = t.checked; $("#campoPesoUnico").hidden = t.checked; dibujarSeries(Number($("#seriesOut").textContent)); }
+  if (t.id === "porSerie" || t.id === "porRep") { // son excluyentes: por serie o por repetición
+    if (t.id === "porSerie") { ui.porSerie = t.checked; if (t.checked) ui.porRep = false; } else { ui.porRep = t.checked; if (t.checked) ui.porSerie = false; }
+    $("#porSerie").checked = ui.porSerie; $("#porRep").checked = ui.porRep;
+    $("#campoPesoUnico").hidden = ui.porSerie || ui.porRep; dibujarSeries(Number($("#seriesOut").textContent));
+  }
   if (t.id === "filtroFecha") {
     if (t.value === "") { ui.filtroFecha = ""; render(); return; }
     try { ui.filtroFecha = V.fecha(t.value); render(); }

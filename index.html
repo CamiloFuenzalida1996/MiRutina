@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-KKxg+psZcQR5YPSMbWP358gcMsLV8ZhWSehqOrSpLmM=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-DgwWFdP9dqjPXcBHoxsK7/zXwJdE0K7bEcU2ph+DnXw=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -446,25 +446,15 @@ h1,h2,h3,h4,.chip,.nombre,.sesion-info,.opcion-rutina strong{overflow-wrap:anywh
 /* La vista ocupa el ancho disponible: así una tabla ancha se desplaza dentro de su recuadro
    en vez de ensanchar toda la página (en el celular eso achicaba todo). */
 #vista{width:100%;min-width:0}
-/* Marca de agua y crédito de SDT (discretos, no interfieren con el uso) */
-.marca-agua{position:fixed;right:28px;bottom:28px;width:150px;height:150px;opacity:.045;pointer-events:none;z-index:0;filter:grayscale(.3)}
-.marca-agua svg{width:100%;height:100%;display:block}
 .app{position:relative;z-index:1}
-.credito-sdt{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:8px;padding:10px 0 2px;font-size:.72rem;letter-spacing:.02em;color:var(--muted);opacity:.7}
-.credito-sdt svg{width:15px;height:15px;flex:none}
-.credito-sdt a{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor}
-.credito-sdt a:hover{color:var(--ink)}
-@media (max-width:760px){.marca-agua{right:12px;bottom:96px;width:110px;height:110px}}
-@media print{.marca-agua{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
 </head>
 <body>
-<div class="marca-agua" id="marcaAgua" aria-hidden="true"></div>
 <div class="app" id="app">
   <nav class="nav" id="nav" aria-label="Secciones"></nav>
-  <main><div class="contenido"><a class="marca-movil" id="marcaMovil" href="#inicio" aria-label="Mi Rutina, ir al inicio"></a><button type="button" class="chico descarga-movil" id="descargaMovil" data-action="instalar-app" hidden></button><div class="contenido" id="vista"></div><footer class="credito-sdt" id="creditoSdt"></footer></div></main>
+  <main><div class="contenido"><a class="marca-movil" id="marcaMovil" href="#inicio" aria-label="Mi Rutina, ir al inicio"></a><button type="button" class="chico descarga-movil" id="descargaMovil" data-action="instalar-app" hidden></button><div class="contenido" id="vista"></div></div></main>
 </div>
 <div id="capaAlerta" aria-live="assertive"></div>
 <div id="capaModal"></div>
@@ -1606,30 +1596,6 @@ const icono = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 const seccionActual = () => { const h = location.hash.slice(1); return SECCIONES.some(([k]) => k === h) ? h : "inicio"; };
 function ir(seccion) { if (location.hash.slice(1) === seccion) render(); else location.hash = seccion; window.scrollTo(0, 0); }
 
-// Logo de SDT (Soluciones en Desarrollo Tecnológico), autor de la app.
-const SITIO_SDT = "https://solucionesdesarrollotecnologicoo.cl";
-function logoSdt(id) {
-  return `<svg viewBox="0 0 200 200" role="img" aria-label="SDT"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#22D3EE"/><stop offset="0.55" stop-color="#8B5CF6"/><stop offset="1" stop-color="#EC4899"/></linearGradient></defs>
-    <polygon points="100,8 179.7,54 179.7,146 100,192 20.3,146 20.3,54" fill="#0A1024" stroke="url(#${id})" stroke-width="6" stroke-linejoin="round"/>
-    <polygon points="100,26 164,63 164,137 100,174 36,137 36,63" fill="none" stroke="#8B5CF6" stroke-opacity="0.35" stroke-width="1.5" stroke-linejoin="round"/>
-    <path d="M76 76 L52 100 L76 124" fill="none" stroke="#22D3EE" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M124 76 L148 100 L124 124" fill="none" stroke="#A855F7" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M109 70 L91 130" fill="none" stroke="#F8FAFC" stroke-width="9" stroke-linecap="round"/>
-    <circle cx="100" cy="8" r="6" fill="#22D3EE"/><circle cx="100" cy="192" r="6" fill="#EC4899"/>
-    <circle cx="20.3" cy="54" r="4" fill="#22D3EE"/><circle cx="179.7" cy="54" r="4" fill="#8B5CF6"/>
-    <circle cx="20.3" cy="146" r="4" fill="#6366F1"/><circle cx="179.7" cy="146" r="4" fill="#EC4899"/></svg>`;
-}
-function renderMarcaSdt() {
-  const agua = $("#marcaAgua"), credito = $("#creditoSdt");
-  if (agua && !agua.firstChild) agua.innerHTML = logoSdt("sdt-agua");
-  if (credito && !credito.firstChild) {
-    // En la app de escritorio no se abren enlaces externos (quedarían dentro de la ventana).
-    const nombre = Disco.escritorio ? "SDT · Soluciones en Desarrollo Tecnológico"
-      : `<a href="${SITIO_SDT}" target="_blank" rel="noopener">SDT · Soluciones en Desarrollo Tecnológico</a>`;
-    credito.innerHTML = `${logoSdt("sdt-credito")}<span>Esta app fue creada por ${nombre}</span>`;
-  }
-}
 function renderNav() {
   const actual = seccionActual();
   $("#marcaMovil").innerHTML = pesa("") + MARCA_TXT;
@@ -1641,7 +1607,6 @@ function renderNav() {
     + `<a href="#" class="salir" data-action="salir">${ic("power")}<span>Cerrar sesión</span></a>`;
 }
 function render() {
-  renderMarcaSdt();
   const v = $("#vista");
   $("#app").classList.toggle("sin-sesion", !estado);
   if (!estado) { Tour.cerrar(); $("#nav").innerHTML = ""; $("#descargaMovil").hidden = true; v.innerHTML = vistaAcceso(); $(".acceso form input:not([type=checkbox]):not([hidden])")?.focus({ preventScroll: true }); return; }

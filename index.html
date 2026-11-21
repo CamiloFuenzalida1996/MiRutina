@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-wgkbsD0/08Gqs/tlxYrF6dDO5wVu/fuibbxQX+a+I1A=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-KKxg+psZcQR5YPSMbWP358gcMsLV8ZhWSehqOrSpLmM=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -344,6 +344,7 @@ tr.total td{font-weight:700;background:var(--bg);color:var(--accent)}
 .edicion-sesion{display:flex;flex-direction:column;gap:12px}
 .fecha-ses{align-items:flex-end}
 .acciones-ej{display:flex;gap:4px;flex-wrap:wrap}
+.nombre-libre-ses{justify-content:space-between;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:10px}
 .editor-reg{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto}
 @media (max-width:520px){.editar-ses span{display:none}.editar-ses{padding:6px 10px}}
 .fecha-bloque{display:flex;flex-direction:column;align-items:center;min-width:54px;line-height:1}
@@ -694,6 +695,8 @@ const Ses = {
 };
 /** Nombre con que se guardan los ejercicios del entrenamiento libre (reservado: no se puede usar como rutina). */
 const LIBRE = "ENTRENAMIENTO LIBRE";
+/** Nombre que se muestra para un grupo de la sesión: el entrenamiento libre puede tener un nombre elegido por la persona (s.nombreLibre). */
+const nombreDe = (s, n) => (n === LIBRE && s && s.nombreLibre ? s.nombreLibre : n);
 const ordenar = (h) => [...h].sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
 
 // ---------------------------------------------------------------------
@@ -710,7 +713,7 @@ function filasEstadisticas(s) {
   const filas = []; let h = 0;
   for (const [nombre, regs] of Ses.porRutina(s)) {
     const hechos = regs.filter(Reg.hecho).length; h += hechos;
-    filas.push([nombre, hechos + "/" + regs.length, regs.reduce((a, r) => a + r.series, 0), regs.reduce((a, r) => a + Reg.totalReps(r), 0), num(regs.reduce((a, r) => a + Reg.volumen(r), 0)), num(Ses.cardio({ registros: regs }))]);
+    filas.push([nombreDe(s, nombre), hechos + "/" + regs.length, regs.reduce((a, r) => a + r.series, 0), regs.reduce((a, r) => a + Reg.totalReps(r), 0), num(regs.reduce((a, r) => a + Reg.volumen(r), 0)), num(Ses.cardio({ registros: regs }))]);
   }
   filas.push(["TOTAL", h + "/" + s.registros.length, Ses.series(s), Ses.reps(s), num(Ses.vol(s)), num(Ses.cardio(s))]);
   return filas;
@@ -718,7 +721,7 @@ function filasEstadisticas(s) {
 function textoSesion(s) {
   const l = ["ENTRENAMIENTO DEL " + s.fecha, ""];
   for (const [n, regs] of Ses.porRutina(s)) {
-    l.push("MIRUTINA: " + n, "FECHA DE ENTRENAMIENTO: " + s.fecha,
+    l.push("MIRUTINA: " + nombreDe(s, n), "FECHA DE ENTRENAMIENTO: " + s.fecha,
       ...tablaTexto([["EJERCICIO", "SERIES Y SUS REPETICIONES", "MI ESFUERZO"], ...regs.map((r) => [r.ej.nombre, Ej.plan(r.ej), Reg.esfuerzo(r)])]), "");
   }
   l.push("ESTADÍSTICAS DEL ENTRENAMIENTO", ...tablaTexto([["RUTINA", "EJERCICIOS HECHOS", "TOTAL SERIES", "TOTAL REPETICIONES", "VOLUMEN (KG)", "CARDIO (MIN)"], ...filasEstadisticas(s)]));
@@ -1409,7 +1412,9 @@ const Respaldo = (() => {
     if (typeof s.fecha !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s.fecha) || isNaN(Date.parse(s.fecha))) return null;
     let id = typeof s.id === "string" && /^[\w-]{1,48}$/.test(s.id) ? s.id : nuevoId();
     while (usados.has(id)) id = nuevoId(); usados.add(id);
-    return { id, fecha: s.fecha, archivo: "entrenamiento_" + s.fecha + ".txt", registros: lista(s.registros, 200).map(registro).filter(Boolean) };
+    const r = { id, fecha: s.fecha, archivo: "entrenamiento_" + s.fecha + ".txt", registros: lista(s.registros, 200).map(registro).filter(Boolean) };
+    const nl = texto(s.nombreLibre, 40); if (nl) r.nombreLibre = nl;
+    return r;
   }
   function sanear(d) {
     if (!d || typeof d !== "object") fallo("El respaldo no contiene datos de Mi Rutina.");
@@ -1662,7 +1667,7 @@ function htmlEstadisticas(s) {
 }
 function htmlSesion(s) {
   let h = "";
-  for (const [n, regs] of Ses.porRutina(s)) h += `<div class="bloque-rutina"><h4>MiRutina: ${esc(n)}</h4>${htmlTablaRealizada(regs)}</div>`;
+  for (const [n, regs] of Ses.porRutina(s)) h += `<div class="bloque-rutina"><h4>MiRutina: ${esc(nombreDe(s, n))}</h4>${htmlTablaRealizada(regs)}</div>`;
   return h + `<div class="bloque-rutina"><h4>Estadísticas del entrenamiento</h4>${htmlEstadisticas(s)}</div>`;
 }
 function htmlPlan(r) {
@@ -1858,7 +1863,8 @@ function vistaLibre(s) {
       <span class="acciones-ej"><button class="texto chico" data-action="editar-registro" data-s="borrador" data-i="${s.registros.indexOf(r)}" aria-label="Editar ${esc(r.ej.nombre)}">${ic("edit")}Editar</button>
       <button class="texto chico" data-action="rehacer" data-n="${LIBRE}" data-k="${esc(Ej.clave(r.ej))}" aria-label="Quitar ${esc(r.ej.nombre)}">${ic("x")}Quitar</button></span></li>`).join("")}</ul>`
     : `<p class="muted">Aún no registras ejercicios. Anota cada uno apenas lo termines.</p>`;
-  return `<div class="card" id="libreCard"><div class="card-head"><div><p class="eyebrow">Sin rutina</p><h2>Entrenamiento libre</h2></div><span class="muted">${regs.length} ejercicio(s)</span></div>
+  return `<div class="card" id="libreCard"><div class="card-head"><div><p class="eyebrow">Entrenamiento libre</p><h2 id="tituloLibre">${esc(s.nombreLibre || "Entrenamiento libre")}</h2></div>
+      <div class="rutina-acciones"><button class="chico" data-action="nombre-libre" data-s="borrador">${ic("edit")}Cambiar nombre</button><span class="muted">${regs.length} ejercicio(s)</span></div></div>
     ${lista}
     ${regs.some(Reg.hecho) ? `<div class="acciones"><button data-action="guardar-como-rutina" data-id="borrador">${ic("plus")}Guardar como rutina</button>
       <span class="ayuda">Úsalos como rutina en tus próximos entrenamientos.</span></div>` : ""}</div>
@@ -2162,7 +2168,7 @@ function vistaHistorial() {
     const editando = abierto && ui.editandoSesion === s.id;
     return `<div class="card sesion-item${editando ? " editando" : ""}" id="s-${esc(s.id)}"><div class="sesion-fila"><button class="sesion-cab" data-action="alternar" data-id="${esc(s.id)}" aria-expanded="${abierto}">
       <span class="fecha-bloque"><b>${dia(s.fecha)}</b><span>${esc(mes(s.fecha))} ${s.fecha.slice(0, 4)}</span></span>
-      <span class="sesion-info"><span class="chips">${[...Ses.porRutina(s).keys()].map((n) => `<span class="chip">${esc(n)}</span>`).join("")}</span>
+      <span class="sesion-info"><span class="chips">${[...Ses.porRutina(s).keys()].map((n) => `<span class="chip">${esc(nombreDe(s, n))}</span>`).join("")}</span>
         <span class="sesion-datos">${Ses.series(s)} series · ${Ses.reps(s)} repeticiones · ${miles(Ses.vol(s))} kg${Ses.cardio(s) ? " · " + num(Ses.cardio(s)) + " min de cardio" : ""}</span></span>
       <svg class="chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
       ${editando ? "" : `<button class="texto chico editar-ses" data-action="editar-sesion" data-id="${esc(s.id)}" aria-label="Editar el entrenamiento del ${esc(fechaLarga(s.fecha))}">${ic("edit")}<span>Editar</span></button>`}</div>
@@ -2185,12 +2191,44 @@ function htmlEdicionSesion(s) {
       <div class="campo" style="flex:1;max-width:240px"><label for="edFecha">Fecha del entrenamiento</label><input type="date" id="edFecha" value="${esc(s.fecha)}" max="${hoy()}" min="2000-01-01" placeholder="AAAA-MM-DD"></div>
       <button class="chico" type="submit">${ic("calendar")}Cambiar fecha</button></form>
     <p class="error" id="errFechaSes" role="alert"></p>
+    ${s.registros.some((r) => r.rutina === LIBRE) ? `<div class="acciones nombre-libre-ses"><span><span class="etq">Nombre del entrenamiento libre</span><br><b>${esc(s.nombreLibre || "Entrenamiento libre")}</b></span>
+      <button class="chico" data-action="nombre-libre" data-s="${esc(s.id)}">${ic("edit")}Cambiar nombre</button></div>` : ""}
     <ul class="lista-ej">${s.registros.map((r, i) => `<li><span class="marca ${Reg.hecho(r) ? "ok" : "saltado"}">${i + 1}</span>
       <span class="nombre">${esc(r.ej.nombre)} <small class="muted">· ${esc(r.rutina === LIBRE ? r.ej.grupo : r.rutina)}</small></span><span class="esf">${esc(Reg.esfuerzo(r))}</span>
       <span class="acciones-ej"><button class="texto chico" data-action="editar-registro" data-s="${esc(s.id)}" data-i="${i}" aria-label="Editar ${esc(r.ej.nombre)}">${ic("edit")}Editar</button>
       <button class="texto chico" data-action="quitar-registro" data-s="${esc(s.id)}" data-i="${i}" ${uno ? "disabled" : ""} aria-label="Quitar ${esc(r.ej.nombre)}">${ic("x")}Quitar</button></span></li>`).join("")}</ul>
     ${uno ? `<p class="ayuda">Es el único ejercicio: para borrarlo, elimina el entrenamiento completo.</p>` : ""}
     <div class="acciones"><button class="primario chico" data-action="terminar-edicion" data-id="${esc(s.id)}">${ic("check")}Listo</button></div></div>`;
+}
+/** Ventana para ponerle al entrenamiento libre un nombre elegido por la persona (vacío = «Entrenamiento libre»). */
+function editarNombreLibre(idSesion) {
+  const s = sesionPorId(idSesion); if (!s) return;
+  const capa = $("#capaModal");
+  capa.innerHTML = `<div class="velo" role="dialog" aria-modal="true" aria-labelledby="modalTit"><form class="modal" id="formNombreLibre" novalidate>
+    <h3 id="modalTit">Nombre del entrenamiento libre</h3><p class="muted">Ponle el nombre que quieras (ej: Piernas del jueves). Se verá en Entrenar, el historial y el archivo. Déjalo vacío para volver a «Entrenamiento libre».</p>
+    <div class="campo"><label for="nlNombre">Nombre</label><input id="nlNombre" maxlength="40" value="${esc(s.nombreLibre || "")}" placeholder="Entrenamiento libre" autocomplete="off"></div>
+    <p class="error" id="errNl" role="alert"></p>
+    <div class="acciones" style="justify-content:flex-end"><button type="button" id="mNo">Cancelar</button><button type="submit" class="primario">${ic("check")}Guardar nombre</button></div></form></div>`;
+  const cerrar = () => { capa.innerHTML = ""; document.removeEventListener("keydown", tecla); };
+  const tecla = (e) => { if (e.key === "Escape") cerrar(); };
+  document.addEventListener("keydown", tecla);
+  $("#mNo").onclick = cerrar;
+  $(".velo").onclick = (e) => { if (e.target.classList.contains("velo")) cerrar(); };
+  $("#formNombreLibre").onsubmit = (e) => {
+    e.preventDefault(); e.stopPropagation();
+    try {
+      const v = $("#nlNombre").value.trim();
+      if (!v || v.toUpperCase() === LIBRE) delete s.nombreLibre;
+      else {
+        const n = V.texto(v, "El nombre", 40);
+        if (/[|<>]/.test(n)) fallo("El nombre no puede tener los caracteres | < >.");
+        if (buscarRutina(n)) fallo('Ya tienes una rutina llamada "' + n + '": elige otro nombre.');
+        s.nombreLibre = n;
+      }
+      guardar(); cerrar(); aviso(s.nombreLibre ? "Nombre guardado: " + s.nombreLibre : "Volvió a llamarse «Entrenamiento libre»."); render();
+    } catch (x) { $("#errNl").textContent = x.message; }
+  };
+  $("#nlNombre").focus(); $("#nlNombre").select();
 }
 /** Ventana para corregir un ejercicio ya registrado: series, repeticiones y kilos (o el cardio) y, si es libre, su nombre. */
 function editarRegistro(idSesion, i) {
@@ -2218,7 +2256,7 @@ function editarRegistro(idSesion, i) {
       <div class="series-grid ed-series" id="edFilas">${filas(n0, [])}</div>
       ${libre ? "" : `<p class="ayuda">Deja 0 series para marcarlo como no realizado.</p>`}`;
   capa.innerHTML = `<div class="velo" role="dialog" aria-modal="true" aria-labelledby="modalTit"><form class="modal editor-reg" id="formEditarReg" novalidate>
-    <div><p class="eyebrow">${esc(r.rutina === LIBRE ? "Entrenamiento libre" : r.rutina)}</p><h3 id="modalTit">Editar ${esc(r.ej.nombre)}</h3></div>
+    <div><p class="eyebrow">${esc(r.rutina === LIBRE ? s.nombreLibre || "Entrenamiento libre" : r.rutina)}</p><h3 id="modalTit">Editar ${esc(r.ej.nombre)}</h3></div>
     ${cuerpo}
     <p class="error" id="errEd" role="alert"></p>
     <div class="acciones" style="justify-content:flex-end"><button type="button" id="mNo">Cancelar</button><button type="submit" class="primario">${ic("check")}Guardar cambios</button></div></form></div>`;
@@ -2334,7 +2372,7 @@ function vistaMejoras() {
     ${necesitaHist ? (o.length ? `<div class="campo"><div class="card-head"><span class="etq">Historiales a consultar (${ui.seleccion.size} de ${o.length})</span>
         <div class="acciones"><button type="button" class="texto chico" data-action="sel-todos">Todos</button><button type="button" class="texto chico" data-action="sel-ninguno">Ninguno</button></div></div>
       <div class="lista-check">${o.slice(0, ui.verSeleccion).map((s) => `<label class="check"><input type="checkbox" data-sel="${esc(s.id)}" ${ui.seleccion.has(s.id) ? "checked" : ""}>
-        <span>${esc(s.fecha)} · ${esc([...Ses.porRutina(s).keys()].join(", "))} · ${Ses.series(s)} series</span></label>`).join("")}</div>
+        <span>${esc(s.fecha)} · ${esc([...Ses.porRutina(s).keys()].map((n) => nombreDe(s, n)).join(", "))} · ${Ses.series(s)} series</span></label>`).join("")}</div>
       ${o.length > ui.verSeleccion ? `<div class="mas-items"><button type="button" class="chico" data-action="ver-mas-seleccion">${ic("plus")}Ver ${Math.min(60, o.length - ui.verSeleccion)} más (quedan ${o.length - ui.verSeleccion})</button></div>` : ""}
       <div class="acciones" style="align-items:flex-end"><div class="campo"><label for="rangoDesde">Desde</label><input type="date" id="rangoDesde" placeholder="AAAA-MM-DD" max="${hoy()}"></div>
         <div class="campo"><label for="rangoHasta">Hasta</label><input type="date" id="rangoHasta" placeholder="AAAA-MM-DD" max="${hoy()}"></div>
@@ -2845,7 +2883,7 @@ const acciones = {
       .map((r) => (r.cardio ? { tipo: "cardio", grupo: "", nombre: r.ej.nombre, series: "3", objetivo: "10", minutos: String(r.cardio.min) }
         : { grupo: r.ej.grupo, nombre: r.ej.nombre, series: String(r.series), objetivo: r.ej.objetivo || objetivoDesde(r.reps) }));
     if (!ejercicios.length) { aviso("Ese entrenamiento no tiene ejercicios realizados para armar una rutina."); return; }
-    Object.assign(ui, { creando: true, editando: null, desdeLibre: s.fecha, desdeBorrador: b.dataset.id === "borrador", nuevaRutina: { nombre: "", objetivo: "", ejercicios } });
+    Object.assign(ui, { creando: true, editando: null, desdeLibre: s.fecha, desdeBorrador: b.dataset.id === "borrador", nuevaRutina: { nombre: libres.length && s.nombreLibre ? s.nombreLibre.toUpperCase() : "", objetivo: "", ejercicios } });
     if (seccionActual() === "rutinas") render(); else ir("rutinas");
     setTimeout(() => { $("#formRutina")?.scrollIntoView({ block: "start" }); $("#rNombre")?.focus({ preventScroll: true }); }, 60);
   },
@@ -2914,6 +2952,7 @@ const acciones = {
   "copiar-sesion": (b) => { const s = estado.historial.find((x) => x.id === b.dataset.id); copiar(textoArchivo(s), s.archivo); },
   "copiar-todo": () => copiar(textoHistorialCompleto(), "historial_completo_mis_entrenamientos"),
   "editar-registro": (b) => editarRegistro(b.dataset.s, Number(b.dataset.i)),
+  "nombre-libre": (b) => editarNombreLibre(b.dataset.s),
   "editar-sesion": (b) => {
     const id = b.dataset.id; ui.abiertos.add(id); ui.editandoSesion = id; render();
     $("#s-" + CSS.escape(id))?.scrollIntoView({ behavior: "smooth", block: "start" }); $("#edFecha")?.focus({ preventScroll: true });

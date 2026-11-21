@@ -131,7 +131,7 @@ Al registrar un ejercicio se puede marcar «Peso distinto en cada serie» o «Pe
 
 ## Editar lo registrado
 
-Todo lo anotado se puede corregir. En **Entrenar**, cada ejercicio ya registrado (entrenamiento libre o rutina) tiene **Editar**, que abre una ventana con sus series, repeticiones y kilos (o minutos, km e intensidad si es cardio); en el entrenamiento libre también se cambia el nombre y el grupo muscular. En **Historial**, cada tarjeta y su detalle tienen **Editar**: permite cambiar la fecha del entrenamiento (el archivo se renombra), editar cada ejercicio y quitar ejercicios (con confirmación; el último no se quita, se elimina el entrenamiento). Un ejercicio de rutina con 0 series queda como «no realizado». Pruebas: `pruebas/editar.js`.
+Todo lo anotado se puede corregir. En **Entrenar**, cada ejercicio ya registrado (entrenamiento libre o rutina) tiene **Editar**, que abre una ventana con sus series, repeticiones y kilos (o minutos, km e intensidad si es cardio); en el entrenamiento libre también se cambia el nombre y el grupo muscular. En **Historial**, cada tarjeta y su detalle tienen **Editar**: permite cambiar la fecha del entrenamiento (el archivo se renombra), editar cada ejercicio y quitar ejercicios (con confirmación; el último no se quita, se elimina el entrenamiento). Un ejercicio de rutina con 0 series queda como «no realizado». El **entrenamiento libre** puede llevar el nombre que la persona elija («Cambiar nombre» en Entrenar y en la edición del historial); se guarda en `nombreLibre` de la sesión y se muestra en tablas, historial y archivo, mientras los registros siguen con `rutina: "ENTRENAMIENTO LIBRE"`. Vacío vuelve al nombre por defecto. Pruebas: `pruebas/editar.js`.
 
 ## Respaldo (copia de seguridad)
 
@@ -149,4 +149,4 @@ La app de escritorio (repositorio MiRutina-App) usa esta misma `index.html`. `np
 - **Seguridad**: contraseñas con PBKDF2-HMAC-SHA256 de 600.000 vueltas (los perfiles anteriores se actualizan solos al entrar), CSP estricta con `upgrade-insecure-requests`, HSTS de 2 años, y aislamiento de origen (COOP/CORP). `npm run seguridad` recalcula la CSP.
 - `npm test` revisa todo lo anterior (`pruebas/publicacion.js`).
 
-**Mi Rutina 1.18.0** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).
+**Mi Rutina 1.18.1** · Camilo Fuenzalida · Creada por **SDT · Soluciones en Desarrollo Tecnológico** · Todos los derechos reservados (ver `LICENCIA.txt`).

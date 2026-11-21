@@ -53,6 +53,13 @@ module.exports = async (BASE, FOTOS) => {
   await p.click('#libreCard [data-action=editar-registro][data-i="0"]'); await p.waitForSelector('#formEditarReg');
   await p.click('#mNo'); ok('Cancelar cierra sin cambiar nada', await p.evaluate(() => !document.querySelector('#formEditarReg') && estado.borrador.registros[0].series === 4));
 
+  // --- Nombre del entrenamiento libre
+  await p.click('#libreCard [data-action=nombre-libre]'); await p.waitForSelector('#formNombreLibre');
+  await p.fill('#nlNombre', 'Piernas del jueves'); await p.click('#formNombreLibre button[type=submit]');
+  await p.waitForFunction(() => !document.querySelector('#formNombreLibre'));
+  ok('Se puede cambiar el nombre del entrenamiento libre', await p.evaluate(() => estado.borrador.nombreLibre === 'Piernas del jueves' && document.querySelector('#tituloLibre').textContent === 'Piernas del jueves'));
+  await p.locator('#libreCard .card-head').screenshot({ path: FOTOS + '/editar-5-nombre.png' });
+  ok('La tabla de Mi entrenamiento usa el nombre nuevo', /MiRutina: Piernas del jueves/.test(await p.textContent('#vista')));
   // --- Ejercicio de una rutina en curso
   await p.evaluate(() => { estado.rutinas = [{ nombre: 'PIERNA', objetivo: 'FUERZA', ejercicios: [{ grupo: 'PIERNAS', nombre: 'SENTADILLA', series: 3, objetivo: '8' }, { tipo: 'cardio', grupo: 'Cardio', nombre: 'TROTADORA', series: 0, objetivo: '-', minutos: 15 }] }]; ui.rutinaActiva = 'PIERNA'; guardar(); render(); });
   await p.fill('#pesoUnico', '80'); await p.click('#formEjercicio button[type=submit]'); await p.waitForFunction(() => estado.borrador.registros.length === 3);
@@ -67,6 +74,10 @@ module.exports = async (BASE, FOTOS) => {
   await p.click('[data-action=finalizar]'); await p.click('#mSi'); await p.waitForFunction(() => location.hash === '#historial'); await p.waitForSelector('.sesion-detalle .barra-sesion');
 
   // --- Historial
+  ok('El historial muestra el nombre elegido', await p.evaluate(() => /Piernas del jueves/.test(document.querySelector('.sesion-item .chips').textContent)));
+  ok('El archivo del entrenamiento usa el nombre elegido', await p.evaluate(() => { const x = textoArchivo(estado.historial[0]); return /MIRUTINA: Piernas del jueves/.test(x) && !/ENTRENAMIENTO LIBRE/.test(x); }));
+  ok('Guardar como rutina propone ese nombre', await p.evaluate(() => { const b = document.querySelector('[data-action=guardar-como-rutina]'); acciones['guardar-como-rutina'](b); const n = ui.nuevaRutina.nombre; acciones['cancelar-rutina'](); location.hash = 'historial'; render(); return n === 'PIERNAS DEL JUEVES'; }));
+  await p.waitForSelector('.sesion-detalle .barra-sesion');
   ok('Cada tarjeta del historial tiene Editar', await p.evaluate(() => [...document.querySelectorAll('.sesion-item')].every((c) => c.querySelector('.sesion-fila [data-action=editar-sesion]'))));
   ok('El detalle abierto también tiene Editar', await p.evaluate(() => !!document.querySelector('.sesion-detalle .barra-sesion [data-action=editar-sesion]')));
   ok('En celular la tarjeta con Editar no desborda', await sinDesborde());
@@ -94,6 +105,12 @@ module.exports = async (BASE, FOTOS) => {
   await p.waitForFunction(() => estado.historial[0].registros.length === 3);
   ok('Quitar pide confirmación y borra el ejercicio', await p.evaluate(() => !estado.historial[0].registros.some((x) => x.ej.nombre === 'Hip abductor')));
 
+  await p.click('.edicion-sesion [data-action=nombre-libre]'); await p.waitForSelector('#formNombreLibre');
+  await p.fill('#nlNombre', 'pierna'); await p.click('#formNombreLibre button[type=submit]');
+  ok('No acepta el nombre de una rutina existente', /Ya tienes una rutina llamada/.test(await p.textContent('#errNl')));
+  await p.fill('#nlNombre', 'Tren inferior'); await p.click('#formNombreLibre button[type=submit]'); await p.waitForFunction(() => !document.querySelector('#formNombreLibre'));
+  ok('Desde el historial también se cambia el nombre', await p.evaluate(() => estado.historial[0].nombreLibre === 'Tren inferior' && /Tren inferior/.test(document.querySelector('.nombre-libre-ses').textContent)));
+  ok('El respaldo conserva el nombre', await p.evaluate(() => Respaldo.sanear(JSON.parse(JSON.stringify(estado))).historial[0].nombreLibre === 'Tren inferior'));
   await p.fill('#edFecha', '2027-01-01'); await p.click('#formFechaSesion button[type=submit]');
   ok('No acepta una fecha futura', /no puede ser futura/.test(await p.textContent('#errFechaSes')));
   await p.evaluate(() => { const s = { id: 'otra', fecha: '2026-11-10', archivo: 'entrenamiento_2026-11-10.txt', registros: [{ rutina: LIBRE, ej: { grupo: 'Pecho', nombre: 'Press', series: 1, objetivo: '10' }, series: 1, reps: '10', pesos: '40' }] }; estado.historial.push(s); guardar(); render(); });
@@ -104,6 +121,11 @@ module.exports = async (BASE, FOTOS) => {
   await p.click('[data-action=terminar-edicion]');
   ok('Listo vuelve al detalle con los datos nuevos', await p.evaluate(() => !document.querySelector('#formFechaSesion') && /22 min · 3.5 km · intensidad alta/.test(document.querySelector('#vista').innerText)));
 
+  await p.evaluate(() => { ui.abiertos.add('otra'); ui.editandoSesion = 'otra'; render(); });
+  await p.evaluate(() => { ui.editandoSesion = estado.historial[0].id; render(); });
+  await p.click('.edicion-sesion [data-action=nombre-libre]'); await p.fill('#nlNombre', ''); await p.click('#formNombreLibre button[type=submit]');
+  await p.waitForFunction(() => !document.querySelector('#formNombreLibre'));
+  ok('Vacío vuelve a «Entrenamiento libre»', await p.evaluate(() => !('nombreLibre' in estado.historial[0]) && /ENTRENAMIENTO LIBRE/.test(textoArchivo(estado.historial[0]))));
   await p.evaluate(() => { ui.abiertos.add('otra'); ui.editandoSesion = 'otra'; render(); });
   ok('Con un solo ejercicio no se puede quitar (se elimina el entrenamiento)', await p.evaluate(() => document.querySelector('#s-otra [data-action=quitar-registro]').disabled));
   ok('El respaldo acepta los datos editados', await p.evaluate(() => Respaldo.sanear(JSON.parse(JSON.stringify(estado))).historial.length === 2));

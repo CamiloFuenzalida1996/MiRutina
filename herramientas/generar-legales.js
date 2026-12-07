@@ -73,7 +73,7 @@ const ELIMINAR = `
 <h4>Qué datos se conservan</h4>
 <p>Ninguno. Mi Rutina guarda tus datos solo en tu dispositivo, cifrados; no tenemos servidores con copias de tu información, así que no existe un periodo de retención adicional.</p>
 <h4>Si no puedes entrar a tu perfil</h4>
-<p>Como los datos están únicamente en tu dispositivo, también se eliminan por completo si desinstalas la app o borras sus datos: en Android, <b>Ajustes → Aplicaciones → Mi Rutina → Almacenamiento → Borrar datos</b>; en el navegador, borrando los datos del sitio.</p>
+<p>Como los datos están únicamente en tu dispositivo, también se eliminan por completo si desinstalas la app o borras sus datos: en Android, <b>Ajustes → Aplicaciones → Mi Rutina → Almacenamiento → Borrar datos</b>; en iPhone, manteniendo presionado el ícono de Mi Rutina y eligiendo <b>Eliminar app</b> (y en Safari, <b>Ajustes → Apps → Safari → Avanzado → Datos de sitios web</b>); en el navegador, borrando los datos del sitio.</p>
 <h4>Contacto</h4>
 <p>Para cualquier consulta o solicitud sobre tus datos, escribe a ${CONTACTO_PRIVACIDAD}. Respondemos dentro de 30 días corridos.</p>`;
 

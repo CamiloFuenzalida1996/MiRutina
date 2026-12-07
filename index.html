@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-DgwWFdP9dqjPXcBHoxsK7/zXwJdE0K7bEcU2ph+DnXw=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-8WNAcKQSzbMooEC4nLcMqApw/QDWIDshZ9e3vxUgqzw=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -60,7 +60,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);font-varia
 .nav a:hover{background:var(--surface-2);color:var(--ink)}
 .nav a[aria-current="page"]{background:var(--surface);color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
 .nav .punto{width:8px;height:8px;border-radius:50%;background:var(--agent);margin-left:auto}
-main{padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));min-width:0}
+main{padding-block:calc(28px + env(safe-area-inset-top,0px)) 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));min-width:0}
 .contenido{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
 @media (max-width:760px){
   .app{grid-template-columns:minmax(0,1fr)}
@@ -70,8 +70,15 @@ main{padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px)
   .nav a{flex-direction:column;gap:2px;padding:6px 4px;font-size:.68rem;flex:1;justify-content:center;position:relative}
   .nav a[aria-current="page"]{background:none;box-shadow:inset 0 2px 0 var(--accent);border-radius:0}
   .nav .punto{position:absolute;top:6px;right:calc(50% - 16px);margin:0}
-  main{padding-block:18px calc(96px + env(safe-area-inset-bottom,0px))}
+  main{padding-block:calc(18px + env(safe-area-inset-top,0px)) calc(96px + env(safe-area-inset-bottom,0px))}
 }
+/* iPhone / iPad (Safari): sin zoom automático al tocar un campo (pasa con letra menor a 16px),
+   campos de fecha con el mismo alto que los demás y sin destello gris al tocar. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+a,button,label{-webkit-tap-highlight-color:transparent}
+@supports (-webkit-touch-callout:none){input,select,textarea{font-size:16px}}
+input[type="date"]{-webkit-appearance:none;appearance:none;display:block;text-align:left}
+input[type="date"]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 /* ---------- tipografía ---------- */
 h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.1;margin:0;text-wrap:balance;letter-spacing:.02em}
 h3{text-transform:uppercase}
@@ -416,7 +423,7 @@ tr.total td{font-weight:700;background:var(--bg);color:var(--accent)}
 .segmentado b{font-weight:600}
 .segmentado span{font-size:.82rem;color:var(--muted)}
 /* ---------- modal y aviso ---------- */
-.velo{position:fixed;inset:0;background:rgba(0,0,0,.72);display:grid;place-items:center;z-index:50;padding:16px}
+.velo{position:fixed;inset:0;background:rgba(0,0,0,.72);display:grid;place-items:center;z-index:50;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .modal{background:var(--surface);border-radius:14px;max-width:460px;width:100%;padding:22px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .modal textarea{width:100%;min-height:220px;font:.8rem ui-monospace,Consolas,monospace;background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px}
 .modal.ancho{max-width:720px}
@@ -439,6 +446,7 @@ tr.total td{font-weight:700;background:var(--bg);color:var(--accent)}
 .medidor.alto i{background:#ff6b6b}
 .mas-items{display:flex;justify-content:center;margin-top:4px}
 .pasos{margin:8px 0;padding-left:22px;line-height:1.7}
+.ic-ios{width:18px;height:18px;vertical-align:-3px;color:var(--accent)}
 main .contenido{position:relative}
 .descarga-movil{display:none}
 @media (max-width:760px){.descarga-movil:not([hidden]){display:inline-flex;position:absolute;top:2px;right:0;border-color:var(--accent);color:var(--accent)}.marca-movil.con-descarga{padding-right:118px}}
@@ -2388,6 +2396,10 @@ const Instalar = (() => {
   const instalada = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   const ios = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const android = () => /android/i.test(navigator.userAgent);
+  // En iPhone solo Safari (y desde iOS 16.4 también Chrome, Edge y Firefox) puede agregar la app a la pantalla de inicio;
+  // los navegadores dentro de otras apps (Instagram, WhatsApp, Facebook…) no.
+  const iosDentroDeApp = () => /FBAN|FBAV|Instagram|Line\/|WhatsApp|Twitter|LinkedInApp|GSA\//i.test(navigator.userAgent);
+  const iosOtroNavegador = () => /CriOS|FxiOS|EdgiOS|OPiOS/i.test(navigator.userAgent);
   const web = () => !window.javaApp && !Disco.escritorio;      // versión web (no la app de escritorio)
   const archivo = () => location.protocol === "file:";         // abierto con doble clic: no se puede instalar
   const enLinea = () => /^https?:$/.test(location.protocol);
@@ -2395,6 +2407,10 @@ const Instalar = (() => {
   window.addEventListener("appinstalled", () => { pedido = null; if (typeof render === "function") render(); });
   if (web() && enLinea() && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch((e) => console.warn("Sin modo sin conexión: " + e.message)));
+  }
+  // Pide que el navegador no borre los datos por falta de espacio o de uso (en iPhone lo concede a la app instalada).
+  if (web() && enLinea() && navigator.storage && navigator.storage.persist) {
+    window.addEventListener("load", () => { try { navigator.storage.persisted().then((ya) => ya || navigator.storage.persist()).catch(() => {}); } catch (e) { /* nada */ } });
   }
   const direccion = () => location.origin + location.pathname;
   return {
@@ -2404,10 +2420,11 @@ const Instalar = (() => {
       if (!this.visible()) return "";
       if (archivo()) return `<div class="card instalar"><div><b>Descarga Mi Rutina en tu Android</b><p class="muted">Queda como app en tu pantalla de inicio y funciona sin internet.</p></div>
         <button class="primario" data-action="instalar-app">${ic("arrow")}Descargar Mi Rutina para Android</button></div>`;
-      if (ios()) return `<div class="card instalar"><div><b>Lleva Mi Rutina en tu iPhone</b><p class="muted">En Safari toca <b>Compartir</b> y luego <b>Agregar a inicio</b>.</p></div></div>`;
+      if (ios()) return `<div class="card instalar"><div><b>Instala Mi Rutina en tu iPhone</b><p class="muted">Queda en tu pantalla de inicio, se abre a pantalla completa y funciona sin internet. Instalada, Safari no borra tus datos aunque pasen días sin usarla.</p></div>
+        <button class="primario" data-action="instalar-app">${ic("arrow")}Instalar en iPhone</button></div>`;
       if (pedido || android()) return `<div class="card instalar"><div><b>Descarga Mi Rutina en tu Android</b><p class="muted">Queda como app en tu pantalla de inicio y funciona sin internet.</p></div>
         <button class="primario" data-action="instalar-app">${ic("arrow")}Descargar Mi Rutina para Android</button></div>`;
-      return `<div class="card instalar"><div><b>Mi Rutina para tu celular Android</b><p class="muted">Abre <b>${esc(direccion())}</b> en Chrome de tu celular y toca <b>Descargar Mi Rutina para Android</b>.</p></div>
+      return `<div class="card instalar"><div><b>Mi Rutina para tu celular</b><p class="muted">Abre <b>${esc(direccion())}</b> en tu celular: en <b>Android</b> con Chrome y toca <b>Descargar</b>; en <b>iPhone</b> con Safari y toca <b>Instalar en iPhone</b>.</p></div>
         <button data-action="copiar-enlace">${ic("copy")}Copiar enlace</button></div>`;
     },
     async instalar() {
@@ -2418,6 +2435,7 @@ const Instalar = (() => {
           <p class="ayuda">Para probarla en tu computador: en esta carpeta ejecuta <b>python -m http.server 8000</b> y abre <b>http://localhost:8000</b>.</p>`);
         return;
       }
+      if (ios()) { this.instruccionesIos(); return; }
       if (pedido) {
         pedido.prompt();
         const r = await pedido.userChoice; pedido = null; render();
@@ -2428,6 +2446,21 @@ const Instalar = (() => {
       modalInstalar("Descargar Mi Rutina en Android", `<ol class="pasos"><li>Abre esta página en <b>Chrome</b>.</li><li>Toca el menú <b>⋮</b> (arriba a la derecha).</li>
         <li>Elige <b>Instalar aplicación</b> o <b>Agregar a la pantalla principal</b>.</li><li>Confirma con <b>Instalar</b>: Mi Rutina aparecerá junto a tus apps.</li></ol>
         <p class="ayuda">La página debe abrirse con <b>https://</b> para poder instalarla.</p>`);
+    },
+    instruccionesIos() {
+      const compartir = `<svg class="ic-ios" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>`;
+      if (iosDentroDeApp()) {
+        modalInstalar("Instalar Mi Rutina en iPhone", `<p class="muted">Abriste el enlace dentro de otra app (por ejemplo Instagram o WhatsApp), y desde ahí no se puede instalar.</p>
+          <ol class="pasos"><li>Toca <b>Copiar enlace</b> aquí abajo.</li><li>Abre <b>Safari</b>, pega el enlace en la barra de direcciones y ábrelo.</li><li>Vuelve a tocar <b>Instalar en iPhone</b> y sigue los pasos.</li></ol>
+          <div class="acciones"><button type="button" data-action="copiar-enlace">${ic("copy")}Copiar enlace</button></div>`);
+        return;
+      }
+      modalInstalar("Instalar Mi Rutina en iPhone", `<ol class="pasos">
+          <li>Toca el botón <b>Compartir</b> ${compartir} ${iosOtroNavegador() ? "(en Chrome o Edge está en la barra de direcciones o en el menú <b>⋯</b>)" : "(en la barra de Safari, abajo o arriba; si no lo ves, toca <b>⋯</b>)"}.</li>
+          <li>Desliza hacia abajo y elige <b>Agregar a pantalla de inicio</b> (si no aparece, toca <b>Ver más</b>).</li>
+          <li>Si aparece la opción <b>Abrir como app web</b>, déjala activada. Toca <b>Agregar</b>.</li>
+          <li>Abre <b>Mi Rutina</b> desde su ícono en tu pantalla de inicio.</li></ol>
+        <p class="ayuda">${iosOtroNavegador() ? "Si tu navegador no muestra la opción, abre esta página en <b>Safari</b>. " : ""}Tus datos quedan en este iPhone. Si ya entrenaste en Safari, crea un <b>respaldo</b> en Perfil y restáuralo en la app instalada: en iPhone, Safari y la app instalada guardan sus datos por separado.</p>`);
     },
     copiarEnlace() { copiar(direccion(), "enlace de Mi Rutina"); },
   };

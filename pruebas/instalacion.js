@@ -39,7 +39,7 @@ module.exports = async (BASE, FOTOS) => {
   ok('abre sin internet y conserva el perfil', await p.evaluate(() => !!document.querySelector('#formEntrar')));
   await ctx.setOffline(false);
   const ios = await b.newContext({ ...devices['iPhone 14'] }); const pi = await ios.newPage(); await pi.goto(BASE + '/'); await pi.waitForSelector('#vista > *');
-  ok('iPhone: muestra "Agregar a inicio"', (await pi.textContent('body')).includes('Agregar a inicio'));
+  ok('iPhone: ofrece Instalar en iPhone', (await pi.textContent('body')).includes('Instalar en iPhone'));
   await pi.screenshot({ path: FOTOS + '/23-iphone.png' });
   ok('sin errores de JavaScript', errores.length === 0, errores.join(' | '));
   console.log(r.join('\n')); await b.close();

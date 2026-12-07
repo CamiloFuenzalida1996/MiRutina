@@ -30,12 +30,12 @@ module.exports = async (BASE) => {
     const viejo = new Date(lunes); viejo.setDate(viejo.getDate() - 40);
     window.__lunes = f(lunes);
     estado.historial = [
-      { id: 'a', fecha: f(lunes), archivo: 'x', registros: [
+      { id: 'a', fecha: f(new Date()), archivo: 'x', registros: [
         { rutina: 'TORSO', ej: E[0], series: 3, reps: '10,10,10', pesos: '40,50,60' },            // pecho: 30 reps, 1500 kg → 50 prom
         { rutina: 'TORSO', ej: E[1], series: 2, reps: '8,8', pesos: '30' },                        // espalda: 16 reps → 30 prom
         { rutina: 'TORSO', ej: E[2], series: 0, reps: '-', pesos: '-' },                            // hombros: no realizado
         { rutina: 'TORSO', ej: E[3], series: 0, reps: '-', pesos: '-', cardio: { min: 15, km: 2.5, int: 'Media' } }] },
-      { id: 'b', fecha: f(lunes), archivo: 'x', registros: [
+      { id: 'b', fecha: f(new Date()), archivo: 'x', registros: [
         { rutina: 'ENTRENAMIENTO LIBRE', ej: ej('PECHO', 'APERTURAS', 2, '12'), series: 2, reps: '12,12', pesos: '10' }, // pecho +24 reps, +240 kg
         { rutina: 'ENTRENAMIENTO LIBRE', ej: ca('BICICLETA', 20), series: 0, reps: '-', pesos: '-', cardio: { min: 20 } }] },
       { id: 'c', fecha: f(viejo), archivo: 'x', registros: [

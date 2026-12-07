@@ -129,6 +129,10 @@ Inicio muestra, por grupo muscular, las series, repeticiones y kilos promedio po
 
 Al registrar un ejercicio se puede marcar «Peso distinto en cada serie» o «Peso distinto en cada repetición» (son excluyentes). En el segundo caso cada serie muestra un casillero de kilos por repetición. El registro guarda `pesosRep` ("50/47.5/45,60/55": series separadas por coma, repeticiones por barra) y deja en `pesos` el promedio de cada serie, así el resto de la app sigue funcionando igual. Pruebas: `pruebas/porrep.js`.
 
+## iPhone
+
+Mi Rutina funciona en iPhone y iPad como app web instalable (Safari no permite instalar apps fuera de la App Store, pero sí agregarlas a la pantalla de inicio, donde se abren a pantalla completa y sin internet). En iPhone la app muestra **Instalar en iPhone**, que explica los pasos: **Compartir → Agregar a pantalla de inicio → Agregar**. Si el enlace se abrió dentro de Instagram, WhatsApp u otra app, pide abrirlo en Safari (con botón para copiar el enlace); en Chrome o Edge de iPhone indica dónde está Compartir. Además: el contenido respeta la muesca y la barra de inicio (áreas seguras), los campos usan letra de 16 px para que Safari no haga zoom al escribir, los campos de fecha tienen el mismo alto que el resto y se pide almacenamiento persistente para que el navegador no borre los datos. En iPhone, Safari y la app instalada guardan sus datos por separado: para pasar de uno a otro se usa el respaldo cifrado. Requiere iOS 15.4 o superior. Pruebas: `pruebas/iphone.js` (emulación de iPhone).
+
 ## Editar lo registrado
 
 Todo lo anotado se puede corregir. En **Entrenar**, cada ejercicio ya registrado (entrenamiento libre o rutina) tiene **Editar**, que abre una ventana con sus series, repeticiones y kilos (o minutos, km e intensidad si es cardio); en el entrenamiento libre también se cambia el nombre y el grupo muscular. En **Historial**, cada tarjeta y su detalle tienen **Editar**: permite cambiar la fecha del entrenamiento (el archivo se renombra), editar cada ejercicio y quitar ejercicios (con confirmación; el último no se quita, se elimina el entrenamiento). Un ejercicio de rutina con 0 series queda como «no realizado». El **entrenamiento libre** puede llevar el nombre que la persona elija («Cambiar nombre» en Entrenar y en la edición del historial); se guarda en `nombreLibre` de la sesión y se muestra en tablas, historial y archivo, mientras los registros siguen con `rutina: "ENTRENAMIENTO LIBRE"`. Vacío vuelve al nombre por defecto. Pruebas: `pruebas/editar.js`.
@@ -149,4 +153,4 @@ La app de escritorio (repositorio MiRutina-App) usa esta misma `index.html`. `np
 - **Seguridad**: contraseñas con PBKDF2-HMAC-SHA256 de 600.000 vueltas (los perfiles anteriores se actualizan solos al entrar), CSP estricta con `upgrade-insecure-requests`, HSTS de 2 años, y aislamiento de origen (COOP/CORP). `npm run seguridad` recalcula la CSP.
 - `npm test` revisa todo lo anterior (`pruebas/publicacion.js`).
 
-**Mi Rutina 1.18.2** · Camilo Fuenzalida · Todos los derechos reservados (ver `LICENCIA.txt`).
+**Mi Rutina 1.19.0** · Camilo Fuenzalida · Todos los derechos reservados (ver `LICENCIA.txt`).

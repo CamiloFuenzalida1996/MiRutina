@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-iQpnkj8Ig7ASkgbi8hCkcqHRYE21ttfYNG2VtCy5xGk=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-LhwXU9Uu5v7ZyvaHmWRvkAMiOx9G+8OKveGNk/l2aqg=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -446,6 +446,7 @@ tr.total td{font-weight:700;background:var(--bg);color:var(--accent)}
 .medidor.alto i{background:#ff6b6b}
 .mas-items{display:flex;justify-content:center;margin-top:4px}
 .pasos{margin:8px 0;padding-left:22px;line-height:1.7}
+.aviso-mudanza{border-color:var(--accent)}
 .plus-card{border-color:var(--accent);background:linear-gradient(180deg,rgba(255,214,0,.07),transparent 70%),var(--surface)}
 .plus-card.activo{background:var(--surface)}
 .ic-ios{width:18px;height:18px;vertical-align:-3px;color:var(--accent)}
@@ -1631,7 +1632,7 @@ function renderNav() {
 function render() {
   const v = $("#vista");
   $("#app").classList.toggle("sin-sesion", !estado);
-  if (!estado) { Tour.cerrar(); $("#nav").innerHTML = ""; $("#descargaMovil").hidden = true; v.innerHTML = vistaAcceso(); $(".acceso form input:not([type=checkbox]):not([hidden])")?.focus({ preventScroll: true }); return; }
+  if (!estado) { Tour.cerrar(); $("#nav").innerHTML = ""; $("#descargaMovil").hidden = true; v.innerHTML = Mudanza.html() + vistaAcceso(); $(".acceso form input:not([type=checkbox]):not([hidden])")?.focus({ preventScroll: true }); return; }
   renderNav();
   if (Plus.aplica()) {
     if (/[?&]plus=volver/.test(location.search)) {
@@ -1645,7 +1646,7 @@ function render() {
       setTimeout(() => intentar(4), 1500);
     } else Plus.revisar();
   }
-  v.innerHTML = { inicio: vistaInicio, entrenar: vistaEntrenar, rutinas: vistaRutinas, historial: vistaHistorial, mejoras: vistaMejoras, perfil: vistaPerfil }[seccionActual()]();
+  v.innerHTML = Mudanza.html() + { inicio: vistaInicio, entrenar: vistaEntrenar, rutinas: vistaRutinas, historial: vistaHistorial, mejoras: vistaMejoras, perfil: vistaPerfil }[seccionActual()]();
   if (seccionActual() === "entrenar") prepararFormEjercicio();
   Tour.reubicar();
 }
@@ -3031,6 +3032,8 @@ function vistaPerfil() {
 // ---------------------------------------------------------------------
 const acciones = {
   ir: (b) => ir(b.dataset.a),
+  "mudanza-abrir": () => { location.href = "https://" + DOMINIO + "/"; },
+  "mudanza-respaldo": () => { ir("perfil"); setTimeout(() => $("#tarjetaRespaldo")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); },
   "ver-sesion": (b) => {
     ui.abiertos.add(b.dataset.id); ui.filtroFecha = "";
     const pos = ordenar(estado.historial).reverse().findIndex((s) => s.id === b.dataset.id);
@@ -3571,6 +3574,33 @@ if (Disco.escritorio) {
 }
 alertaDatos(null);
 // Sesión recordada: si este dispositivo tenía la sesión abierta, entra directo (sin pedir la contraseña).
+// ---------------------------------------------------------------------
+// DOMINIO PROPIO: mirutinaapp.cl
+// La dirección antigua (mirutina-at5.pages.dev) sigue funcionando. Quien llega ahí sin datos guardados
+// se va directo al dominio nuevo; quien ya tiene datos ve un aviso para llevarlos con su respaldo
+// (los datos del navegador quedan atados a cada dirección, por eso no se redirige a la fuerza).
+// ---------------------------------------------------------------------
+const DOMINIO = "mirutinaapp.cl";
+// Se enciende cuando el dominio ya responde en Cloudflare (antes, redirigir mandaría a una dirección que no carga).
+const MUDANZA_ACTIVA = false;
+const Mudanza = (() => {
+  const h = location.hostname, nueva = () => "https://" + DOMINIO + location.pathname + location.search + location.hash;
+  let pendiente = false;
+  if (h === "www." + DOMINIO) location.replace(nueva());
+  else if (MUDANZA_ACTIVA && h === "mirutina-at5.pages.dev") {
+    let tieneDatos = false;
+    try { tieneDatos = Object.keys(leerAlmacen().perfiles).length > 0; } catch (e) { /* sin almacenamiento */ }
+    if (tieneDatos) pendiente = true; else location.replace(nueva());
+  }
+  return {
+    pendiente: () => pendiente,
+    html: () => !pendiente ? "" : `<div class="card aviso-mudanza" role="note"><p class="eyebrow con-ic">${ic("arrow")}Nueva dirección</p>
+      <h3>Mi Rutina ahora está en ${DOMINIO}</h3>
+      <p class="muted">Tus datos están guardados en esta dirección antigua. Para llevarlos: <b>1.</b> crea un respaldo (Perfil → Respaldo), <b>2.</b> abre ${DOMINIO} y entra con tu mismo correo, <b>3.</b> restaura el respaldo. Si instalaste la app, instálala de nuevo desde ${DOMINIO}. Esta dirección seguirá funcionando mientras te cambias.</p>
+      <div class="acciones">${estado ? `<button class="primario" data-action="mudanza-respaldo">${ic("check")}Crear mi respaldo</button>` : ""}<button data-action="mudanza-abrir">${ic("arrow")}Abrir ${DOMINIO}</button></div></div>`,
+  };
+})();
+
 (async () => {
   const id = await Seguridad.restaurar().catch(() => null);
   if (id && almacen.perfiles[id] && !necesitaTerminos(id)) {
@@ -3581,7 +3611,7 @@ alertaDatos(null);
 
 // Estadísticas anónimas de visitas (Cloudflare Web Analytics): sin cookies ni datos personales.
 // Solo en los sitios publicados; nunca al abrir la app como archivo ni en pruebas locales.
-if (/(^|\.)mirutina-at5\.pages\.dev$|\.github\.io$/.test(location.hostname)) {
+if (/(^|\.)mirutina-at5\.pages\.dev$|^mirutinaapp\.cl$|\.github\.io$/.test(location.hostname)) {
   const s = document.createElement("script");
   s.defer = true; s.src = "https://static.cloudflareinsights.com/beacon.min.js";
   s.dataset.cfBeacon = JSON.stringify({ token: "8983e7201414438ea119309ec7679807" });

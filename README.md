@@ -22,7 +22,7 @@ App para crear rutinas de entrenamiento, registrar cada sesión (series, repetic
 
 ## Estadísticas
 
-- **Visitas a la web:** Cloudflare Web Analytics (panel de Cloudflare → Web analytics → mirutina-at5.pages.dev). Es anónimo: sin cookies ni datos personales. Solo se carga en los sitios publicados, y la CSP autoriza únicamente `static.cloudflareinsights.com` y `cloudflareinsights.com`.
+- **Visitas a la web:** Cloudflare Web Analytics (panel de Cloudflare → Web analytics; cuenta mirutinaapp.cl y la dirección antigua). Es anónimo: sin cookies ni datos personales. Solo se carga en los sitios publicados, y la CSP autoriza únicamente `static.cloudflareinsights.com` y `cloudflareinsights.com`.
 
 ## Probarla en tu computador
 
@@ -42,14 +42,16 @@ Luego abre `http://localhost:8000` (o la dirección que indique `serve`) en Chro
 
 ## Publicarla
 
-1. Está publicada en **Cloudflare Pages** (proyecto `mirutina`, https://mirutina-at5.pages.dev), conectado a este repositorio **privado**: cada cambio que llega a la rama `main` se publica solo en unos segundos. Si algún día la mueves, sirve cualquier hosting estático con **HTTPS** (sin HTTPS no se puede instalar en el celular).
+1. Está publicada en **Cloudflare Pages** (proyecto `mirutina`) con su dominio propio **https://mirutinaapp.cl** (inscrito en NIC Chile; DNS en Cloudflare; `www` lleva al dominio sin www). La dirección antigua https://mirutina-at5.pages.dev sigue funcionando, conectado a este repositorio **privado**: cada cambio que llega a la rama `main` se publica solo en unos segundos. Si algún día la mueves, sirve cualquier hosting estático con **HTTPS** (sin HTTPS no se puede instalar en el celular).
 2. Si el hosting es Apache y el manifest no carga, agrega en `.htaccess`:
    ```
    AddType application/manifest+json .webmanifest
    ```
 3. **Cada vez que publiques cambios**, sube el número de `VERSION` en `sw.js` (por ejemplo `mirutina-1.1.1`): así los celulares que ya la instalaron reciben la actualización.
 
-> La antigua dirección de GitHub Pages (`camilofuenzalida1996.github.io/MiRutina`) ya no funciona: GitHub Pages gratis exige repositorio público y este es privado. La dirección oficial es https://mirutina-at5.pages.dev.
+> La antigua dirección de GitHub Pages (`camilofuenzalida1996.github.io/MiRutina`) ya no funciona: GitHub Pages gratis exige repositorio público y este es privado. La dirección oficial es https://mirutinaapp.cl.
+
+> **Mudanza a mirutinaapp.cl:** los datos del navegador quedan atados a cada dirección. Por eso quien entra a la dirección antigua *sin* datos guardados va directo a mirutinaapp.cl, y quien *tiene* datos ve un aviso para llevarlos con su respaldo (Perfil → Respaldo → restaurar en mirutinaapp.cl). Pruebas: `pruebas/dominio.js`.
 
 ## Instalarla en el celular
 
@@ -163,4 +165,4 @@ La app de escritorio (repositorio MiRutina-App) usa esta misma `index.html`. `np
 - **Seguridad**: contraseñas con PBKDF2-HMAC-SHA256 de 600.000 vueltas (los perfiles anteriores se actualizan solos al entrar), CSP estricta con `upgrade-insecure-requests`, HSTS de 2 años, y aislamiento de origen (COOP/CORP). `npm run seguridad` recalcula la CSP.
 - `npm test` revisa todo lo anterior (`pruebas/publicacion.js`).
 
-**Mi Rutina 1.20.0** · Camilo Fuenzalida · Todos los derechos reservados (ver `LICENCIA.txt`).
+**Mi Rutina 1.21.0** · Camilo Fuenzalida · Todos los derechos reservados (ver `LICENCIA.txt`).

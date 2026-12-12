@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-OOCZ9ZUDmHNrjWajWF/IwEY0izEJHOvbBBKc2dpyzHI=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-vr3ticAZaUTitpGJqXJ/ZL2H4KdacZDn8/lI46m8oyE=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -3592,7 +3592,7 @@ alertaDatos(null);
 // ---------------------------------------------------------------------
 const DOMINIO = "mirutinaapp.cl";
 // Se enciende cuando el dominio ya responde en Cloudflare (antes, redirigir mandaría a una dirección que no carga).
-const MUDANZA_ACTIVA = false;
+const MUDANZA_ACTIVA = true;
 const Mudanza = (() => {
   const h = location.hostname, nueva = () => "https://" + DOMINIO + location.pathname + location.search + location.hash;
   let pendiente = false;

@@ -1,6 +1,7 @@
 // Servidor de Mi Rutina (Cloudflare Pages Functions, misma dirección que la app: /api/...).
-// Maneja las cuentas de Mi Rutina Plus, la prueba gratis de 7 días y la suscripción mensual con Mercado Pago.
-// Los entrenamientos NO pasan por aquí: siguen guardados solo en el teléfono de cada persona.
+// Maneja las cuentas de Mi Rutina Plus, la prueba gratis de 7 días, la suscripción mensual con Mercado Pago
+// y la sincronización entre dispositivos (Plus). La copia de la nube llega CIFRADA desde el teléfono con la
+// contraseña de Plus de cada persona: el servidor guarda un bloque ilegible y nunca recibe la llave.
 //
 // Configuración en Cloudflare (Pages → mirutina → Settings):
 //   - Enlace D1 llamado DB (la base de datos crea sus tablas sola).
@@ -14,7 +15,9 @@ const DIAS_GRACIA = 3;          // margen si Mercado Pago se demora en cobrar
 const DIAS_SESION = 180;
 const REVISAR_CADA = 6 * 3600 * 1000;
 const DIA = 86400000;
-const MOTIVO_COBRO = "Mi Rutina Plus: Mi Coach y Mejoras";
+const MOTIVO_COBRO = "Mi Rutina Plus: Mi Coach, Mejoras y sincronización";
+const MAX_NUBE = 1900000;       // caracteres de la copia cifrada (D1 admite hasta 2 MB por fila)
+const DIAS_NUBE = 90;           // la copia se borra 90 días después de terminar el acceso a Plus
 
 const ESQUEMA = [
   `CREATE TABLE IF NOT EXISTS cuentas (id TEXT PRIMARY KEY, correo TEXT UNIQUE NOT NULL, sal TEXT NOT NULL, hash TEXT NOT NULL,
@@ -23,6 +26,8 @@ const ESQUEMA = [
   `CREATE TABLE IF NOT EXISTS intentos (clave TEXT PRIMARY KEY, n INTEGER NOT NULL, desde INTEGER NOT NULL)`,
   // Correos (solo su huella, no el correo) que ya usaron la prueba gratis, aunque borren su cuenta.
   `CREATE TABLE IF NOT EXISTS pruebas_usadas (huella TEXT PRIMARY KEY)`,
+  // Copia cifrada de los datos de cada cuenta (sincronización). version sube en 1 con cada cambio.
+  `CREATE TABLE IF NOT EXISTS nube (cuenta TEXT PRIMARY KEY, version INTEGER NOT NULL, datos TEXT NOT NULL, actualizado INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS sesiones_cuenta ON sesiones(cuenta)`,
   `CREATE INDEX IF NOT EXISTS cuentas_sub ON cuentas(sub_id)`,
 ];
@@ -211,7 +216,56 @@ async function borrar(request, env, db) {
     try { await mp(env, "PUT", "/preapproval/" + encodeURIComponent(c.sub_id), { status: "cancelled" }); }
     catch (e) { return error(502, "No pudimos cancelar tu suscripción en Mercado Pago. Intenta de nuevo; tu cuenta no se borró."); }
   }
-  await db.batch([db.prepare("DELETE FROM sesiones WHERE cuenta = ?").bind(c.id), db.prepare("DELETE FROM cuentas WHERE id = ?").bind(c.id)]);
+  await db.batch([db.prepare("DELETE FROM sesiones WHERE cuenta = ?").bind(c.id), db.prepare("DELETE FROM nube WHERE cuenta = ?").bind(c.id),
+    db.prepare("DELETE FROM cuentas WHERE id = ?").bind(c.id)]);
+  return json({ ok: true });
+}
+// ---------------------------------------------------------------- sincronización (copia cifrada)
+let ultimaLimpieza = 0;
+/** Borra las copias de cuentas que llevan más de 90 días sin acceso a Plus (como mucho una vez por hora). */
+async function limpiarNube(db) {
+  if (Date.now() - ultimaLimpieza < 3600 * 1000) return;
+  ultimaLimpieza = Date.now();
+  const limite = Date.now() - (DIAS_NUBE + DIAS_GRACIA) * DIA;
+  await db.prepare("DELETE FROM nube WHERE cuenta IN (SELECT id FROM cuentas WHERE prueba_hasta < ? AND COALESCE(pagado_hasta, 0) < ?)").bind(limite, limite).run();
+}
+/** Solo se acepta el sobre cifrado que arma la app: { v, z, iv, d }. Nada en claro. */
+function sobreValido(t) {
+  let o; try { o = JSON.parse(t); } catch (e) { return false; }
+  return Boolean(o && typeof o === "object" && !Array.isArray(o) && o.v === 1 && typeof o.iv === "string" && /^[A-Za-z0-9+/=]{16}$/.test(o.iv)
+    && typeof o.d === "string" && /^[A-Za-z0-9+/=]+$/.test(o.d) && Object.keys(o).every((k) => ["v", "z", "iv", "d"].includes(k)));
+}
+async function nubeLeer(request, env, db) {
+  const c = await autenticar(request, db);
+  if (!c) return error(401, "Tu sesión de Mi Rutina Plus expiró. Vuelve a entrar.");
+  await limpiarNube(db);
+  const f = await db.prepare("SELECT version, datos, actualizado FROM nube WHERE cuenta = ?").bind(c.id).first();
+  return json(f ? { version: f.version, datos: f.datos, actualizado: f.actualizado } : { version: 0 });
+}
+async function nubeGuardar(request, env, db) {
+  const c = await autenticar(request, db);
+  if (!c) return error(401, "Tu sesión de Mi Rutina Plus expiró. Vuelve a entrar.");
+  if (!estadoDe(c, env).acceso) return error(402, "La sincronización es parte de Mi Rutina Plus. Suscríbete para seguir sincronizando.");
+  if (await limitar(db, "sync:" + c.id, 300, 3600 * 1000)) return error(429, "Demasiadas sincronizaciones seguidas. Espera un rato.");
+  const t = await request.text();
+  if (t.length > MAX_NUBE + 1000) return error(413, "Tus datos superan el tamaño máximo de la sincronización.");
+  let d = {}; try { d = JSON.parse(t); } catch (e) { /* cuerpo inválido */ }
+  const base = Number(d.base), datos = d.datos;
+  if (!Number.isInteger(base) || base < 0 || typeof datos !== "string" || datos.length > MAX_NUBE || !sobreValido(datos)) return error(400, "La copia no tiene el formato esperado.");
+  const ahora = Date.now();
+  const r = base === 0
+    ? await db.prepare("INSERT OR IGNORE INTO nube (cuenta, version, datos, actualizado) VALUES (?, 1, ?, ?)").bind(c.id, datos, ahora).run()
+    : await db.prepare("UPDATE nube SET version = version + 1, datos = ?, actualizado = ? WHERE cuenta = ? AND version = ?").bind(datos, ahora, c.id, base).run();
+  if (!r.meta || !r.meta.changes) { // otro dispositivo subió antes: la app vuelve a leer y mezcla
+    const f = await db.prepare("SELECT version FROM nube WHERE cuenta = ?").bind(c.id).first();
+    return json({ error: "La copia de la nube cambió desde otro dispositivo.", version: f ? f.version : 0 }, 409);
+  }
+  return json({ version: base + 1, actualizado: ahora });
+}
+async function nubeBorrar(request, env, db) {
+  const c = await autenticar(request, db);
+  if (!c) return error(401, "Tu sesión de Mi Rutina Plus expiró. Vuelve a entrar.");
+  await db.prepare("DELETE FROM nube WHERE cuenta = ?").bind(c.id).run();
   return json({ ok: true });
 }
 async function webhook(request, env, db, url) {
@@ -235,6 +289,7 @@ const RUTAS = {
   "POST /api/registro": registro, "POST /api/entrar": entrar, "GET /api/estado": estadoRuta,
   "POST /api/suscribir": suscribir, "POST /api/cancelar": cancelar, "POST /api/salir": salir, "POST /api/borrar": borrar,
   "POST /api/mp/webhook": webhook,
+  "GET /api/sync": nubeLeer, "POST /api/sync": nubeGuardar, "POST /api/sync/borrar": nubeBorrar,
 };
 
 export async function onRequest({ request, env }) {

@@ -14,3 +14,6 @@ Thumbs.db
 *.log
 *.zip
 .idea/
+
+# Wrangler (pruebas locales del servidor)
+.wrangler/

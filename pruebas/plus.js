@@ -1,0 +1,192 @@
+// Mi Rutina Plus de punta a punta: servidor real (Pages Functions con Wrangler y base D1 local),
+// Mercado Pago simulado y la app en un dominio de prueba (en localhost el cobro no aplica).
+// Requiere internet la primera vez para que npx descargue Wrangler.
+const { chromium } = require('playwright');
+const http = require('http'), crypto = require('crypto'), path = require('path'), fs = require('fs'), os = require('os');
+const { spawn } = require('child_process');
+
+const RAIZ = path.join(__dirname, '..');
+const libre = () => new Promise((ok) => { const s = http.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
+
+/** Mercado Pago de mentira: guarda suscripciones y tiene una página de pago. */
+function simuladorMP(puerto) {
+  const subs = new Map(), llamadas = [];
+  const srv = http.createServer((req, res) => {
+    let cuerpo = ''; req.on('data', (c) => { cuerpo += c; });
+    req.on('end', () => {
+      const u = new URL(req.url, 'http://x'), d = cuerpo ? JSON.parse(cuerpo) : {};
+      llamadas.push(req.method + ' ' + u.pathname + ' ' + (req.headers.authorization || ''));
+      const enviar = (s, o) => { res.writeHead(s, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
+      let m;
+      if (req.method === 'POST' && u.pathname === '/preapproval') {
+        const id = 'pre' + crypto.randomBytes(6).toString('hex');
+        subs.set(id, { id, status: 'pending', ...d, init_point: 'http://127.0.0.1:' + puerto + '/pagar?id=' + id });
+        return enviar(201, subs.get(id));
+      }
+      if ((m = /^\/preapproval\/(\w+)$/.exec(u.pathname))) {
+        const s = subs.get(m[1]); if (!s) return enviar(404, { message: 'no existe' });
+        if (req.method === 'PUT') Object.assign(s, d);
+        return enviar(200, s);
+      }
+      if (u.pathname === '/pagar') { // página de pago: al pagar autoriza y vuelve a la app
+        const s = subs.get(u.searchParams.get('id'));
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        return res.end(`<!doctype html><title>Mercado Pago</title><p id="monto">${s.auto_recurring.transaction_amount} ${s.auto_recurring.currency_id} · ${s.payer_email}</p>
+          <a id="pagar" href="/autorizar?id=${s.id}">Pagar</a>`);
+      }
+      if (u.pathname === '/autorizar') {
+        const s = subs.get(u.searchParams.get('id'));
+        s.status = 'authorized'; s.next_payment_date = s.auto_recurring.start_date;
+        res.writeHead(302, { Location: s.back_url }); return res.end();
+      }
+      enviar(404, { message: 'ruta' });
+    });
+  });
+  return { srv, subs, llamadas };
+}
+
+module.exports = async (_BASE, FOTOS) => {
+  const r = [];
+  const ok = (n, c, d) => r.push((c ? 'OK    ' : 'FALLA ') + n + (d !== undefined ? '  [' + d + ']' : ''));
+  const pMP = await libre(), pApp = await libre(), SECRETO = 'secreto-webhook-prueba';
+  const mp = simuladorMP(pMP); await new Promise((ok) => mp.srv.listen(pMP, '127.0.0.1', ok));
+  const datos = fs.mkdtempSync(path.join(os.tmpdir(), 'mirutina-d1-'));
+  const wr = spawn('npx', ['-y', 'wrangler@4.173.1', 'pages', 'dev', '.', '--port', String(pApp), '--ip', '0.0.0.0', '--d1', 'DB', '--persist-to', datos,
+    '--binding', 'MP_ACCESS_TOKEN=APP_USR-prueba', 'MP_API=http://127.0.0.1:' + pMP, 'MP_WEBHOOK_SECRET=' + SECRETO, '--show-interactive-dev-session=false'],
+  { cwd: RAIZ, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } });
+  let salida = ''; wr.stdout.on('data', (x) => { salida += x; }); wr.stderr.on('data', (x) => { salida += x; });
+  // La app se abre en 127.0.0.2: el navegador la trata como segura (como el sitio real con https) y para la app
+  // no es «este computador», así que el cobro aplica. En 127.0.0.1 (localhost) todo queda libre.
+  const ORIGEN = 'http://127.0.0.2:' + pApp, LOCAL = 'http://127.0.0.1:' + pApp;
+  const api = (metodo, ruta, datos, token, extra = {}) => fetch(LOCAL + ruta, { method: metodo,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}), ...extra }, body: datos ? JSON.stringify(datos) : undefined })
+    .then(async (x) => ({ s: x.status, j: await x.json().catch(() => ({})) }));
+  const firma = (id, reqId, ts) => 'ts=' + ts + ',v1=' + crypto.createHmac('sha256', SECRETO).update('id:' + id + ';request-id:' + reqId + ';ts:' + ts + ';').digest('hex');
+  let b;
+  try {
+    for (let i = 0; i < 120; i++) { try { const x = await fetch(LOCAL + '/api/estado'); if (x.status === 401) break; } catch (e) { /* aún no */ } await new Promise((ok) => setTimeout(ok, 1000)); }
+
+    // --- Servidor directo
+    let cfg = await api('GET', '/api/config');
+    ok('Con base de datos y Mercado Pago configurados, el interruptor de Plus está encendido', cfg.s === 200 && cfg.j.plus === true && cfg.j.precio === 1990);
+    let x = await api('POST', '/api/registro', { correo: 'mala', clave: 'Corta' });
+    ok('Registro rechaza correo inválido', x.s === 400 && /correo válido/.test(x.j.error), x.s);
+    x = await api('POST', '/api/registro', { correo: 'api@correo.cl', clave: 'ClaveSegura2026', acepta: false });
+    ok('Registro exige aceptar los términos', x.s === 400 && /términos/.test(x.j.error));
+    x = await api('POST', '/api/registro', { correo: 'Api@Correo.cl', clave: 'ClaveSegura2026', acepta: true });
+    const tApi = x.j.token;
+    ok('Registro crea la cuenta con 7 días gratis', x.s === 201 && tApi && x.j.acceso === true && x.j.motivo === 'prueba' && Math.round((x.j.prueba_hasta - Date.now()) / 86400000) === 7, JSON.stringify(x.j).slice(0, 120));
+    x = await api('POST', '/api/registro', { correo: 'api@correo.cl', clave: 'OtraClave2026x', acepta: true });
+    ok('No permite dos cuentas con el mismo correo', x.s === 409);
+    x = await api('POST', '/api/entrar', { correo: 'api@correo.cl', clave: 'Equivocada123' });
+    ok('Contraseña equivocada: mensaje genérico', x.s === 401 && /Correo o contraseña incorrectos/.test(x.j.error));
+    x = await api('GET', '/api/estado', null, 'x'.repeat(43));
+    ok('Sin sesión válida el estado responde 401', x.s === 401);
+    x = await api('POST', '/api/suscribir', null, tApi, { Origin: 'https://sitio-malicioso.com' });
+    ok('Rechaza llamadas desde otro sitio', x.s === 403);
+    x = await api('POST', '/api/suscribir', null, tApi);
+    const pre = [...mp.subs.values()].find((s) => s.payer_email === 'api@correo.cl');
+    ok('Suscribir crea el cobro en Mercado Pago: $1.990 CLP mensual al mismo correo', x.s === 200 && /\/pagar\?id=/.test(x.j.url) && pre.auto_recurring.transaction_amount === 1990
+      && pre.auto_recurring.currency_id === 'CLP' && pre.auto_recurring.frequency === 1 && pre.auto_recurring.frequency_type === 'months', JSON.stringify(pre && pre.auto_recurring));
+    ok('Durante la prueba, el primer cobro queda para el día en que termina', Math.abs(Date.parse(pre.auto_recurring.start_date) - (Date.now() + 7 * 86400000)) < 120000, pre.auto_recurring.start_date);
+    ok('El servidor usa el Access Token guardado como secreto', mp.llamadas.some((l) => l.startsWith('POST /preapproval Bearer APP_USR-prueba')));
+    // Aviso de Mercado Pago (webhook): firma falsa rechazada, firma buena actualiza
+    pre.status = 'authorized'; pre.next_payment_date = new Date(Date.now() + 7 * 86400000).toISOString();
+    x = await fetch(LOCAL + '/api/mp/webhook?data.id=' + pre.id + '&type=subscription_preapproval', { method: 'POST', headers: { 'x-signature': 'ts=1,v1=00', 'x-request-id': 'r1' }, body: '{}' });
+    ok('Webhook con firma falsa se rechaza', x.status === 401);
+    const ts = String(Date.now());
+    x = await fetch(LOCAL + '/api/mp/webhook?data.id=' + pre.id + '&type=subscription_preapproval', { method: 'POST', headers: { 'x-signature': firma(pre.id, 'r2', ts), 'x-request-id': 'r2' }, body: '{}' });
+    x = await api('GET', '/api/estado', null, tApi);
+    ok('Webhook con firma válida activa la suscripción', x.s === 200 && x.j.suscripcion === 'authorized' && x.j.motivo === 'suscripcion' && x.j.proximo_cobro > Date.now(), JSON.stringify(x.j).slice(0, 160));
+    x = await api('POST', '/api/cancelar', null, tApi);
+    ok('Cancelar avisa a Mercado Pago y mantiene el acceso del período pagado', x.s === 200 && pre.status === 'cancelled' && x.j.suscripcion === 'cancelled' && x.j.acceso === true);
+    x = await api('POST', '/api/borrar', { clave: 'Mala123456' }, tApi);
+    ok('Borrar la cuenta pide la contraseña correcta', x.s === 401);
+    x = await api('POST', '/api/borrar', { clave: 'ClaveSegura2026' }, tApi);
+    const x2 = await api('GET', '/api/estado', null, tApi);
+    ok('Borrar elimina la cuenta y su sesión', x.s === 200 && x2.s === 401);
+    x = await api('POST', '/api/registro', { correo: 'api@correo.cl', clave: 'ClaveSegura2026', acepta: true });
+    ok('Un correo que ya usó la prueba no recibe otra', x.s === 201 && x.j.acceso === false && x.j.prueba_usada === true);
+    let bloqueado = false;
+    for (let i = 0; i < 10; i++) { const y = await api('POST', '/api/entrar', { correo: 'fuerza@correo.cl', clave: 'Intento' + i + 'xxxx' }); if (y.s === 429) { bloqueado = true; break; } }
+    ok('Frena los intentos repetidos de contraseña', bloqueado);
+
+    // --- La app en el navegador (dominio de prueba: el cobro aplica)
+    b = await chromium.launch();
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), p = await ctx.newPage();
+    const errores = []; p.on('pageerror', (e) => errores.push(e.message));
+    await p.goto(ORIGEN + '/'); await p.waitForSelector('#vista > *');
+    await p.fill('#acceso', 'atleta@correo.cl'); await p.click('#formAcceso button[type=submit]');
+    await p.fill('#clave', 'Pesas2026Fuerte'); await p.fill('#clave2', 'Pesas2026Fuerte');
+    for (const c of ['#cEdad', '#cTerminos', '#cSalud']) await p.check(c);
+    await p.click('#formCrear button[type=submit]');
+    await p.waitForSelector('#codigoMostrado', { timeout: 8000 }).catch(async () => { throw new Error('No se creó la cuenta: ' + (await p.evaluate(() => [...document.querySelectorAll('.error')].map((x) => x.textContent).join(' ') + ' / ' + location.href + ' / ' + window.isSecureContext)) + ' / ' + errores.join(' | ')); });
+    await p.click('[data-action=codigo-listo]'); await p.locator('.aviso-sesion #mSi').click({ timeout: 4000 }).catch(() => {});
+    await p.locator('[data-tour=saltar]').click({ timeout: 4000 }).catch(() => {});
+    await p.evaluate(() => { location.hash = 'mejoras'; });
+    await p.waitForSelector('#tarjetaPlus');
+    ok('Sin Plus, Mejoras muestra la invitación (no el informe)', await p.evaluate(() => !document.querySelector('#formInforme') && /Mi Rutina Plus/i.test(document.querySelector('#tarjetaPlus').innerText)));
+    ok('La invitación dice el precio y la prueba gratis', /\$1\.990 al mes/.test(await p.textContent('#tarjetaPlus')) && /gratis 7 días/.test(await p.textContent('#tarjetaPlus')));
+    await p.screenshot({ path: FOTOS + '/plus-1-invitacion.png' });
+    await p.evaluate(() => { estado.agente = true; estado.reco = 'X\n\nY'; guardar(); location.hash = 'entrenar'; render(); });
+    await p.click('#formInicioSesion button[type=submit]'); await p.waitForSelector('#formEjercicio');
+    ok('Sin Plus, Mi Coach no da consejos al entrenar aunque estuviera activado', await p.evaluate(() => !document.querySelector('.consejo') && !!document.querySelector('#formEjercicio')));
+    await p.evaluate(() => { location.hash = 'mejoras'; render(); });
+    await p.click('[data-action=plus-registro]'); await p.waitForSelector('#formPlus');
+    ok('La cuenta Plus propone el mismo correo de Mi Rutina', await p.inputValue('#plCorreo') === 'atleta@correo.cl');
+    await p.fill('#plClave', 'PlusClave2026'); await p.click('#formPlus button[type=submit]');
+    ok('Pide aceptar los términos de Plus', /acepta los términos/.test(await p.textContent('#errPlus')));
+    await p.check('#plAcepta'); await p.click('#formPlus button[type=submit]');
+    await p.waitForSelector('#formInforme');
+    ok('Al crear la cuenta empieza la prueba y Mejoras se abre', await p.evaluate(() => Plus.activo() && estado.plus.motivo === 'prueba' && !!document.querySelector('#formInforme')));
+    await p.evaluate(() => { location.hash = 'entrenar'; render(); });
+    ok('Con la prueba, Mi Coach vuelve a aconsejar al entrenar', await p.evaluate(() => !!document.querySelector('.consejo')));
+    ok('El token de Plus no queda en los respaldos', await p.evaluate(async () => !(await Respaldo.crear('Pesas2026Fuerte', estado)).includes(estado.plus.token)));
+    await p.evaluate(() => { location.hash = 'perfil'; render(); });
+    ok('Perfil muestra los días que quedan de prueba', /quedan 7 días/.test(await p.textContent('#tarjetaPlus')));
+    await p.screenshot({ path: FOTOS + '/plus-2-prueba.png' });
+    // Suscribirse: confirmar → Mercado Pago (simulado) → pagar → volver
+    await p.click('[data-action=plus-suscribir]');
+    ok('Antes de ir a pagar explica el cobro y la fecha', /1\.990 al mes/.test(await p.textContent('#capaModal')) && /primer cobro/.test(await p.textContent('#capaModal')));
+    await Promise.all([p.waitForURL(/\/pagar\?id=/), p.click('#mSi')]);
+    ok('Lleva a Mercado Pago con el monto y el correo correctos', /1990 CLP · atleta@correo\.cl/.test(await p.textContent('#monto')));
+    await Promise.all([p.waitForURL(/127\.0\.0\.2.*#perfil/), p.click('#pagar')]);
+    await p.waitForFunction(() => estado && estado.plus && estado.plus.suscripcion === 'authorized', null, { timeout: 15000 });
+    ok('Al volver, la app confirma la suscripción y limpia la dirección', await p.evaluate(() => !location.search && /suscripción está activa/i.test(document.querySelector('#tarjetaPlus').innerText)));
+    await p.screenshot({ path: FOTOS + '/plus-3-activa.png' });
+    // Cancelar
+    await p.click('[data-action=plus-cancelar]'); await p.click('#mSi');
+    await p.waitForFunction(() => estado.plus.suscripcion === 'cancelled');
+    ok('Cancelar desde la app: sin más cobros y sigue con acceso', await p.evaluate(() => Plus.activo() && /Cancelaste/i.test(document.querySelector('#tarjetaPlus').innerText)));
+    // Sesión expirada en el servidor → la app vuelve a la invitación
+    await p.evaluate(() => { estado.plus.token = 'x'.repeat(43); estado.plus.revisado = 0; guardar(); });
+    await p.evaluate(() => Plus.revisar(true));
+    ok('Si la sesión de Plus deja de valer, vuelve a pedir entrar', await p.evaluate(() => !estado.plus && !Plus.activo()));
+    // Entrar de nuevo
+    await p.evaluate(() => { location.hash = 'perfil'; render(); });
+    await p.click('[data-action=plus-entrar]'); await p.fill('#plClave', 'PlusClave2026'); await p.click('#formPlus button[type=submit]');
+    await p.waitForFunction(() => estado.plus && estado.plus.token);
+    ok('Entrar a la cuenta Plus existente recupera el acceso', await p.evaluate(() => Plus.activo()));
+    ok('En celular la tarjeta Plus no desborda', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    ok('Sin errores de JavaScript', !errores.length, errores.join(' | '));
+    await ctx.close();
+    // Mientras Mercado Pago no esté configurado (interruptor apagado), en el sitio real todo sigue libre
+    const c3 = await b.newContext(); await c3.route('**/api/config', (rt) => rt.fulfill({ status: 200, contentType: 'application/json', body: '{"plus":false}' }));
+    const p3 = await c3.newPage(); await p3.goto(ORIGEN + '/'); await p3.waitForSelector('#vista > *');
+    await p3.evaluate(() => Plus.aplica()); await p3.waitForFunction(() => localStorage.getItem('mirutina-plus-activo') === '0');
+    ok('Con el interruptor apagado, Mi Coach y Mejoras siguen libres', await p3.evaluate(() => Plus.aplica() === false && Plus.activo() === true));
+    await c3.close();
+    // En localhost (pruebas y escritorio) todo queda libre
+    const p2 = await (await b.newContext()).newPage();
+    await p2.goto(LOCAL + '/'); await p2.waitForSelector('#vista > *');
+    ok('En este computador (localhost) Mi Coach y Mejoras no se bloquean', await p2.evaluate(() => Plus.aplica() === false && Plus.activo() === true));
+  } catch (e) {
+    ok('Prueba de Plus sin errores inesperados', false, e.message + ' | ' + salida.slice(-600));
+  } finally {
+    if (b) await b.close();
+    wr.kill('SIGTERM'); mp.srv.close();
+    try { fs.rmSync(datos, { recursive: true, force: true }); } catch (e) { /* nada */ }
+  }
+  console.log(r.join('\n'));
+  return r.filter((x) => x.startsWith('FALLA')).length;
+};

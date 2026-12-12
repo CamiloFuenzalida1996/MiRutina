@@ -2,7 +2,7 @@
    Guarda la app en el celular. Al publicar una versión nueva, cambia VERSION
    para que los usuarios reciban la actualización. Los datos del usuario NO
    pasan por aquí: viven en el almacenamiento del navegador. */
-const VERSION = "mirutina-1.19.0";
+const VERSION = "mirutina-1.20.0";
 const ARCHIVOS = [
   "./", "./index.html", "./manifest.webmanifest", "./css/bootstrap-mirutina.min.css",
   "./iconos/icono-192.png", "./iconos/icono-512.png", "./iconos/icono-maskable-512.png", "./iconos/apple-touch-icon.png", "./iconos/favicon.svg", "./iconos/favicon-32.png",
@@ -24,6 +24,8 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  // El servidor (Mi Rutina Plus) siempre se consulta en línea: nunca se guarda en el teléfono.
+  if (new URL(req.url).pathname.startsWith("/api/")) return;
   // Páginas: primero internet (para recibir actualizaciones), si no hay, la copia guardada.
   if (req.mode === "navigate") {
     // Solo la app (la raíz) renueva la copia guardada: las páginas legales no deben reemplazarla,

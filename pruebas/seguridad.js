@@ -106,7 +106,7 @@ module.exports = async (BASE, FOTOS) => {
     const b64 = (u) => btoa(String.fromCharCode(...u));
     localStorage.setItem('mirutina-credenciales', JSON.stringify({ 'correo:antiguo@correo.cl': { sal: b64(sal), hash: b64(h), fallidos: 0 } }));
     localStorage.setItem('mirutina-web-v3', JSON.stringify({ perfiles: { 'correo:antiguo@correo.cl': { tipo: 'correo', valor: 'antiguo@correo.cl', creado: '2026-11-01',
-      consentimiento: { version: '1.0', fecha: '2026-11-01', mayorDeEdad: true, datosSalud: true },
+      consentimiento: { version: TERMINOS_VERSION, fecha: '2026-11-01', mayorDeEdad: true, datosSalud: true },
       datos: { usuario: { correo: 'antiguo@correo.cl', nombre: 'Rodrigo', peso: 80 }, rutinas: [{ nombre: 'PIERNA VIEJA', objetivo: 'X', ejercicios: [] }], historial: [] } } }, activo: null, ultimo: 'antiguo@correo.cl' }));
   });
   await pv.reload();

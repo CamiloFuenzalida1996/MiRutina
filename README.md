@@ -129,6 +129,16 @@ Inicio muestra, por grupo muscular, las series, repeticiones y kilos promedio po
 
 Al registrar un ejercicio se puede marcar «Peso distinto en cada serie» o «Peso distinto en cada repetición» (son excluyentes). En el segundo caso cada serie muestra un casillero de kilos por repetición. El registro guarda `pesosRep` ("50/47.5/45,60/55": series separadas por coma, repeticiones por barra) y deja en `pesos` el promedio de cada serie, así el resto de la app sigue funcionando igual. Pruebas: `pruebas/porrep.js`.
 
+## Mi Rutina Plus (suscripción)
+
+Mi Coach y Mejoras son de pago en la app web publicada: **$1.990 al mes** con Mercado Pago, con **7 días gratis sin tarjeta** (una prueba por correo). Crear rutinas, entrenar, historial, editar y respaldo siguen gratis. En la app de escritorio y al probar en `localhost` todo queda libre.
+
+- **Servidor:** `functions/api/[[ruta]].js` (Cloudflare Pages Functions, misma dirección que la app: `/api/...`). Se publica solo con cada envío a `main`. Guarda en la base **D1** solo las cuentas Plus (correo, verificador PBKDF2 de la contraseña, fechas de prueba y suscripción); los entrenamientos nunca salen del teléfono. Crea sus tablas solo.
+- **Rutas:** `POST /api/registro`, `POST /api/entrar`, `GET /api/estado`, `POST /api/suscribir` (crea la suscripción en Mercado Pago y devuelve el enlace de pago; si está en la prueba, el primer cobro queda para el día en que termina), `POST /api/cancelar`, `POST /api/salir`, `POST /api/borrar`, `POST /api/mp/webhook` (avisos de Mercado Pago, con firma `x-signature` validada).
+- **Configuración en Cloudflare** (Pages → proyecto → Settings): enlace D1 llamado `DB`; secretos `MP_ACCESS_TOKEN` (Access Token de producción) y `MP_WEBHOOK_SECRET` (clave secreta de Webhooks). En Mercado Pago, el webhook apunta a `https://<dominio>/api/mp/webhook` con el evento «Planes y suscripciones».
+- **App:** módulo `Plus` en `index.html` (tarjeta en Perfil y en Mejoras, ventana de cuenta, vuelta desde Mercado Pago con `?plus=volver`). El token de Plus no se incluye en los respaldos.
+- **Pruebas:** `pruebas/plus.js` levanta el servidor real con Wrangler (`npx wrangler@4.173.1 pages dev`), una base D1 local y un Mercado Pago simulado, y recorre prueba gratis → pago → cancelación.
+
 ## iPhone
 
 Mi Rutina funciona en iPhone y iPad como app web instalable (Safari no permite instalar apps fuera de la App Store, pero sí agregarlas a la pantalla de inicio, donde se abren a pantalla completa y sin internet). En iPhone la app muestra **Instalar en iPhone**, que explica los pasos: **Compartir → Agregar a pantalla de inicio → Agregar**. Si el enlace se abrió dentro de Instagram, WhatsApp u otra app, pide abrirlo en Safari (con botón para copiar el enlace); en Chrome o Edge de iPhone indica dónde está Compartir. Además: el contenido respeta la muesca y la barra de inicio (áreas seguras), los campos usan letra de 16 px para que Safari no haga zoom al escribir, los campos de fecha tienen el mismo alto que el resto y se pide almacenamiento persistente para que el navegador no borre los datos. En iPhone, Safari y la app instalada guardan sus datos por separado: para pasar de uno a otro se usa el respaldo cifrado. Requiere iOS 15.4 o superior. Pruebas: `pruebas/iphone.js` (emulación de iPhone).
@@ -153,4 +163,4 @@ La app de escritorio (repositorio MiRutina-App) usa esta misma `index.html`. `np
 - **Seguridad**: contraseñas con PBKDF2-HMAC-SHA256 de 600.000 vueltas (los perfiles anteriores se actualizan solos al entrar), CSP estricta con `upgrade-insecure-requests`, HSTS de 2 años, y aislamiento de origen (COOP/CORP). `npm run seguridad` recalcula la CSP.
 - `npm test` revisa todo lo anterior (`pruebas/publicacion.js`).
 
-**Mi Rutina 1.19.0** · Camilo Fuenzalida · Todos los derechos reservados (ver `LICENCIA.txt`).
+**Mi Rutina 1.20.0** · Camilo Fuenzalida · Todos los derechos reservados (ver `LICENCIA.txt`).

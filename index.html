@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-8WNAcKQSzbMooEC4nLcMqApw/QDWIDshZ9e3vxUgqzw=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-iQpnkj8Ig7ASkgbi8hCkcqHRYE21ttfYNG2VtCy5xGk=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -446,6 +446,8 @@ tr.total td{font-weight:700;background:var(--bg);color:var(--accent)}
 .medidor.alto i{background:#ff6b6b}
 .mas-items{display:flex;justify-content:center;margin-top:4px}
 .pasos{margin:8px 0;padding-left:22px;line-height:1.7}
+.plus-card{border-color:var(--accent);background:linear-gradient(180deg,rgba(255,214,0,.07),transparent 70%),var(--surface)}
+.plus-card.activo{background:var(--surface)}
 .ic-ios{width:18px;height:18px;vertical-align:-3px;color:var(--accent)}
 main .contenido{position:relative}
 .descarga-movil{display:none}
@@ -973,7 +975,7 @@ function nombreMostrar(u) {
 // hash PBKDF2, bloqueo tras 5 intentos y código de recuperación) y Java lleva
 // la sesión. Abierta en un navegador (versión de prueba) se usa WebCrypto.
 // ---------------------------------------------------------------------
-const TERMINOS_VERSION = "1.0";
+const TERMINOS_VERSION = "1.1";
 const CONTACTO_PRIVACIDAD = "[completar: correo de contacto]";
 const Seguridad = (() => {
   // En la ventana de escritorio todo lo hace Java (Credenciales.java y CifradoDatos.java).
@@ -1228,35 +1230,38 @@ function sha256(texto) {
 }
 const LEGAL = {
   privacidad: { titulo: "Política de privacidad", html: `
-    <p><b>Versión ${TERMINOS_VERSION}, vigente desde el 8 de noviembre de 2026 (actualizada el 13 de noviembre de 2026).</b> Aplica a la app web y a la app de Android (Google Play), que son la misma aplicación. En esta versión de Mi Rutina tus datos se guardan solo en tu dispositivo; nadie más los recibe, salvo Anthropic cuando tú pides un análisis de Claude.</p>
+    <p><b>Versión ${TERMINOS_VERSION}, vigente desde el 12 de diciembre de 2026.</b> Aplica a la app web (también instalada en iPhone) y a la app de Android (Google Play), que son la misma aplicación. Tus entrenamientos se guardan solo en tu dispositivo. Si creas una cuenta de <b>Mi Rutina Plus</b>, nuestro servidor guarda solo lo necesario para tu suscripción (sección 2), y Mercado Pago procesa los pagos.</p>
     <h4>1. Responsable</h4><p>Camilo Fuenzalida. Contacto para privacidad: ${CONTACTO_PRIVACIDAD}.</p>
     <h4>2. Datos que tratamos</h4><ul>
       <li>Correo o celular (para identificar tu perfil, guardado de forma cifrada o como código irreversible) y tu contraseña, de la que solo se guarda un verificador, nunca la contraseña.</li>
       <li>Nombre, apellido, peso y altura (opcionales).</li>
       <li>Rutinas, entrenamientos, series, repeticiones y cargas.</li>
-      <li>Fecha y versión de los términos que aceptaste, y cuántas consultas a Claude haces por día y mes.</li></ul>
+      <li>Fecha y versión de los términos que aceptaste, y cuántas consultas a Claude haces por día y mes.</li>
+      <li>Solo si creas una cuenta de Mi Rutina Plus: tu correo, un verificador de tu contraseña de Plus (nunca la contraseña), la fecha de tu prueba gratis y el estado de tu suscripción (identificador de la suscripción en Mercado Pago, estado y fecha del próximo cobro). Tus entrenamientos no se envían al servidor.</li></ul>
     <p>El peso, la altura y los entrenamientos pueden considerarse datos relativos a la salud (datos sensibles). Por eso pedimos tu consentimiento expreso y separado.</p>
-    <h4>3. Para qué</h4><p>Registrar tus rutinas e historial, mostrar estadísticas, generar informes de mejoras y proteger tu perfil. No usamos tus datos para publicidad, no los vendemos y no creamos perfiles comerciales. Base legal: tu consentimiento y la prestación del servicio que solicitas.</p>
+    <h4>3. Para qué</h4><p>Registrar tus rutinas e historial, mostrar estadísticas, generar informes de mejoras, proteger tu perfil y, si te suscribes, gestionar tu prueba gratis y tu suscripción a Mi Rutina Plus. No usamos tus datos para publicidad, no los vendemos y no creamos perfiles comerciales. Base legal: tu consentimiento y la prestación del servicio que solicitas.</p>
     <h4>4. Dónde se guardan y quién los recibe</h4><ul>
-      <li>En tu dispositivo, en la carpeta de la app. No se envían a servidores de Mi Rutina.</li>
+      <li>Tus entrenamientos y datos de perfil: en tu dispositivo, en la carpeta de la app. No se envían a servidores de Mi Rutina.</li>
+      <li>Cuenta de Mi Rutina Plus: en el servidor de Mi Rutina, alojado en Cloudflare (Estados Unidos y otros países), con conexión cifrada (HTTPS). Es una transferencia internacional necesaria para prestar la suscripción que pides.</li>
+      <li>Mercado Pago: procesa los pagos de la suscripción. Tú ingresas tu tarjeta directamente en Mercado Pago; Mi Rutina no ve ni guarda los datos de tu tarjeta. Mercado Pago trata tus datos según su propia política de privacidad.</li>
       <li>Claude (Anthropic, Estados Unidos): solo si la función está activada y tú pides un informe. Se envían tu peso, altura, rutinas e historiales elegidos; nunca tu nombre, correo ni celular. Es una transferencia internacional que ocurre solo con tu acción en cada consulta.</li>
       <li>Estadísticas de visitas (solo en la versión web): Cloudflare Web Analytics cuenta las visitas de forma anónima (páginas vistas, país, tipo de dispositivo y navegador), sin cookies ni identificadores. Nunca recibe tu nombre, correo, celular ni tus entrenamientos.</li>
       <li>Nadie más, salvo obligación legal o requerimiento de una autoridad competente. No vendemos ni compartimos tus datos con terceros, y la app no muestra publicidad.</li></ul>
-    <h4>5. Conservación</h4><p>Mientras mantengas tu perfil. Si lo eliminas, se borran de inmediato tus datos y tu contraseña de este dispositivo. Como no guardamos nada en servidores, no queda ninguna copia en nuestro poder. Los pasos están en la página «Eliminar mis datos» del sitio (eliminar-datos.html).</p>
+    <h4>5. Conservación</h4><p>Mientras mantengas tu perfil. Si lo eliminas, se borran de inmediato tus datos y tu contraseña de este dispositivo. Tu cuenta de Mi Rutina Plus se conserva mientras la mantengas; si la eliminas (Perfil → Mi Rutina Plus → Eliminar mi cuenta Plus) se cancela tu suscripción y se borran tu correo, tu contraseña y tu suscripción del servidor. Solo guardamos un código irreversible (hash) de tu correo para que la prueba gratis se use una vez por persona. Los pasos están en la página «Eliminar mis datos» del sitio (eliminar-datos.html).</p>
     <h4>6. Seguridad</h4><ul>
       <li>Tus datos se guardan <b>cifrados (AES-256)</b> con una llave propia de tu perfil, que solo se abre con tu contraseña o tu código de recuperación. Ni otras personas que usen el mismo dispositivo ni quien copie los archivos pueden leerlos.</li>
       <li>Tu correo o celular no queda escrito a la vista: el perfil se identifica con un código irreversible (hash).</li>
       <li>Tu contraseña nunca se guarda: solo un verificador derivado con PBKDF2-HMAC-SHA256 (600.000 vueltas) y sal aleatoria. Tras 5 intentos fallidos el perfil se bloquea temporalmente.</li>
       ${Disco.escritorio ? `<li>La sesión se cierra sola tras 20 minutos sin uso o 5 minutos con la app en segundo plano.</li>` : `<li>La sesión queda abierta en tu dispositivo hasta que toques <b>Cerrar sesión</b>, para que no tengas que escribir tu contraseña cada vez. La llave que abre tus datos se guarda en el navegador de forma no exportable (ningún código puede leerla). Protege tu dispositivo con bloqueo de pantalla y cierra sesión si lo compartes.</li>`}
       <li>La conexión con Claude es cifrada (HTTPS). La copia que descargas con "Descargar mis datos" no va cifrada: guárdala en un lugar seguro. El respaldo (Perfil → Respaldo) sí va cifrado con tu contraseña; tú decides dónde guardarlo y nosotros no recibimos copia.</li></ul>
-    <h4>7. Tus derechos</h4><p>Acceso, rectificación, supresión, oposición, portabilidad y bloqueo. En la app: Perfil → Descargar mis datos (acceso y portabilidad), Perfil → Mis datos (rectificación) y Perfil → Eliminar mi perfil (supresión y retiro del consentimiento). Para oposición o bloqueo, o cualquier consulta, escribe a ${CONTACTO_PRIVACIDAD}. Respondemos dentro de 30 días corridos, prorrogables una vez por otros 30. Puedes reclamar ante la Agencia de Protección de Datos Personales.</p>
+    <h4>7. Tus derechos</h4><p>Acceso, rectificación, supresión, oposición, portabilidad y bloqueo. En la app: Perfil → Descargar mis datos (acceso y portabilidad), Perfil → Mis datos (rectificación) y Perfil → Eliminar mi perfil (supresión y retiro del consentimiento) y Perfil → Mi Rutina Plus → Eliminar mi cuenta Plus. Para oposición o bloqueo, o cualquier consulta, escribe a ${CONTACTO_PRIVACIDAD}. Respondemos dentro de 30 días corridos, prorrogables una vez por otros 30. Puedes reclamar ante la Agencia de Protección de Datos Personales.</p>
     <h4>8. Retiro del consentimiento</h4><p>Lo retiras con la misma facilidad con que lo diste, eliminando tu perfil. No afecta lo tratado antes.</p>
     <h4>9. Menores de edad</h4><p>Mi Rutina es solo para mayores de 18 años.</p>
     <h4>10. Recomendaciones automáticas</h4><p>Mi Coach, el agente de mejoras, compara tus últimos registros de cada ejercicio con el plan de tu rutina; Claude analiza los datos que eliges. Son sugerencias, no decisiones: no producen efectos jurídicos ni reemplazan a un profesional.</p>
     <h4>11. Cambios y normativa</h4><p>Si cambiamos esta política, la app te pedirá aceptar la nueva versión. Se rige por la Ley 19.628, modificada por la Ley 21.719.</p>` },
   terminos: { titulo: "Términos de uso", html: `
-    <p><b>Versión ${TERMINOS_VERSION}, vigente desde el 8 de noviembre de 2026.</b> Al crear tu perfil aceptas estos términos y la Política de privacidad.</p>
-    <h4>1. El servicio</h4><p>Mi Rutina te permite crear rutinas, registrar tus sesiones, revisar tu historial y recibir sugerencias de Mi Coach y, si está activado, de Claude. En esta versión el uso es gratuito.</p>
+    <p><b>Versión ${TERMINOS_VERSION}, vigente desde el 12 de diciembre de 2026.</b> Al crear tu perfil aceptas estos términos y la Política de privacidad.</p>
+    <h4>1. El servicio</h4><p>Mi Rutina te permite crear rutinas, registrar tus sesiones, revisar tu historial y recibir sugerencias de Mi Coach y, si está activado, de Claude. Crear rutinas, entrenar y revisar tu historial es gratis. Mi Coach y Mejoras son parte de Mi Rutina Plus (sección 9).</p>
     <h4>2. Quién puede usarla</h4><p>Personas de 18 años o más. Cada perfil es personal.</p>
     <h4>3. Tu contraseña</h4><p>Mantén en reserva tu contraseña y tu código de recuperación. Si pierdes ambos no podremos recuperar tu perfil, porque no guardamos tu contraseña.</p>
     <h4>4. Uso aceptable</h4><p>No uses Mi Rutina para fines ilegales, para intentar vulnerar su seguridad o acceder a perfiles ajenos, ni para copiarla o revenderla.</p>
@@ -1264,7 +1269,16 @@ const LEGAL = {
     <h4>6. Inteligencia artificial</h4><p>Las sugerencias de Mi Coach y de Claude se basan solo en tus registros y pueden contener errores: revísalas con criterio. Las consultas a Claude tienen un límite por usuario.</p>
     <h4>7. Propiedad intelectual</h4><p>Mi Rutina, su código, diseño y logo pertenecen a Camilo Fuenzalida. Todos los derechos reservados. Fuentes Oswald y Montserrat bajo licencia SIL Open Font License 1.1. Tus datos son tuyos.</p>
     <h4>8. Responsabilidad</h4><p>En la medida que la ley lo permita, no respondemos por lesiones derivadas de aplicar sugerencias sin supervisión profesional ni por pérdidas de datos causadas por fallas de tu dispositivo. Nada de esto limita tus derechos como consumidor bajo la Ley 19.496.</p>
-    <h4>9. Cambios, término y ley aplicable</h4><p>Si actualizamos estos términos, la app te pedirá aceptarlos de nuevo. Puedes dejar de usar Mi Rutina cuando quieras eliminando tu perfil. Se rigen por las leyes de Chile. Contacto: ${CONTACTO_PRIVACIDAD}.</p>` },
+    <h4 id="plus">9. Mi Rutina Plus (suscripción)</h4><ul>
+      <li><b>Qué incluye:</b> Mi Coach (sugerencias al entrenar) y Mejoras (informes sobre tus rutinas e historiales).</li>
+      <li><b>Prueba gratis:</b> 7 días desde que creas tu cuenta Plus, sin tarjeta. Una prueba por correo.</li>
+      <li><b>Precio y cobro:</b> $1.990 al mes, cobrados por Mercado Pago con renovación automática cada mes hasta que canceles. Si te suscribes durante la prueba, el primer cobro se hace el día en que termina.</li>
+      <li><b>Cancelar:</b> cuando quieras, en Perfil → Mi Rutina Plus → Cancelar suscripción (o desde Mercado Pago). No habrá más cobros y mantienes el acceso hasta el final del mes ya pagado. Los meses ya cobrados no se reembolsan por partes, salvo lo que disponga la ley.</li>
+      <li><b>Pagos rechazados:</b> si Mercado Pago no logra cobrar, el acceso a Plus se suspende tres días después de la fecha de cobro, hasta que el pago se regularice.</li>
+      <li><b>Cambios de precio:</b> te avisaremos con al menos 30 días de anticipación; podrás cancelar antes de que se apliquen.</li>
+      <li>Tus entrenamientos no dependen de Plus: si cancelas, siguen en tu dispositivo y puedes seguir usándolos.</li></ul>
+
+    <h4>10. Cambios, término y ley aplicable</h4><p>Si actualizamos estos términos, la app te pedirá aceptarlos de nuevo. Puedes dejar de usar Mi Rutina cuando quieras eliminando tu perfil. Se rigen por las leyes de Chile. Contacto: ${CONTACTO_PRIVACIDAD}.</p>` },
 };
 function verLegal(doc) {
   const d = LEGAL[doc]; if (!d) return;
@@ -1619,6 +1633,18 @@ function render() {
   $("#app").classList.toggle("sin-sesion", !estado);
   if (!estado) { Tour.cerrar(); $("#nav").innerHTML = ""; $("#descargaMovil").hidden = true; v.innerHTML = vistaAcceso(); $(".acceso form input:not([type=checkbox]):not([hidden])")?.focus({ preventScroll: true }); return; }
   renderNav();
+  if (Plus.aplica()) {
+    if (/[?&]plus=volver/.test(location.search)) {
+      history.replaceState(null, "", location.pathname + location.hash);
+      aviso("Volviste de Mercado Pago. Estamos confirmando tu suscripción…");
+      // Mercado Pago puede tardar unos segundos en confirmar: se revisa varias veces.
+      const intentar = (n) => Plus.revisar(true).then(() => {
+        if (Plus.cuenta()?.suscripcion === "authorized") aviso("¡Tu suscripción a Mi Rutina Plus está activa!");
+        else if (n > 0) setTimeout(() => intentar(n - 1), 6000);
+      });
+      setTimeout(() => intentar(4), 1500);
+    } else Plus.revisar();
+  }
   v.innerHTML = { inicio: vistaInicio, entrenar: vistaEntrenar, rutinas: vistaRutinas, historial: vistaHistorial, mejoras: vistaMejoras, perfil: vistaPerfil }[seccionActual()]();
   if (seccionActual() === "entrenar") prepararFormEjercicio();
   Tour.reubicar();
@@ -1763,9 +1789,9 @@ function vistaInicio() {
       <button class="primario" data-action="ir" data-a="entrenar">${ic("play")}Comenzar entrenamiento</button></div>
       <p class="muted">${estado.rutinas.length ? "Tienes " + estado.rutinas.length + " rutina(s) lista(s)." : "Primero crea una rutina."}</p></div>`}
   ${Resumen.html()}
-  <div class="card ${estado.agente ? "agente-card" : ""}"><div class="card-head"><div><p class="eyebrow con-ic">${ic("bulb")}Mi Coach · agente de mejoras</p>
-    <h3>${estado.agente ? "Activo en tus entrenamientos" : estado.reco ? "Tienes una mejora sin aplicar" : "Aún sin informe de mejoras"}</h3></div>
-    <button data-action="ir" data-a="mejoras">${estado.agente ? "Ver mejora" : "Ir a mejoras"}${ic("arrow")}</button></div></div>
+  <div class="card ${coachActivo() ? "agente-card" : ""}"><div class="card-head"><div><p class="eyebrow con-ic">${ic("bulb")}Mi Coach · agente de mejoras</p>
+    <h3>${!Plus.activo() ? "Parte de Mi Rutina Plus: pruébalo gratis" : coachActivo() ? "Activo en tus entrenamientos" : estado.reco ? "Tienes una mejora sin aplicar" : "Aún sin informe de mejoras"}</h3></div>
+    <button data-action="ir" data-a="mejoras">${!Plus.activo() ? "Ver Plus" : coachActivo() ? "Ver mejora" : "Ir a mejoras"}${ic("arrow")}</button></div></div>
   ${ultimo ? `<div class="card"><div class="card-head"><div><p class="eyebrow">Último entrenamiento</p><h3>${esc(fechaLarga(ultimo.fecha))}</h3></div>
     <button class="texto" data-action="ver-sesion" data-id="${esc(ultimo.id)}">Ver detalle${ic("arrow")}</button></div>${htmlEstadisticas(ultimo)}</div>` : ""}
   ${estado.historial.length >= 3 && (!estado.ultimoRespaldo || (Date.now() - Date.parse(estado.ultimoRespaldo)) > 30 * 86400000) ? `<div class="card" id="recordatorioRespaldo"><p class="eyebrow">Copia de seguridad</p>
@@ -1797,7 +1823,7 @@ function vistaEntrenar() {
   return `
   <div class="encabezado"><div><p class="eyebrow">Entrenamiento en curso</p><h1>${esc(fechaLarga(s.fecha))}</h1></div>
     <span class="chip curso">${s.registros.length} ejercicio(s) registrados</span></div>
-  ${estado.agente ? `<details class="card agente-card"><summary style="cursor:pointer"><b>Mi Coach está activo.</b> Verás una sugerencia en cada ejercicio. Toca para ver tu última recomendación.</summary><pre class="informe">${esc(estado.reco || "")}</pre></details>` : ""}
+  ${coachActivo() ? `<details class="card agente-card"><summary style="cursor:pointer"><b>Mi Coach está activo.</b> Verás una sugerencia en cada ejercicio. Toca para ver tu última recomendación.</summary><pre class="informe">${esc(estado.reco || "")}</pre></details>` : ""}
   <div class="card"><h3>¿Qué vas a entrenar?</h3>${conRutinas ? `<p class="muted">Elige una de tus rutinas o el entrenamiento libre.</p>` : ""}
     <div class="selector-rutinas">${estado.rutinas.map((r) => {
       const h = r.ejercicios.filter((e) => Ses.registro(s, r.nombre, e)).length;
@@ -1855,7 +1881,7 @@ function formLibre(numero) {
     </div>
     <datalist id="dlGrupos">${conocidos("grupo").map((g) => `<option value="${esc(g)}">`).join("")}</datalist>
     <datalist id="dlEjercicios">${conocidos("nombre").map((g) => `<option value="${esc(g)}">`).join("")}</datalist>
-    ${estado.agente ? `<div class="consejo" id="consejoLibre">${ic("bulb")}<div><b>Mi Coach:</b> escribe el ejercicio y te diré cómo te fue la última vez.</div></div>` : ""}
+    ${coachActivo() ? `<div class="consejo" id="consejoLibre">${ic("bulb")}<div><b>Mi Coach:</b> escribe el ejercicio y te diré cómo te fue la última vez.</div></div>` : ""}
     <div class="campo"><span class="etq" id="lblSeries">Series completadas</span>
       <div class="stepper" role="group" aria-labelledby="lblSeries"><button type="button" data-action="series-menos" aria-label="Una serie menos">−</button>
       <output id="seriesOut">3</output><button type="button" data-action="series-mas" aria-label="Una serie más">+</button></div></div>
@@ -1921,10 +1947,10 @@ function leerCardio() {
   return c;
 }
 function formCardio(r, e) {
-  const sug = estado.agente ? sugerencia(e) : null;
+  const sug = coachActivo() ? sugerencia(e) : null;
   return `<form class="card ejercicio-form" id="formEjercicio" data-cardio="1" data-rutina="${esc(r.nombre)}" data-clave="${esc(Ej.clave(e))}" novalidate>
     <div class="card-head"><div><p class="eyebrow">Cardio</p><h2>${esc(e.nombre)}</h2></div><span class="chip plan">Plan ${esc(Ej.plan(e))}</span></div>
-    ${estado.agente ? `<div class="consejo">${ic("bulb")}<div><b>Mi Coach:</b> ${sug ? esc("Última vez: " + sug.ultimo + ". " + sug.accion) : "Primera vez que registras este ejercicio: anota tu tiempo de referencia."}</div></div>` : ""}
+    ${coachActivo() ? `<div class="consejo">${ic("bulb")}<div><b>Mi Coach:</b> ${sug ? esc("Última vez: " + sug.ultimo + ". " + sug.accion) : "Primera vez que registras este ejercicio: anota tu tiempo de referencia."}</div></div>` : ""}
     ${camposCardio(num(e.minutos))}
     <p class="error" id="errEjercicio" role="alert"></p>
     <div class="acciones"><button class="primario" type="submit">${ic("check")}Guardar ejercicio</button><button type="button" data-action="no-hecho">${ic("x")}No lo hice</button></div>
@@ -1938,7 +1964,7 @@ function formLibreCardio(numero) {
     ${selectorTipoLibre()}
     <div class="campo"><label for="libreNombre">Ejercicio de cardio</label><input id="libreNombre" list="dlEjercicios" maxlength="60" placeholder="Ej: Trotadora" autocomplete="off"></div>
     <datalist id="dlEjercicios">${conocidos.map((g) => `<option value="${esc(g)}">`).join("")}</datalist>
-    ${estado.agente ? `<div class="consejo" id="consejoLibre">${ic("bulb")}<div><b>Mi Coach:</b> escribe el ejercicio y te diré cómo te fue la última vez.</div></div>` : ""}
+    ${coachActivo() ? `<div class="consejo" id="consejoLibre">${ic("bulb")}<div><b>Mi Coach:</b> escribe el ejercicio y te diré cómo te fue la última vez.</div></div>` : ""}
     ${camposCardio("")}
     <p class="error" id="errEjercicio" role="alert"></p>
     <div class="acciones"><button class="primario" type="submit">${ic("check")}Guardar ejercicio</button></div>
@@ -1946,11 +1972,11 @@ function formLibreCardio(numero) {
 }
 function formEjercicio(r, e) {
   if (esCardio(e)) return formCardio(r, e);
-  const sug = estado.agente ? sugerencia(e) : null;
+  const sug = coachActivo() ? sugerencia(e) : null;
   const objetivo = Ej.objNum(e) > 0 ? Ej.objNum(e) : "";
   return `<form class="card ejercicio-form" id="formEjercicio" data-rutina="${esc(r.nombre)}" data-clave="${esc(Ej.clave(e))}" data-objetivo="${objetivo}" novalidate>
     <div class="card-head"><div><p class="eyebrow">${esc(e.grupo)}</p><h2>${esc(e.nombre)}</h2></div><span class="chip plan">Plan ${esc(Ej.plan(e))}</span></div>
-    ${estado.agente ? `<div class="consejo">${ic("bulb")}<div><b>Mi Coach:</b> ${sug ? esc("Última vez: " + sug.ultimo + ". " + sug.accion) : "Primera vez que registras este ejercicio: anota una carga de referencia."}</div></div>` : ""}
+    ${coachActivo() ? `<div class="consejo">${ic("bulb")}<div><b>Mi Coach:</b> ${sug ? esc("Última vez: " + sug.ultimo + ". " + sug.accion) : "Primera vez que registras este ejercicio: anota una carga de referencia."}</div></div>` : ""}
     <div class="campo"><span class="etq" id="lblSeries">Series completadas</span>
       <div class="stepper" role="group" aria-labelledby="lblSeries"><button type="button" data-action="series-menos" aria-label="Una serie menos">−</button>
       <output id="seriesOut">${e.series}</output><button type="button" data-action="series-mas" aria-label="Una serie más">+</button></div></div>
@@ -2325,13 +2351,155 @@ function guardarInforme(titulo, informe, nota) {
   render();
   if (seccionActual() === "mejoras") $("#informe")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
+// ---------------------------------------------------------------------
+// MI RUTINA PLUS (suscripción con Mercado Pago): Mi Coach y Mejoras
+// El cobro aplica solo en la app web publicada. En la app de escritorio y al probar en este
+// computador (localhost) todo queda disponible. El servidor (functions/api) decide quién tiene acceso.
+// ---------------------------------------------------------------------
+const Plus = (() => {
+  const PRECIO = 1990, DIAS_PRUEBA = 7;
+  const local = () => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  const entorno = () => !window.javaApp && !Disco.escritorio && /^https?:$/.test(location.protocol) && !local();
+  // Interruptor del servidor (/api/config): mientras Mercado Pago no esté configurado, todo sigue gratis.
+  // Se recuerda la última respuesta para funcionar sin internet.
+  const CLAVE_ACTIVO = "mirutina-plus-activo";
+  let activoServidor = (() => { try { return localStorage.getItem(CLAVE_ACTIVO) === "1"; } catch (e) { return false; } })(), configPedida = false;
+  function pedirConfig() {
+    if (configPedida || !entorno()) return; configPedida = true;
+    fetch("/api/config", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+      if (!j) return;
+      const nuevo = j.plus === true;
+      try { localStorage.setItem(CLAVE_ACTIVO, nuevo ? "1" : "0"); } catch (e) { /* sin almacenamiento */ }
+      if (nuevo !== activoServidor) { activoServidor = nuevo; if (estado && !document.querySelector("#capaModal .velo")) render(); }
+    }).catch(() => { /* sin internet: se usa lo último conocido */ });
+  }
+  const aplica = () => { pedirConfig(); return entorno() && activoServidor; };
+  const d = () => (estado && estado.plus) || null;
+  let revisando = null;
+  async function api(metodo, ruta, datos) {
+    const p = d();
+    let r;
+    try {
+      r = await fetch(ruta, { method: metodo, cache: "no-store", body: datos ? JSON.stringify(datos) : undefined,
+        headers: { "Content-Type": "application/json", ...(p && p.token ? { Authorization: "Bearer " + p.token } : {}) } });
+    } catch (e) { throw new Error("No hay conexión con Mi Rutina Plus. Revisa tu internet e intenta de nuevo."); }
+    let j = {}; try { j = await r.json(); } catch (e) { /* sin cuerpo */ }
+    if (!r.ok) { const e = new Error(j.error || "Mi Rutina Plus no respondió (" + r.status + "). Intenta de nuevo."); e.status = r.status; throw e; }
+    return j;
+  }
+  /** Guarda lo que informa el servidor; devuelve true si cambió algo visible. */
+  function guardarEstado(j, token) {
+    const antes = JSON.stringify(d() ? { ...d(), revisado: 0 } : null);
+    estado.plus = { token: token || (d() && d().token) || null, correo: String(j.correo || ""), acceso: !!j.acceso, motivo: String(j.motivo || "sin"),
+      hasta: Number(j.hasta) || 0, pruebaHasta: Number(j.prueba_hasta) || 0, suscripcion: j.suscripcion || null,
+      proximoCobro: Number(j.proximo_cobro) || null, pagos: j.pagos !== false, revisado: Date.now() };
+    guardar();
+    return JSON.stringify({ ...estado.plus, revisado: 0 }) !== antes;
+  }
+  return {
+    PRECIO, DIAS_PRUEBA, aplica,
+    precioTexto: () => "$" + miles(PRECIO),
+    activo() { if (!aplica()) return true; const p = d(); return Boolean(p && p.token && Date.now() < p.hasta); },
+    cuenta: d,
+    /** Pregunta al servidor el estado (como máximo cada 10 minutos, salvo forzar). */
+    revisar(forzar) {
+      if (!aplica() || !estado || !d() || !d().token) return Promise.resolve();
+      if (!forzar && Date.now() - (d().revisado || 0) < 10 * 60000) return Promise.resolve();
+      if (revisando) return revisando;
+      revisando = api("GET", "/api/estado").then((j) => guardarEstado(j))
+        .catch((e) => { if (e.status === 401) { estado.plus = null; guardar(); return true; } return false; })
+        .then((cambio) => { revisando = null; if (cambio && estado && !document.querySelector("#capaModal .velo")) render(); });
+      return revisando;
+    },
+    async registrar(correo, clave, acepta) { const j = await api("POST", "/api/registro", { correo, clave, acepta }); guardarEstado(j, j.token); return j; },
+    async entrar(correo, clave) { const j = await api("POST", "/api/entrar", { correo, clave }); guardarEstado(j, j.token); return j; },
+    async suscribir() { const j = await api("POST", "/api/suscribir"); if (j.url) { location.href = j.url; return true; } guardarEstado(j); return false; },
+    async cancelar() { guardarEstado(await api("POST", "/api/cancelar")); },
+    async salir() { try { await api("POST", "/api/salir"); } catch (e) { /* igual se cierra aquí */ } estado.plus = null; guardar(); },
+    async borrar(clave) { await api("POST", "/api/borrar", { clave }); estado.plus = null; guardar(); },
+  };
+})();
+/** Mi Coach da consejos solo si está activado y la persona tiene Plus (o la app de escritorio). */
+const coachActivo = () => Boolean(estado && estado.agente && Plus.activo());
+const fechaCorta = (ms) => new Date(ms).toLocaleDateString("es-CL", { day: "numeric", month: "long" });
+/** Tarjeta de Mi Rutina Plus: invita a probar, muestra la prueba, la suscripción o cómo reactivarla. */
+function htmlPlus(enMejoras) {
+  if (!Plus.aplica()) return "";
+  const p = Plus.cuenta(), ahora = Date.now(), precio = Plus.precioTexto();
+  const que = `<p class="muted"><b>Mi Coach</b> te dice en cada ejercicio cuánto peso o repeticiones buscar según tu última vez, y <b>Mejoras</b> analiza tus rutinas e historiales para que progreses.</p>`;
+  if (!p || !p.token) return `<div class="card plus-card" id="tarjetaPlus"><p class="eyebrow con-ic">${ic("bulb")}Mi Rutina Plus</p>
+    <h3>${enMejoras ? "Mi Coach y Mejoras son parte de Mi Rutina Plus" : "Prueba Mi Coach y Mejoras"}</h3>${que}
+    <p class="muted">Pruébalo <b>gratis ${Plus.DIAS_PRUEBA} días</b>, sin tarjeta. Después, <b>${precio} al mes</b> con Mercado Pago; cancelas cuando quieras.</p>
+    <div class="acciones"><button class="primario" data-action="plus-registro">${ic("check")}Probar ${Plus.DIAS_PRUEBA} días gratis</button><button data-action="plus-entrar">Ya tengo cuenta Plus</button></div></div>`;
+  const dias = Math.max(0, Math.ceil((p.pruebaHasta - ahora) / 86400000));
+  const suscribir = p.pagos
+    ? `<button class="primario" data-action="plus-suscribir">${ic("check")}Suscribirme por ${precio} al mes</button>`
+    : `<p class="ayuda">Los pagos se habilitarán muy pronto.</p>`;
+  let titulo, texto, botones;
+  if (p.motivo === "suscripcion" && p.suscripcion === "authorized") {
+    titulo = "Tu suscripción está activa";
+    texto = `Tienes Mi Coach y Mejoras. ${p.proximoCobro ? (p.proximoCobro > p.pruebaHasta && ahora < p.pruebaHasta ? "Tu prueba sigue hasta el " + fechaCorta(p.pruebaHasta) + "; el primer cobro de " + precio + " será el " : "Próximo cobro de " + precio + ": ") + fechaCorta(p.proximoCobro) + "." : ""}`;
+    botones = `<button class="peligro" data-action="plus-cancelar">Cancelar suscripción</button>`;
+  } else if (p.acceso && (p.motivo === "suscripcion" || p.suscripcion === "cancelled")) {
+    titulo = "Cancelaste tu suscripción";
+    texto = `Sigues con Mi Coach y Mejoras hasta el ${fechaCorta(p.hasta)}. No habrá más cobros.`;
+    botones = suscribir.replace("Suscribirme", "Volver a suscribirme");
+  } else if (p.acceso) {
+    titulo = `Prueba gratis: te ${dias === 1 ? "queda 1 día" : "quedan " + dias + " días"}`;
+    texto = `Hasta el ${fechaCorta(p.pruebaHasta)} tienes Mi Coach y Mejoras sin costo. Si te suscribes ahora, el primer cobro de ${precio} será ese día.`;
+    botones = suscribir;
+  } else {
+    titulo = p.suscripcion === "pending" ? "Tu suscripción aún no se confirma" : p.pruebaHasta && ahora >= p.pruebaHasta && !p.suscripcion ? "Tu prueba gratis terminó" : "Tu suscripción no está activa";
+    texto = p.suscripcion === "pending" ? "Si ya pagaste en Mercado Pago, toca «Revisar estado» en un momento." : `Suscríbete por ${precio} al mes para seguir usando Mi Coach y Mejoras.`;
+    botones = suscribir;
+  }
+  return `<div class="card plus-card${p.acceso ? " activo" : ""}" id="tarjetaPlus"><p class="eyebrow con-ic">${ic("bulb")}Mi Rutina Plus · ${esc(p.correo)}</p>
+    <h3>${titulo}</h3>${enMejoras && !p.acceso ? que : ""}<p class="muted">${texto}</p>
+    <div class="acciones">${botones}<button data-action="plus-revisar">${ic("undo")}Revisar estado</button>${enMejoras ? "" : `<button class="texto chico" data-action="plus-salir">Cerrar sesión de Plus</button>`}</div>
+    ${enMejoras ? "" : `<p class="ayuda">Los pagos los procesa Mercado Pago; Mi Rutina no ve ni guarda tu tarjeta. <a href="#" data-action="plus-borrar">Eliminar mi cuenta Plus</a></p>`}</div>`;
+}
+/** Ventana para crear la cuenta Plus (empieza la prueba) o entrar a una existente. */
+function ventanaPlus(modo) {
+  const capa = $("#capaModal"), registro = modo === "registro", correo = (estado.usuario && estado.usuario.correo) || "";
+  capa.innerHTML = `<div class="velo" role="dialog" aria-modal="true" aria-labelledby="modalTit"><form class="modal" id="formPlus" novalidate>
+    <h3 id="modalTit">${registro ? "Prueba gratis de Mi Rutina Plus" : "Entrar a Mi Rutina Plus"}</h3>
+    <p class="muted">${registro ? `Crea tu cuenta Plus: ${Plus.DIAS_PRUEBA} días gratis de Mi Coach y Mejoras, sin tarjeta. Tus entrenamientos siguen guardados solo en este teléfono; la cuenta Plus solo guarda tu correo y tu suscripción.` : "Usa el correo y la contraseña de tu cuenta Plus."}</p>
+    <div class="campo"><label for="plCorreo">Correo</label><input id="plCorreo" type="email" inputmode="email" autocomplete="username" maxlength="120" value="${esc(correo)}"></div>
+    ${campoClave("plClave", registro ? "Crea una contraseña para Plus" : "Contraseña de Plus", registro ? "new-password" : "current-password", registro ? "Mínimo 10 caracteres. Puede ser la misma de Mi Rutina." : "")}
+    ${registro ? `<label class="check arriba"><input type="checkbox" id="plAcepta"><span>Acepto los <a href="terminos.html#plus" target="_blank" rel="noopener">términos de Mi Rutina Plus</a>: prueba gratis de ${Plus.DIAS_PRUEBA} días; si me suscribo, ${Plus.precioTexto()} al mes con renovación automática en Mercado Pago, y puedo cancelar cuando quiera.</span></label>` : ""}
+    <p class="error" id="errPlus" role="alert"></p>
+    <div class="acciones" style="justify-content:space-between"><button type="button" class="texto chico" id="plOtro">${registro ? "Ya tengo cuenta Plus" : "Crear cuenta y probar gratis"}</button>
+      <span class="acciones"><button type="button" id="mNo">Cancelar</button><button type="submit" class="primario">${ic("check")}${registro ? "Empezar prueba gratis" : "Entrar"}</button></span></div></form></div>`;
+  const cerrar = () => { capa.innerHTML = ""; document.removeEventListener("keydown", tecla); };
+  const tecla = (e) => { if (e.key === "Escape") cerrar(); };
+  document.addEventListener("keydown", tecla);
+  $("#mNo").onclick = cerrar;
+  $("#plOtro").onclick = () => { cerrar(); ventanaPlus(registro ? "entrar" : "registro"); };
+  $(".velo").onclick = (e) => { if (e.target.classList.contains("velo")) cerrar(); };
+  $("#formPlus").oninput = () => { $("#errPlus").textContent = ""; };
+  $("#formPlus").onsubmit = async (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const boton = $("#formPlus button[type=submit]"), c = $("#plCorreo").value.trim(), k = $("#plClave").value;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c)) { $("#errPlus").textContent = "Escribe un correo válido."; return; }
+    if (registro && k.length < 10) { $("#errPlus").textContent = "La contraseña de Plus debe tener al menos 10 caracteres."; return; }
+    if (registro && !$("#plAcepta").checked) { $("#errPlus").textContent = "Para empezar, acepta los términos de Mi Rutina Plus."; return; }
+    boton.disabled = true;
+    try {
+      const j = registro ? await Plus.registrar(c, k, true) : await Plus.entrar(c, k);
+      cerrar(); render();
+      aviso(registro ? (j.prueba_usada ? "Cuenta creada. Este correo ya usó su prueba gratis: suscríbete para usar Mi Coach y Mejoras." : "¡Listo! Tienes " + Plus.DIAS_PRUEBA + " días gratis de Mi Coach y Mejoras.") : "Entraste a Mi Rutina Plus.");
+    } catch (x) { $("#errPlus").textContent = x.message; boton.disabled = false; }
+  };
+  ($("#plCorreo").value ? $("#plClave") : $("#plCorreo")).focus();
+}
 function vistaMejoras() {
+  if (!Plus.activo()) return `<div class="encabezado"><div><p class="eyebrow">Consultas de mejoras</p><h1>Mejoras</h1></div></div>${htmlPlus(true)}`;
   const ia = estadoIA();
   const o = ordenar(estado.historial).reverse();
   if (!ui.seleccion || !ui.seleccionManual) ui.seleccion = new Set(o.map((s) => s.id));
   const necesitaHist = ui.tipoInforme !== "rutinas";
   return `<div class="encabezado"><div><p class="eyebrow">Consultas de mejoras</p><h1>Mejoras</h1></div></div>
-  <div class="card ${estado.agente ? "agente-card" : ""}"><div class="card-head"><div><p class="eyebrow con-ic">${ic("bulb")}Mi Coach · agente de mejoras</p>
+  <div class="card ${coachActivo() ? "agente-card" : ""}"><div class="card-head"><div><p class="eyebrow con-ic">${ic("bulb")}Mi Coach · agente de mejoras</p>
       <h3>${estado.agente ? "Activo en tus próximos entrenamientos" : "Inactivo"}</h3>
       <p class="muted">${estado.reco ? "Última recomendación: " + esc(estado.recoFecha || "") : "Genera un informe para poder activarlo."}</p></div>
     ${estado.agente ? `<button data-action="desactivar">${ic("power")}Dejar de usar la mejora</button>` : estado.reco ? `<button class="primario" data-action="activar">${ic("power")}Usar esta mejora en mis entrenamientos</button>` : ""}</div>
@@ -2810,6 +2978,7 @@ function vistaPerfil() {
   <div class="cifras">
     <div class="cifra"><b>${u.peso ? num(u.peso) : "—"}</b><span>Peso (kg)</span></div><div class="cifra"><b>${u.altura ? num(u.altura) : "—"}</b><span>Altura (cm)</span></div>
     <div class="cifra"><b>${imc ? imc.toFixed(1) : "—"}</b><span>IMC</span></div><div class="cifra"><b>${estado.rutinas.length}</b><span>Rutinas</span></div></div>
+  ${htmlPlus(false)}
   <form class="card" id="formPerfil" novalidate><h3>Mis datos</h3>
     <div class="campo"><label for="pContacto">${u.correo ? "Correo" : "Celular"} de acceso</label><input id="pContacto" value="${esc(contactoDe(u))}" readonly aria-readonly="true"></div>
     <div class="rejilla">
@@ -2950,6 +3119,25 @@ const acciones = {
   "copiar-sesion": (b) => { const s = estado.historial.find((x) => x.id === b.dataset.id); copiar(textoArchivo(s), s.archivo); },
   "copiar-todo": () => copiar(textoHistorialCompleto(), "historial_completo_mis_entrenamientos"),
   "editar-registro": (b) => editarRegistro(b.dataset.s, Number(b.dataset.i)),
+  "plus-registro": () => ventanaPlus("registro"),
+  "plus-entrar": () => ventanaPlus("entrar"),
+  "plus-revisar": async (b) => { b.disabled = true; await Plus.revisar(true); render(); aviso(Plus.activo() ? "Mi Rutina Plus está activo." : "Revisamos tu cuenta Plus."); },
+  "plus-suscribir": async (b) => {
+    const p = Plus.cuenta(), enPrueba = p && Date.now() < p.pruebaHasta;
+    if (!(await confirmar({ titulo: "Suscribirme a Mi Rutina Plus", texto: "Pagarás " + Plus.precioTexto() + " al mes con Mercado Pago, con renovación automática. " + (enPrueba ? "El primer cobro será el " + fechaCorta(p.pruebaHasta) + ", al terminar tu prueba. " : "") + "Usa en Mercado Pago el mismo correo de tu cuenta Plus (" + (p ? p.correo : "") + "). Puedes cancelar cuando quieras.", ok: "Ir a Mercado Pago" }))) return;
+    b.disabled = true;
+    try { if (!(await Plus.suscribir())) { render(); aviso("Tu suscripción ya está activa."); } } catch (x) { b.disabled = false; aviso(x.message); }
+  },
+  "plus-cancelar": async () => {
+    if (!(await confirmar({ titulo: "¿Cancelar tu suscripción?", texto: "No habrá más cobros. Mantienes Mi Coach y Mejoras hasta el final del período ya pagado.", ok: "Cancelar suscripción", peligro: true }))) return;
+    try { await Plus.cancelar(); render(); aviso("Suscripción cancelada. No habrá más cobros."); } catch (x) { aviso(x.message); }
+  },
+  "plus-salir": async () => { await Plus.salir(); render(); aviso("Cerraste la sesión de Mi Rutina Plus en este teléfono."); },
+  "plus-borrar": async () => {
+    const clave = await pedirClave({ titulo: "Eliminar mi cuenta Plus", texto: "Se borra tu cuenta Plus y se cancela tu suscripción. Tus entrenamientos en este teléfono no cambian. Escribe tu contraseña de Plus para confirmar.", ok: "Eliminar cuenta Plus" });
+    if (!clave) return;
+    try { await Plus.borrar(clave); render(); aviso("Tu cuenta Plus fue eliminada."); } catch (x) { aviso(x.message); }
+  },
   "nombre-libre": (b) => editarNombreLibre(b.dataset.s),
   "editar-sesion": (b) => {
     const id = b.dataset.id; ui.abiertos.add(id); ui.editandoSesion = id; render();
@@ -2999,6 +3187,7 @@ const acciones = {
   },
   "copiar-informe": () => copiar(estado.reco, "Informe de mejoras"),
   activar: async () => {
+    if (!Plus.activo()) { location.hash = "mejoras"; return; }
     if (!(await confirmar({ titulo: "¿Usar esta mejora?", texto: "En tus siguientes entrenamientos Mi Coach te mostrará en cada ejercicio tu último registro y qué carga o repeticiones buscar.", ok: "Usar mejora" }))) return;
     estado.agente = true; guardar(); aviso("Mejora activada para tus próximos entrenamientos."); render();
   },
@@ -3070,7 +3259,7 @@ const acciones = {
   },
   "desde-cero": async () => {
     if (!(await confirmar({ titulo: "¿Empezar tus registros desde cero?", texto: "Advertencia: al aceptar se elimina cualquier tipo de registro insertado hasta el momento: rutinas, historial de entrenamientos, entrenamiento en curso, informes de mejoras y Mi Coach activo. Solo se conserva tu perfil. Esta acción no se puede deshacer.", ok: "Aceptar y eliminar todo", peligro: true }))) return;
-    estado = normalizar({ usuario: estado.usuario, rutinas: [], historial: [], reco: null, recoFecha: null, agente: false, borrador: null }); guardar();
+    estado = normalizar({ usuario: estado.usuario, rutinas: [], historial: [], reco: null, recoFecha: null, agente: false, borrador: null, plus: estado.plus || null }); guardar();
     Object.assign(ui, { rutinaActiva: null, abiertos: new Set(), editandoSesion: null, filtroFecha: "", creando: false, editando: null, nuevaRutina: null, seleccion: null, seleccionManual: false, informeNuevo: false });
     aviso("Listo: empiezas desde cero. Tu perfil se mantiene."); ir("inicio");
   },
@@ -3320,7 +3509,7 @@ async function restaurarRespaldo(archivo) {
     const antes = JSON.stringify(estado), u = estado.usuario || {};
     const usuario = { ...u }; // el contacto del perfil se conserva; del respaldo solo vienen los datos personales
     for (const k of ["nombre", "apellido", "peso", "altura"]) if (datos.usuario[k] !== null && datos.usuario[k] !== "") usuario[k] = datos.usuario[k];
-    estado = normalizar({ ...datos, usuario, tour: estado.tour, periodoProgreso: estado.periodoProgreso, ultimoRespaldo: estado.ultimoRespaldo });
+    estado = normalizar({ ...datos, usuario, tour: estado.tour, periodoProgreso: estado.periodoProgreso, ultimoRespaldo: estado.ultimoRespaldo, plus: estado.plus || null });
     if (!(await guardar())) { estado = normalizar(JSON.parse(antes)); await guardar(); fallo("No hay espacio suficiente en este dispositivo para restaurar el respaldo. Tus datos quedaron como estaban."); }
     ui.antesDeRestaurar = antes; ui.rutinaActiva = null; render();
     aviso("Respaldo restaurado: " + Respaldo.resumen(estado) + ".");

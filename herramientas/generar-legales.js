@@ -71,13 +71,13 @@ const ELIMINAR = `
   <li>El registro de tu aceptación de los términos.</li>
 </ul>
 <h4>Si tienes una cuenta de Mi Rutina Plus</h4>
-<p>Tu cuenta Plus (correo, verificador de contraseña y estado de la suscripción) está en nuestro servidor. Para eliminarla, entra a <b>Perfil → Mi Rutina Plus → Eliminar mi cuenta Plus</b>: se cancela tu suscripción en Mercado Pago y se borran tus datos del servidor de inmediato. Si no puedes entrar, escribe a ${CONTACTO_PRIVACIDAD} desde el correo de tu cuenta Plus.</p>
+<p>Tu cuenta Plus (correo, verificador de contraseña y estado de la suscripción) está en nuestro servidor. Para eliminarla, entra a <b>Perfil → Mi Rutina Plus → Eliminar mi cuenta Plus</b>: se cancela tu suscripción en Mercado Pago y se borran tus datos del servidor de inmediato. Si no puedes entrar, escribe a <a href="mailto:${CONTACTO_PRIVACIDAD}">${CONTACTO_PRIVACIDAD}</a> desde el correo de tu cuenta Plus.</p>
 <h4>Qué datos se conservan</h4>
 <p>Tus entrenamientos y tu perfil están solo en tu dispositivo, cifrados: no tenemos copias. De una cuenta Plus eliminada solo conservamos un código irreversible (hash) del correo, para que la prueba gratis se use una vez por persona. Mercado Pago conserva los registros de tus pagos según su propia política y la ley.</p>
 <h4>Si no puedes entrar a tu perfil</h4>
 <p>Como los datos están únicamente en tu dispositivo, también se eliminan por completo si desinstalas la app o borras sus datos: en Android, <b>Ajustes → Aplicaciones → Mi Rutina → Almacenamiento → Borrar datos</b>; en iPhone, manteniendo presionado el ícono de Mi Rutina y eligiendo <b>Eliminar app</b> (y en Safari, <b>Ajustes → Apps → Safari → Avanzado → Datos de sitios web</b>); en el navegador, borrando los datos del sitio.</p>
 <h4>Contacto</h4>
-<p>Para cualquier consulta o solicitud sobre tus datos, escribe a ${CONTACTO_PRIVACIDAD}. Respondemos dentro de 30 días corridos.</p>`;
+<p>Para cualquier consulta o solicitud sobre tus datos, escribe a <a href="mailto:${CONTACTO_PRIVACIDAD}">${CONTACTO_PRIVACIDAD}</a>. Respondemos dentro de 30 días corridos.</p>`;
 
 const salidas = {
   'privacidad.html': pagina('privacidad.html', LEGAL.privacidad.titulo, 'Política de privacidad de Mi Rutina: qué datos trata la app, dónde se guardan y cuáles son tus derechos.', LEGAL.privacidad.html),

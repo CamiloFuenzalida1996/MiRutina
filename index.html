@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-LhwXU9Uu5v7ZyvaHmWRvkAMiOx9G+8OKveGNk/l2aqg=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-OOCZ9ZUDmHNrjWajWF/IwEY0izEJHOvbBBKc2dpyzHI=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -977,7 +977,10 @@ function nombreMostrar(u) {
 // la sesión. Abierta en un navegador (versión de prueba) se usa WebCrypto.
 // ---------------------------------------------------------------------
 const TERMINOS_VERSION = "1.1";
-const CONTACTO_PRIVACIDAD = "[completar: correo de contacto]";
+const CONTACTO_PRIVACIDAD = "mirutina344@gmail.com"; // soporte, privacidad y consultas de Mi Rutina
+const CORREO_SOPORTE = CONTACTO_PRIVACIDAD;
+/** Enlace mailto al soporte con un asunto prellenado (sin datos personales en la dirección). */
+const enlaceSoporte = (asunto, texto) => `<a href="mailto:${CORREO_SOPORTE}?subject=${encodeURIComponent(asunto || "Soporte Mi Rutina")}">${texto || CORREO_SOPORTE}</a>`;
 const Seguridad = (() => {
   // En la ventana de escritorio todo lo hace Java (Credenciales.java y CifradoDatos.java).
   const java = () => Boolean(window.javaApp && window.javaApp.entrar);
@@ -1232,7 +1235,7 @@ function sha256(texto) {
 const LEGAL = {
   privacidad: { titulo: "Política de privacidad", html: `
     <p><b>Versión ${TERMINOS_VERSION}, vigente desde el 12 de diciembre de 2026.</b> Aplica a la app web (también instalada en iPhone) y a la app de Android (Google Play), que son la misma aplicación. Tus entrenamientos se guardan solo en tu dispositivo. Si creas una cuenta de <b>Mi Rutina Plus</b>, nuestro servidor guarda solo lo necesario para tu suscripción (sección 2), y Mercado Pago procesa los pagos.</p>
-    <h4>1. Responsable</h4><p>Camilo Fuenzalida. Contacto para privacidad: ${CONTACTO_PRIVACIDAD}.</p>
+    <h4>1. Responsable</h4><p>Camilo Fuenzalida. Contacto para privacidad y soporte: <a href="mailto:${CONTACTO_PRIVACIDAD}">${CONTACTO_PRIVACIDAD}</a>.</p>
     <h4>2. Datos que tratamos</h4><ul>
       <li>Correo o celular (para identificar tu perfil, guardado de forma cifrada o como código irreversible) y tu contraseña, de la que solo se guarda un verificador, nunca la contraseña.</li>
       <li>Nombre, apellido, peso y altura (opcionales).</li>
@@ -1255,7 +1258,7 @@ const LEGAL = {
       <li>Tu contraseña nunca se guarda: solo un verificador derivado con PBKDF2-HMAC-SHA256 (600.000 vueltas) y sal aleatoria. Tras 5 intentos fallidos el perfil se bloquea temporalmente.</li>
       ${Disco.escritorio ? `<li>La sesión se cierra sola tras 20 minutos sin uso o 5 minutos con la app en segundo plano.</li>` : `<li>La sesión queda abierta en tu dispositivo hasta que toques <b>Cerrar sesión</b>, para que no tengas que escribir tu contraseña cada vez. La llave que abre tus datos se guarda en el navegador de forma no exportable (ningún código puede leerla). Protege tu dispositivo con bloqueo de pantalla y cierra sesión si lo compartes.</li>`}
       <li>La conexión con Claude es cifrada (HTTPS). La copia que descargas con "Descargar mis datos" no va cifrada: guárdala en un lugar seguro. El respaldo (Perfil → Respaldo) sí va cifrado con tu contraseña; tú decides dónde guardarlo y nosotros no recibimos copia.</li></ul>
-    <h4>7. Tus derechos</h4><p>Acceso, rectificación, supresión, oposición, portabilidad y bloqueo. En la app: Perfil → Descargar mis datos (acceso y portabilidad), Perfil → Mis datos (rectificación) y Perfil → Eliminar mi perfil (supresión y retiro del consentimiento) y Perfil → Mi Rutina Plus → Eliminar mi cuenta Plus. Para oposición o bloqueo, o cualquier consulta, escribe a ${CONTACTO_PRIVACIDAD}. Respondemos dentro de 30 días corridos, prorrogables una vez por otros 30. Puedes reclamar ante la Agencia de Protección de Datos Personales.</p>
+    <h4>7. Tus derechos</h4><p>Acceso, rectificación, supresión, oposición, portabilidad y bloqueo. En la app: Perfil → Descargar mis datos (acceso y portabilidad), Perfil → Mis datos (rectificación) y Perfil → Eliminar mi perfil (supresión y retiro del consentimiento) y Perfil → Mi Rutina Plus → Eliminar mi cuenta Plus. Para oposición o bloqueo, o cualquier consulta, escribe a <a href="mailto:${CONTACTO_PRIVACIDAD}">${CONTACTO_PRIVACIDAD}</a>. Respondemos dentro de 30 días corridos, prorrogables una vez por otros 30. Puedes reclamar ante la Agencia de Protección de Datos Personales.</p>
     <h4>8. Retiro del consentimiento</h4><p>Lo retiras con la misma facilidad con que lo diste, eliminando tu perfil. No afecta lo tratado antes.</p>
     <h4>9. Menores de edad</h4><p>Mi Rutina es solo para mayores de 18 años.</p>
     <h4>10. Recomendaciones automáticas</h4><p>Mi Coach, el agente de mejoras, compara tus últimos registros de cada ejercicio con el plan de tu rutina; Claude analiza los datos que eliges. Son sugerencias, no decisiones: no producen efectos jurídicos ni reemplazan a un profesional.</p>
@@ -1277,9 +1280,10 @@ const LEGAL = {
       <li><b>Cancelar:</b> cuando quieras, en Perfil → Mi Rutina Plus → Cancelar suscripción (o desde Mercado Pago). No habrá más cobros y mantienes el acceso hasta el final del mes ya pagado. Los meses ya cobrados no se reembolsan por partes, salvo lo que disponga la ley.</li>
       <li><b>Pagos rechazados:</b> si Mercado Pago no logra cobrar, el acceso a Plus se suspende tres días después de la fecha de cobro, hasta que el pago se regularice.</li>
       <li><b>Cambios de precio:</b> te avisaremos con al menos 30 días de anticipación; podrás cancelar antes de que se apliquen.</li>
-      <li>Tus entrenamientos no dependen de Plus: si cancelas, siguen en tu dispositivo y puedes seguir usándolos.</li></ul>
+      <li>Tus entrenamientos no dependen de Plus: si cancelas, siguen en tu dispositivo y puedes seguir usándolos.</li>
+      <li><b>Soporte:</b> para dudas sobre cobros, la prueba gratis o tu cuenta Plus, escribe a <a href="mailto:${CONTACTO_PRIVACIDAD}">${CONTACTO_PRIVACIDAD}</a>.</li></ul>
 
-    <h4>10. Cambios, término y ley aplicable</h4><p>Si actualizamos estos términos, la app te pedirá aceptarlos de nuevo. Puedes dejar de usar Mi Rutina cuando quieras eliminando tu perfil. Se rigen por las leyes de Chile. Contacto: ${CONTACTO_PRIVACIDAD}.</p>` },
+    <h4>10. Cambios, término y ley aplicable</h4><p>Si actualizamos estos términos, la app te pedirá aceptarlos de nuevo. Puedes dejar de usar Mi Rutina cuando quieras eliminando tu perfil. Se rigen por las leyes de Chile. Contacto y soporte: <a href="mailto:${CONTACTO_PRIVACIDAD}">${CONTACTO_PRIVACIDAD}</a>.</p>` },
 };
 function verLegal(doc) {
   const d = LEGAL[doc]; if (!d) return;
@@ -2457,7 +2461,7 @@ function htmlPlus(enMejoras) {
   return `<div class="card plus-card${p.acceso ? " activo" : ""}" id="tarjetaPlus"><p class="eyebrow con-ic">${ic("bulb")}Mi Rutina Plus · ${esc(p.correo)}</p>
     <h3>${titulo}</h3>${enMejoras && !p.acceso ? que : ""}<p class="muted">${texto}</p>
     <div class="acciones">${botones}<button data-action="plus-revisar">${ic("undo")}Revisar estado</button>${enMejoras ? "" : `<button class="texto chico" data-action="plus-salir">Cerrar sesión de Plus</button>`}</div>
-    ${enMejoras ? "" : `<p class="ayuda">Los pagos los procesa Mercado Pago; Mi Rutina no ve ni guarda tu tarjeta. <a href="#" data-action="plus-borrar">Eliminar mi cuenta Plus</a></p>`}</div>`;
+    ${enMejoras ? "" : `<p class="ayuda">Los pagos los procesa Mercado Pago; Mi Rutina no ve ni guarda tu tarjeta. ¿Problemas con un cobro? ${enlaceSoporte("Mi Rutina Plus", "Escribe a soporte")}. <a href="#" data-action="plus-borrar">Eliminar mi cuenta Plus</a></p>`}</div>`;
 }
 /** Ventana para crear la cuenta Plus (empieza la prueba) o entrar a una existente. */
 function ventanaPlus(modo) {
@@ -2966,7 +2970,7 @@ function vistaAcceso() {
         <div class="acciones"><button class="primario" type="submit">${ic("check")}Aceptar y entrar</button><button type="button" data-action="rechazar-terminos">No acepto</button></div></form>`;
   }
   // Los perfiles guardados no se listan: para entrar hay que escribir el correo o celular.
-  const legal = `<p class="ayuda">Tus datos se guardan cifrados en este dispositivo: solo se abren con tu contraseña. <a href="#" data-action="ver-legal" data-doc="privacidad">Privacidad</a> · <a href="#" data-action="ver-legal" data-doc="terminos">Términos</a></p>`;
+  const legal = `<p class="ayuda">Tus datos se guardan cifrados en este dispositivo: solo se abren con tu contraseña. <a href="#" data-action="ver-legal" data-doc="privacidad">Privacidad</a> · <a href="#" data-action="ver-legal" data-doc="terminos">Términos</a> · ${enlaceSoporte("Soporte Mi Rutina", "Soporte")}</p>`;
   // Primera pantalla: presentación, formulario de acceso y tutorial. Los demás pasos (contraseña, código…) van solos y centrados.
   if (!a) return Portada.html(`<div class="acceso m-0 mw-100">${cuerpo}${legal}</div>`, Instalar.html());
   return `<div class="acceso">${marca}${cuerpo}${legal}</div>`;
@@ -3015,9 +3019,13 @@ function vistaPerfil() {
       ${ui.antesDeRestaurar ? `<button class="texto" data-action="deshacer-restauracion">Deshacer la restauración</button>` : ""}</div>
     <input type="file" id="archivoRespaldo" accept=".json,application/json,text/plain" hidden>
     <p class="ayuda">Para pasar tus datos a otro teléfono o computador: crea tu perfil allá y usa «Restaurar un respaldo». Se te pedirá la contraseña que tenías al guardar el archivo.</p></div>
+  <div class="card" id="tarjetaSoporte"><h3>Ayuda y soporte</h3>
+    <p class="muted">¿Tienes dudas, encontraste un problema o quieres proponer una mejora? Escríbenos a ${enlaceSoporte("Soporte Mi Rutina")}. Respondemos lo antes posible.</p>
+    <div class="acciones"><button data-action="soporte">${ic("arrow")}Escribir a soporte</button><button class="texto" data-action="copiar-soporte">${ic("copy")}Copiar correo</button></div>
+    <p class="ayuda">Por seguridad, nunca te pediremos tu contraseña, tu código de recuperación ni los datos de tu tarjeta.</p></div>
   <div class="card"><h3>Privacidad y tus datos</h3>
     <p class="muted">${(() => { const c = almacen.perfiles[almacen.activo]?.consentimiento; return c ? "Aceptaste los términos y la política de privacidad (versión " + esc(c.version) + ") el " + esc(String(c.fecha).slice(0, 10)) + "." : ""; })()}
-    Puedes descargar una copia de todos tus datos, corregirlos arriba o eliminarlos. Consultas: ${esc(CONTACTO_PRIVACIDAD)}.</p>
+    Puedes descargar una copia de todos tus datos, corregirlos arriba o eliminarlos. Consultas: ${enlaceSoporte("Privacidad Mi Rutina")}.</p>
     <div class="acciones"><button data-action="descargar-datos">${ic("arrow")}Descargar mis datos</button>
       <button class="texto" data-action="ver-legal" data-doc="privacidad">Política de privacidad</button>
       <button class="texto" data-action="ver-legal" data-doc="terminos">Términos de uso</button></div></div>
@@ -3122,6 +3130,8 @@ const acciones = {
   "copiar-sesion": (b) => { const s = estado.historial.find((x) => x.id === b.dataset.id); copiar(textoArchivo(s), s.archivo); },
   "copiar-todo": () => copiar(textoHistorialCompleto(), "historial_completo_mis_entrenamientos"),
   "editar-registro": (b) => editarRegistro(b.dataset.s, Number(b.dataset.i)),
+  soporte: () => { location.href = "mailto:" + CORREO_SOPORTE + "?subject=" + encodeURIComponent("Soporte Mi Rutina"); },
+  "copiar-soporte": () => copiar(CORREO_SOPORTE, "correo de soporte"),
   "plus-registro": () => ventanaPlus("registro"),
   "plus-entrar": () => ventanaPlus("entrar"),
   "plus-revisar": async (b) => { b.disabled = true; await Plus.revisar(true); render(); aviso(Plus.activo() ? "Mi Rutina Plus está activo." : "Revisamos tu cuenta Plus."); },

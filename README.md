@@ -131,6 +131,10 @@ Inicio muestra, por grupo muscular, las series, repeticiones y kilos promedio po
 
 Al registrar un ejercicio se puede marcar «Peso distinto en cada serie» o «Peso distinto en cada repetición» (son excluyentes). En el segundo caso cada serie muestra un casillero de kilos por repetición. El registro guarda `pesosRep` ("50/47.5/45,60/55": series separadas por coma, repeticiones por barra) y deja en `pesos` el promedio de cada serie, así el resto de la app sigue funcionando igual. Pruebas: `pruebas/porrep.js`.
 
+## Soporte
+
+Correo de soporte, privacidad y consultas: **mirutina344@gmail.com** (constante `CONTACTO_PRIVACIDAD` / `CORREO_SOPORTE` en `index.html`). Aparece en Perfil → Ayuda y soporte, en la pantalla de acceso, en la tarjeta de Mi Rutina Plus y en las páginas legales (`npm run legales`). Es también el correo de soporte para la ficha de Google Play y para Mercado Pago.
+
 ## Mi Rutina Plus (suscripción)
 
 Mi Coach y Mejoras son de pago en la app web publicada: **$1.990 al mes** con Mercado Pago, con **7 días gratis sin tarjeta** (una prueba por correo). Crear rutinas, entrenar, historial, editar y respaldo siguen gratis. En la app de escritorio y al probar en `localhost` todo queda libre.
@@ -165,4 +169,4 @@ La app de escritorio (repositorio MiRutina-App) usa esta misma `index.html`. `np
 - **Seguridad**: contraseñas con PBKDF2-HMAC-SHA256 de 600.000 vueltas (los perfiles anteriores se actualizan solos al entrar), CSP estricta con `upgrade-insecure-requests`, HSTS de 2 años, y aislamiento de origen (COOP/CORP). `npm run seguridad` recalcula la CSP.
 - `npm test` revisa todo lo anterior (`pruebas/publicacion.js`).
 
-**Mi Rutina 1.21.0** · Camilo Fuenzalida · Todos los derechos reservados (ver `LICENCIA.txt`).
+**Mi Rutina 1.21.1** · Camilo Fuenzalida · Todos los derechos reservados (ver `LICENCIA.txt`).

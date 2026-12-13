@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-GP3QM6knrFyqEf4rWizN109OE6iA+w6GI5fL4t3C/Cg=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-wgme1/vukxaINC+2cPiEdbO3RMlSxv4JBqIVIvHVS8U=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -2565,7 +2565,7 @@ const Nube = (() => {
       }
       if (s.nube) {
         try { const j = await http("POST", "/api/entrar", { correo: valor, clave: cred.hash }); await conectado(j, j.token, false); return "ok"; }
-        catch (e) { if (e.status !== 401) throw e; p.nubeConflicto = "clave"; escribirAlmacen(); return "conflicto"; }
+        catch (e) { if (e.status !== 401) throw e; p.nubeConflicto = p.nube ? "cambio" : "clave"; escribirAlmacen(); return "conflicto"; }
       }
       // Cuenta Plus anterior (sin nube) con el mismo correo y sesión abierta: pasa a la nube con esta credencial.
       if (token() && estado.plus.correo === valor) {
@@ -2620,6 +2620,26 @@ const Nube = (() => {
       const j = await http("POST", "/api/entrar", { correo: valor, clave }); // cuenta Plus anterior: su contraseña tal cual
       await subirCredCon(await Seguridad.credNube(), j.token);
       await conectado(j, j.token, true); return "ok";
+    },
+    /**
+     * Entrar en un dispositivo donde el perfil ya existe y está en la nube: manda la contraseña de la CUENTA
+     * (si se cambió en otro dispositivo, vale la nueva y este dispositivo se actualiza; la anterior ya no).
+     * Devuelve null si no hay conexión o el perfil no está en la nube: entonces se entra con lo guardado aquí.
+     */
+    async entrarExistente(id, valorTipeado, clave) {
+      const p = almacen.perfiles[id];
+      if (!disponible() || !p || !p.nube) return null;
+      const valor = p.cuenta || valorTipeado;
+      let s; try { s = await existe(valor); } catch (e) { return null; }
+      if (!s.existe || !s.nube) return null;
+      let j;
+      try { j = await http("POST", "/api/entrar", { correo: valor, clave: await Seguridad.verificador(clave, s.sal, s.it) }); }
+      catch (e) { if (e.status === 401) return { ok: false, mensaje: "Contraseña incorrecta." }; if (e.status === 429) return { ok: false, mensaje: e.message }; return null; }
+      const r = await Seguridad.importar(id, j.cred, clave, "clave", null, valor);
+      if (!r.ok) return r;
+      delete p.nubeConflicto; delete p.credPendiente; escribirAlmacen();
+      ui.cuentaPendiente = { id, j };
+      return { ok: true };
     },
     /** Entra en este dispositivo con una cuenta que ya existe en la nube: crea el perfil aquí. Devuelve un código nuevo si corresponde. */
     async entrarNuevo(ident, clave, s) {
@@ -2848,6 +2868,10 @@ function htmlNube() {
       <p class="muted">${c && c.ultima ? "Última sincronización: " + haceCuanto(c.ultima) + "." : "Sincronizando…"}</p>
       ${c && c.error ? `<p class="error" role="alert">${esc(c.error)}</p>` : ""}
       <div class="acciones"><button data-action="sync-ahora">${ic("undo")}Sincronizar ahora</button></div>`;
+  } else if (n.conflicto === "cambio") {
+    cuerpo = `<h3>Tu contraseña cambió</h3>
+      <p class="muted">Cambiaste la contraseña de <b>${contacto}</b> en otro dispositivo. Escríbela aquí para seguir sincronizando; desde ahora también la usarás en este.</p>
+      <div class="acciones"><button class="primario" data-action="nube-unir">${ic("check")}Escribir la contraseña nueva</button></div>`;
   } else if (n.conflicto) {
     cuerpo = `<h3>Une este dispositivo con tu cuenta</h3>
       <p class="muted">${n.conflicto === "legado" ? `Ya tienes una cuenta de Mi Rutina con <b>${contacto}</b>.` : `Ya existe una cuenta de Mi Rutina con <b>${contacto}</b>, creada en otro dispositivo o con otra contraseña.`}
@@ -3767,7 +3791,10 @@ const envios = {
   async formEntrar() {
     const a = ui.acceso, err = $("#errAcceso"), campo = $("#clave");
     if (!campo.value) { err.textContent = "Ingresa tu contraseña."; return; }
-    const r = await Seguridad.entrar(a.ident.id, campo.value, a.ident.valor);
+    // Perfil en la nube: manda la contraseña de la cuenta (la nueva si se cambió en otro dispositivo).
+    const rn = await Nube.entrarExistente(a.ident.id, a.ident.valor, campo.value).catch(() => null);
+    if (rn && rn.ok) { await entrarAlPerfil(a.ident.id); return; }
+    const r = rn || await Seguridad.entrar(a.ident.id, campo.value, a.ident.valor);
     if (!r.ok) { err.textContent = r.mensaje; campo.value = ""; campo.setAttribute("aria-invalid", "true"); campo.focus(); return; }
     if (r.codigo) { // cuenta anterior al cifrado: se activó la protección y hay un código de recuperación nuevo
       ui.acceso = { modo: "codigo", ident: a.ident, codigo: r.codigo, mensaje: "Tus datos ahora se guardan cifrados con tu contraseña." }; render(); return;

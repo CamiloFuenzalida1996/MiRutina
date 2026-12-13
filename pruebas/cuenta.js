@@ -168,14 +168,24 @@ module.exports = async (_BASE, FOTOS) => {
     await cel.click('#formClave button[type=submit]');
     await cel.waitForFunction(() => /todos tus dispositivos/.test(document.body.innerText), null, { timeout: 15000 });
     ok('Cambiar la contraseña la cambia en la cuenta', true);
-    // El computador: su sesión deja de valer y pide la contraseña nueva para seguir
-    await web.evaluate(() => Plus.revisar(true));
-    await web.waitForFunction(() => Nube.estadoPerfil().conflicto === 'clave', null, { timeout: 15000 });
-    await web.evaluate(() => { location.hash = 'perfil'; render(); });
-    ok('El computador pide la contraseña nueva para seguir sincronizando', /Une este dispositivo/.test(await web.textContent('#tarjetaNube')));
-    await web.click('[data-action=nube-unir]'); await web.fill('#mClave', CLAVE2); await web.click('#mSi');
-    await web.waitForFunction(() => Nube.vinculado(), null, { timeout: 20000 });
-    ok('Con la contraseña nueva vuelve a quedar conectado, con sus datos', (await ids(web)) === 'cel-2,web-1,web-2');
+    // El computador (tenía el perfil guardado con la contraseña anterior): al cerrar sesión y volver a entrar vale la NUEVA
+    await web.evaluate(() => cerrarSesion());
+    await web.fill('#acceso', CORREO); await web.click('#formAcceso button[type=submit]'); await web.waitForSelector('#formEntrar');
+    await web.fill('#clave', CLAVE); await web.click('#formEntrar button[type=submit]');
+    await web.waitForFunction(() => /incorrecta/.test(document.querySelector('#errAcceso').textContent), null, { timeout: 15000 });
+    ok('En otro dispositivo, la contraseña anterior ya no sirve para entrar', await web.evaluate(() => !estado));
+    await web.fill('#clave', CLAVE2); await web.click('#formEntrar button[type=submit]');
+    await web.waitForFunction(() => estado && Nube.vinculado(), null, { timeout: 20000 }); await continuar(web);
+    ok('Entra con la contraseña nueva, con sus datos y conectado', (await ids(web)) === 'cel-2,web-1,web-2');
+    await web.evaluate(() => cerrarSesion());
+    await web.context().route('**/api/**', (rt) => rt.abort());
+    await web.fill('#acceso', CORREO); await web.click('#formAcceso button[type=submit]'); await web.waitForSelector('#formEntrar');
+    await web.fill('#clave', CLAVE2); await web.click('#formEntrar button[type=submit]');
+    await web.waitForFunction(() => estado !== null, null, { timeout: 15000 }); await continuar(web);
+    ok('Sin internet entra con la contraseña nueva (este dispositivo ya la guardó)', (await ids(web)) === 'cel-2,web-1,web-2');
+    await web.context().unroute('**/api/**');
+    await web.evaluate(() => Nube.alAbrir(true));
+    await web.waitForFunction(() => Nube.vinculado(), null, { timeout: 15000 });
     // Un tercer dispositivo entra con la contraseña nueva (la anterior ya no sirve)
     const pc = await abrir(false);
     await pc.fill('#acceso', CORREO); await pc.click('#formAcceso button[type=submit]'); await pc.waitForSelector('#formNube');
@@ -223,8 +233,10 @@ module.exports = async (_BASE, FOTOS) => {
     await off.waitForFunction(() => Nube.vinculado() && estado.historial.length === 4, null, { timeout: 20000 });
     ok('Al unir, junta lo hecho sin internet con la cuenta (no se borra nada)', (await ids(off)) === 'cel-2,off-1,web-1,web-2');
     await cel.evaluate(() => Plus.revisar(true)); // el celular quedó con la sesión anterior a la recuperación
-    await cel.waitForFunction(() => Nube.estadoPerfil().conflicto === 'clave', null, { timeout: 15000 });
-    await cel.evaluate(() => Nube.unir('Tercera2026clave'));
+    await cel.waitForFunction(() => Nube.estadoPerfil().conflicto === 'cambio', null, { timeout: 15000 });
+    await cel.evaluate(() => { location.hash = 'perfil'; render(); });
+    ok('Un dispositivo con la sesión abierta avisa que la contraseña cambió y la pide', /Tu contraseña cambió/.test(await cel.textContent('#tarjetaNube')));
+    await cel.click('[data-action=nube-unir]'); await cel.fill('#mClave', 'Tercera2026clave'); await cel.click('#mSi');
     await cel.waitForFunction(() => estado.historial.length === 4, null, { timeout: 15000 });
     ok('Los demás dispositivos también reciben lo hecho sin internet', (await ids(cel)) === 'cel-2,off-1,web-1,web-2');
 

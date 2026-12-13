@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-J4uaiYX7ani+ka9cMqhDhpaU9Q0HBuDVDUuxnSR38Sw=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-fVh7JMQzK0SQVqBPMjYYEUEMwC0yo2d+cnnfXx+kb+Q=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -122,6 +122,7 @@ input,select{font:500 .95rem var(--body);color:var(--ink);background:var(--bg);b
 input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
 input[aria-invalid="true"]{border-color:var(--err)}
 .clave-caja{position:relative;display:block}
+.nube-anterior{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
 .clave-caja input{padding-right:52px}
 .clave-caja .ver-clave{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;min-width:44px;height:40px;min-height:40px;padding:0;margin:0;
   border:0;background:transparent;box-shadow:none;color:var(--muted);display:flex;align-items:center;justify-content:center;border-radius:6px}
@@ -1154,6 +1155,29 @@ const Seguridad = (() => {
       if (!h) return fallar(todas, sesionWeb, "Tu contraseña actual no es correcta.");
       const llave = await desenvolver(c.llaveClave, h);
       await asignarClave(c, nueva, llave); llave.fill(0); limpiar(c); escribirC(todas); return { ok: true };
+    },
+    /** ¿Esta contraseña abre el perfil guardado aquí? Sin contar intentos: se usa solo cuando la cuenta ya la validó. */
+    async coincide(id, clave) {
+      if (java()) return null; // en el escritorio lo decide Java al entrar
+      const todas = leerC(), c = todas[id];
+      if (!c || !(await comprobar(clave, c.sal, c.it, c.v, c.hash))) return false;
+      limpiar(c); escribirC(todas); return true; // la cuenta ya validó la contraseña: se quita un bloqueo local
+    },
+    /** Copia de la credencial local (para abrir después los datos que quedaron con la contraseña anterior). */
+    credLocal(id) {
+      if (java()) return null;
+      const c = leerC()[id]; return c && c.llaveClave ? { sal: c.sal, it: c.it, v: c.v, hash: c.hash, llaveClave: c.llaveClave } : null;
+    },
+    /** Abre datos guardados con una credencial anterior. Devuelve el texto, o null si la contraseña no corresponde. */
+    async abrirAnterior(cred, clave, cifrado) {
+      const h = cred && await comprobar(clave, cred.sal, cred.it, cred.v, cred.hash); if (!h) return null;
+      try {
+        const bytes = await desenvolver(cred.llaveClave, h), k = await llaveAes(bytes, ["decrypt"]); bytes.fill(0);
+        const [, modo, iv, ct] = String(cifrado).split(":");
+        let b = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: deb64(iv) }, k, deb64(ct)));
+        if (modo === "z") b = await procesar(b, DecompressionStream, "gzip");
+        return new TextDecoder().decode(b);
+      } catch (e) { return null; }
     },
     /** Comprueba la contraseña del perfil en sesión (para crear un respaldo). */
     async verificar(clave) {
@@ -2605,8 +2629,17 @@ const Nube = (() => {
     http, disponible, existe,
     vinculado: () => Boolean(pf() && pf().nube && token()),
     cuenta: identActual,
-    estadoPerfil: () => { const p = pf() || {}; return { nube: Boolean(p.nube), conflicto: p.nubeConflicto || null, eliminada: Boolean(p.nubeEliminada), error: p.nubeError || null, conectado: Boolean(p.nube && token()) }; },
+    estadoPerfil: () => { const p = pf() || {}; return { nube: Boolean(p.nube), conflicto: p.nubeConflicto || null, eliminada: Boolean(p.nubeEliminada), error: p.nubeError || null, conectado: Boolean(p.nube && token()), anterior: Boolean(p.anterior) }; },
     vincular, subirCred,
+    /** Abre con la contraseña anterior los datos que quedaron aparte y los junta con los de la cuenta. */
+    async unirAnterior(clave) {
+      const p = pf(); if (!p || !p.anterior) return;
+      const t = await Seguridad.abrirAnterior(p.anterior.cred, clave, p.anterior.cifrado);
+      if (t == null) fallo("Esa no es la contraseña anterior de este dispositivo.");
+      Sync.unirDatos(JSON.parse(t));
+      delete p.anterior; escribirAlmacen(); await guardar(); Sync.sincronizar();
+    },
+    descartarAnterior() { const p = pf(); if (p) { delete p.anterior; escribirAlmacen(); } },
     /** Al abrir la app o volver a ella: conecta el perfil y sube una credencial pendiente (como mucho cada minuto). */
     alAbrir(forzar) {
       if (!disponible() || !estado) return;
@@ -2636,18 +2669,48 @@ const Nube = (() => {
      */
     async entrarExistente(id, valorTipeado, clave) {
       const p = almacen.perfiles[id];
-      if (!disponible() || !p || !p.nube) return null;
+      if (!disponible() || !p) return null;
       const valor = p.cuenta || valorTipeado;
       let s; try { s = await existe(valor); } catch (e) { return null; }
       if (!s.existe || !s.nube) return null;
       let j;
       try { j = await http("POST", "/api/entrar", { correo: valor, clave: await Seguridad.verificador(clave, s.sal, s.it) }); }
-      catch (e) { if (e.status === 401) return { ok: false, mensaje: "Contraseña incorrecta." }; if (e.status === 429) return { ok: false, mensaje: e.message }; return null; }
+      catch (e) {
+        if (e.status === 429) return { ok: false, mensaje: e.message };
+        // Perfil en la nube: solo vale la contraseña de la cuenta. Perfil que aún no se une: se entra con la de aquí.
+        if (e.status === 401 && p.nube) return { ok: false, mensaje: "Contraseña incorrecta." };
+        return null;
+      }
+      let datos = null, anterior = null;
+      if (!p.nube) {
+        // Perfil creado en este dispositivo antes de su cuenta en la nube: sus datos tienen otra llave.
+        const igual = await Seguridad.coincide(id, clave);
+        if (igual !== false) { // la misma contraseña también abre lo de aquí: se abren sus datos para unirlos con la cuenta
+          const l = await Seguridad.entrar(id, clave, valorTipeado); if (!l.ok) return l;
+          if (p.cifrado) { const t = await Seguridad.descifrar(p.cifrado); if (t == null) return null; datos = JSON.parse(t); }
+          else datos = p.datos || {};
+        } else if (p.cifrado) { // con la contraseña anterior: esos datos se guardan aparte (cifrados) para unirlos después
+          const cred = Seguridad.credLocal(id); if (!cred) return null;
+          anterior = { cred, cifrado: p.cifrado, fecha: hoy() };
+        } else datos = p.datos || {};
+      }
       const r = await Seguridad.importar(id, j.cred, clave, "clave", null, valor);
       if (!r.ok) return r;
+      if (anterior) { p.anterior = anterior; delete p.cifrado; delete p.datos; }
+      if (!p.nube) {
+        if (datos) { // se juntan ya con lo que hay en la cuenta (no se borra nada)
+          try {
+            const n = await http("GET", "/api/sync", null, j.token), t = n.version ? await Seguridad.descifrar(n.datos) : null;
+            if (t) { const est = estado; estado = normalizar(datos); try { Sync.unirDatos(JSON.parse(t)); datos = estado; } finally { estado = est; } }
+          } catch (e) { /* sin copia o sin conexión: se junta en la primera sincronización */ }
+        }
+        const d = normalizar(datos || { usuario: {}, rutinas: [], historial: [] });
+        d.usuario = { ...(d.usuario || {}), [p.tipo]: valorTipeado }; d.sync = { version: 0, base: null, ultima: 0, error: null };
+        ui.datosNuevos = { id, datos: d }; // al entrar se juntan con los de la cuenta (no se borra nada)
+      }
       delete p.nubeConflicto; delete p.credPendiente; escribirAlmacen();
       ui.cuentaPendiente = { id, j };
-      return { ok: true };
+      return { ok: true, anterior: Boolean(anterior) };
     },
     /** Entra en este dispositivo con una cuenta que ya existe en la nube: crea el perfil aquí. Devuelve un código nuevo si corresponde. */
     async entrarNuevo(ident, clave, s) {
@@ -2759,25 +2822,29 @@ const Sync = (() => {
       const c = cfg(); if (!c || !puede()) return "pausa";
       const nube = await Plus.llamar("GET", "/api/sync");
       if (cfg() !== c) return "cambio";
-      const local = datosDe(estado), base = c.base ? JSON.parse(c.base) : null;
+      // Copia fija de los datos: si se edita algo mientras se sube, no debe darse por subido.
+      const local = JSON.parse(JSON.stringify(datosDe(estado))), base = c.base ? JSON.parse(c.base) : null;
       let destino, remoto = null;
-      if (nube.version && nube.version === c.version) {
+      if (nube.version && nube.version === c.version && c.base) {
         if (base && igual(local, base)) return "igual";
         destino = local;
       } else if (!nube.version) destino = local;
       else {
         const texto = await Seguridad.descifrar(nube.datos);
         try { remoto = texto == null ? null : JSON.parse(texto); } catch (e) { remoto = null; }
-        // Una copia que esta llave no abre (formato anterior): se reemplaza con lo de este dispositivo.
+        // Una copia que esta llave no abre: solo se reemplaza si este dispositivo ya sincronizaba (formato anterior).
+        // En la primera sincronización nunca se pisa lo que hay en la cuenta.
+        if (!remoto && !base) throw Object.assign(new Error("No se pudo leer la copia de tu cuenta."), { status: 0 });
         destino = remoto ? mezclar(base, local, remoto) : local;
         if (!igual(datosDe(estado), local) || cfg() !== c) continue; // se editó algo mientras tanto: se repite con lo nuevo
         if (!igual(destino, local)) aplicar(destino);
-        if (remoto && igual(destino, remoto)) { Object.assign(c, { version: nube.version, base: JSON.stringify(destino) }); return "bajado"; }
+        if (remoto && igual(destino, remoto)) { Object.assign(c, { version: nube.version, base: JSON.stringify(remoto) }); return "bajado"; }
       }
       try {
-        const r = await Plus.llamar("POST", "/api/sync", { base: nube.version || 0, datos: await Seguridad.cifrar(JSON.stringify(destino)) });
+        const texto = JSON.stringify(destino);
+        const r = await Plus.llamar("POST", "/api/sync", { base: nube.version || 0, datos: await Seguridad.cifrar(texto) });
         if (cfg() !== c) return "cambio";
-        Object.assign(c, { version: r.version, base: JSON.stringify(destino) });
+        Object.assign(c, { version: r.version, base: texto });
         return igual(destino, local) ? "subido" : "mezclado";
       } catch (e) { if (e.status !== 409) throw e; } // otro dispositivo subió antes: se vuelve a leer y mezclar
     }
@@ -2821,6 +2888,8 @@ const Sync = (() => {
   return {
     activa: () => Boolean(cfg()), puede, cambio, alAbrir, sincronizar,
     info: () => cfg(),
+    /** Junta otros datos (por ejemplo, los que quedaron con una contraseña anterior) con los del perfil: no se borra nada. */
+    unirDatos(d) { aplicar(mezclar(null, datosDe(estado), datosDe(normalizar(d)))); },
     _mezclar: mezclar, _datosDe: datosDe,
   };
 })();
@@ -2895,6 +2964,10 @@ function htmlNube() {
       ${n.error ? `<p class="error" role="alert">${esc(n.error)}</p>` : ""}
       <div class="acciones"><button data-action="nube-conectar">${ic("undo")}Conectar ahora</button></div>`;
   }
+  if (n.anterior) cuerpo += `<div class="nube-anterior"><h3>Datos con tu contraseña anterior</h3>
+      <p class="muted">Este dispositivo tenía datos guardados con tu contraseña anterior. Escríbela para juntarlos con los de tu cuenta.</p>
+      <div class="acciones"><button class="primario" data-action="anterior-unir">${ic("check")}Unir mis datos anteriores</button>
+      <button data-action="anterior-descartar">${ic("trash")}Descartar</button></div></div>`;
   return `<div class="card nube-card" id="tarjetaNube"><p class="eyebrow con-ic">${ic("user")}Tu cuenta de Mi Rutina</p>${cuerpo}</div>`;
 }
 /** Ventana para crear la cuenta Plus (empieza la prueba) o entrar a una existente. */
@@ -3625,6 +3698,16 @@ const acciones = {
     aviso("Uniendo tus datos…");
     try { await Nube.unir(clave); render(); aviso("¡Listo! Este dispositivo quedó unido a tu cuenta."); } catch (x) { render(); aviso(x.message); }
   },
+  "anterior-unir": async () => {
+    const clave = await pedirClave({ titulo: "Unir tus datos anteriores", peligro: false, ok: "Unir", etiqueta: "Contraseña anterior", max: 200,
+      texto: "Escribe la contraseña que usabas antes en este dispositivo. Sus datos se juntan con los de tu cuenta: no se borra nada." });
+    if (!clave) return;
+    try { await Nube.unirAnterior(clave); render(); aviso("¡Listo! Tus datos anteriores se unieron a tu cuenta."); } catch (x) { aviso(x.message); }
+  },
+  "anterior-descartar": async () => {
+    if (!(await confirmar({ titulo: "¿Descartar los datos anteriores?", texto: "Se borran los datos que este dispositivo tenía con tu contraseña anterior. Los de tu cuenta no cambian. No se puede deshacer.", ok: "Descartar", peligro: true }))) return;
+    Nube.descartarAnterior(); render(); aviso("Datos anteriores descartados.");
+  },
   "nombre-libre": (b) => editarNombreLibre(b.dataset.s),
   "editar-sesion": (b) => {
     const id = b.dataset.id; ui.abiertos.add(id); ui.editandoSesion = id; render();
@@ -3812,7 +3895,7 @@ const envios = {
     if (!campo.value) { err.textContent = "Ingresa tu contraseña."; return; }
     // Perfil en la nube: manda la contraseña de la cuenta (la nueva si se cambió en otro dispositivo).
     const rn = await Nube.entrarExistente(a.ident.id, a.ident.valor, campo.value).catch(() => null);
-    if (rn && rn.ok) { await entrarAlPerfil(a.ident.id); return; }
+    if (rn && rn.ok) { await entrarAlPerfil(a.ident.id, rn.anterior ? "Entraste con la contraseña de tu cuenta. Los datos que este dispositivo tenía con tu contraseña anterior quedaron guardados aparte: únelos desde Perfil." : undefined); return; }
     const r = rn || await Seguridad.entrar(a.ident.id, campo.value, a.ident.valor);
     if (!r.ok) { err.textContent = r.mensaje; campo.value = ""; campo.setAttribute("aria-invalid", "true"); campo.focus(); return; }
     if (r.codigo) { // cuenta anterior al cifrado: se activó la protección y hay un código de recuperación nuevo

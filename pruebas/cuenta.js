@@ -277,6 +277,69 @@ module.exports = async (_BASE, FOTOS) => {
     await pc3.waitForFunction(() => estado && estado.historial.some((s) => s.id === 'cel9-1'), null, { timeout: 15000 });
     ok('En otro dispositivo entra con ese correo y aparecen los datos del perfil del celular', true);
 
+    // 9) Navegador con un perfil guardado de antes (otra contraseña, nunca unido): entra con la contraseña nueva de la cuenta
+    const espiar = `window.__red = []; const f0 = window.fetch; window.fetch = async (u, o) => { const r = await f0(u, o); try { if (String(u).includes('/api/sync')) { const c = await r.clone().json(); const q = o && o.body ? JSON.parse(o.body) : {}; window.__red.push(Date.now() % 100000 + ' ' + ((o && o.method) || 'GET') + ' b' + (q.base ?? '-') + ' -> ' + r.status + ' v' + c.version + ' ' + (q.datos || c.datos || '').length); } } catch (e) {} return r; };`;
+    const crearLocal = async (correo, clave, idSesion) => {
+      const ctx = await b.newContext({ viewport: { width: 1280, height: 860 } }); await ctx.addInitScript(espiar); const p = await ctx.newPage(); p.on('pageerror', (e) => errores.push(e.message));
+      await ctx.route('**/api/**', (rt) => rt.abort());
+      await p.goto(ORIGEN + '/'); await p.waitForSelector('#vista > *');
+      await p.fill('#acceso', correo); await p.click('#formAcceso button[type=submit]'); await p.waitForSelector('#formCrear');
+      await p.fill('#clave', clave); await p.fill('#clave2', clave);
+      for (const c of ['#cEdad', '#cTerminos', '#cSalud']) await p.check(c);
+      await p.click('#formCrear button[type=submit]'); await p.waitForSelector('#codigoMostrado');
+      await p.click('[data-action=codigo-listo]'); await continuar(p);
+      await p.evaluate(async (s) => { estado.historial.push(s); estado.usuario.nombre = 'Alex'; await guardar(); await cerrarSesion(); }, sesion(idSesion, '2026-11-20', 'SENTADILLA'));
+      await ctx.unroute('**/api/**'); return p;
+    };
+    const crearEnNube = async (correo, clave, idSesion) => {
+      const p = await abrir(true); await p.evaluate(espiar);
+      await p.fill('#acceso', correo); await p.click('#formAcceso button[type=submit]'); await p.waitForSelector('#formCrear');
+      await p.fill('#clave', clave); await p.fill('#clave2', clave);
+      for (const c of ['#cEdad', '#cTerminos', '#cSalud']) await p.check(c);
+      await p.click('#formCrear button[type=submit]'); await p.waitForSelector('#codigoMostrado');
+      await p.click('[data-action=codigo-listo]'); await continuar(p);
+      await p.waitForFunction(() => Nube.vinculado(), null, { timeout: 20000 });
+      await p.evaluate(async (s) => { estado.historial.push(s); await guardar(); }, sesion(idSesion, '2026-12-10', 'REMO'));
+      await p.waitForFunction((id) => estado.sync && estado.sync.base && estado.sync.base.includes(id), idSesion, { timeout: 15000 });
+      return p;
+    };
+    const entrar = async (p, correo, clave) => {
+      await p.fill('#acceso', correo); await p.click('#formAcceso button[type=submit]'); await p.waitForSelector('#formEntrar');
+      await p.fill('#clave', clave); await p.click('#formEntrar button[type=submit]');
+    };
+    const opera = await crearLocal('opera@correo.cl', 'Anterior2026clave', 'op-1');
+    const celOpera = await crearEnNube('opera@correo.cl', 'Nueva2026clave', 'ph-1');
+    await celOpera.evaluate(async (s) => { const espera = Sync.sincronizar(); estado.historial.push(s); await guardar(); await espera; }, sesion('ph-0', '2026-12-09', 'CURL'));
+    await celOpera.waitForFunction(async () => { const r = await Plus.llamar('GET', '/api/sync'); const t = await Seguridad.descifrar(r.datos); return t && t.includes('ph-0') && t.includes('ph-1'); }, null, { timeout: 20000, polling: 1000 }).catch(() => {});
+    ok('Lo que se guarda mientras se sube una copia también llega a la nube', await celOpera.evaluate(async () => { const r = await Plus.llamar('GET', '/api/sync'); const t = await Seguridad.descifrar(r.datos); return Boolean(t && t.includes('ph-0') && t.includes('ph-1')); }));
+    await entrar(opera, 'opera@correo.cl', 'Nueva2026clave');
+    await continuar(opera);
+    await opera.waitForFunction(() => estado && Nube.vinculado() && estado.historial.some((s) => s.id === 'ph-1') && estado.historial.some((s) => s.id === 'ph-0'), null, { timeout: 45000 })
+      .catch(async () => { throw new Error('Perfil de antes: ' + await opera.evaluate(() => JSON.stringify({ e: Boolean(estado), v: Nube.estadoPerfil(), h: estado && estado.historial.map((s) => s.id), s: estado && estado.sync, red: window.__red })).catch((e) => e.message) + ' DESCIFRAR ' + await opera.evaluate(async () => { const r = await Plus.llamar('GET', '/api/sync'); const t = await Seguridad.descifrar(r.datos); return r.version + ' ' + (t ? t.slice(0, 160) : 'NULO'); }).catch((e) => e.message) + ' CEL ' + await celOpera.evaluate(() => JSON.stringify([estado.sync.version, window.__red])).catch((e) => e.message)); });
+    ok('Un perfil guardado de antes entra con la contraseña nueva de la cuenta y queda conectado', (await ids(opera)) === 'ph-0,ph-1');
+    await opera.evaluate(() => { location.hash = 'perfil'; render(); });
+    ok('Los datos que tenía con la contraseña anterior no se pierden: quedan aparte para unirlos', /contraseña anterior/.test(await opera.textContent('#tarjetaNube')));
+    await opera.screenshot({ path: FOTOS + '/cuenta-9-anterior.png' });
+    await opera.click('[data-action=anterior-unir]'); await opera.fill('#mClave', 'Equivocada2026x'); await opera.click('#mSi');
+    await opera.waitForTimeout(1500);
+    ok('Con otra contraseña no abre los datos anteriores', await opera.evaluate(() => Nube.estadoPerfil().anterior && estado.historial.length === 2));
+    await opera.click('[data-action=anterior-unir]'); await opera.fill('#mClave', 'Anterior2026clave'); await opera.click('#mSi');
+    await opera.waitForFunction(() => estado.historial.length === 3 && !Nube.estadoPerfil().anterior, null, { timeout: 15000 });
+    await opera.waitForFunction(() => estado.sync.base && estado.sync.base.includes('op-1'), null, { timeout: 15000 });
+    ok('Con la contraseña anterior se unen a la cuenta (no se borra nada)', (await ids(opera)) === 'op-1,ph-0,ph-1' && await opera.evaluate(() => estado.usuario.nombre === 'Alex'));
+    await opera.evaluate(() => cerrarSesion());
+    await entrar(opera, 'opera@correo.cl', 'Anterior2026clave');
+    await opera.waitForFunction(() => /incorrecta/.test(document.querySelector('#errAcceso').textContent), null, { timeout: 15000 });
+    ok('Después, en ese navegador la contraseña anterior ya no sirve', await opera.evaluate(() => !estado));
+
+    const igual = await crearLocal('igual@correo.cl', 'Misma2026clave', 'ig-1');
+    const celIgual = await crearEnNube('igual@correo.cl', 'Misma2026clave', 'ig-2');
+    await entrar(igual, 'igual@correo.cl', 'Misma2026clave'); await continuar(igual);
+    await igual.waitForFunction(() => estado && Nube.vinculado() && estado.historial.length === 2, null, { timeout: 45000 })
+      .catch(async () => { throw new Error('Misma contraseña: ' + await igual.evaluate(() => JSON.stringify({ e: Boolean(estado), v: Nube.estadoPerfil(), h: estado && estado.historial.map((s) => s.id), s: estado && estado.sync, d: window.__dbg, red: window.__red })).catch((e) => e.message) + ' DESCIFRAR ' + await igual.evaluate(async () => { const r = await Plus.llamar('GET', '/api/sync'); const t = await Seguridad.descifrar(r.datos); return r.version + ' ' + (t ? t.slice(0, 160) : 'NULO'); }).catch((e) => e.message) + ' CEL ' + await celIgual.evaluate(() => JSON.stringify([estado.sync.version, window.__red])).catch((e) => e.message)); });
+    await igual.waitForFunction(() => estado.sync.base && estado.sync.base.includes('ig-1'), null, { timeout: 15000 });
+    ok('Si la contraseña es la misma, entra y junta los datos de ese navegador con la cuenta de una vez', (await ids(igual)) === 'ig-1,ig-2' && await igual.evaluate(() => !Nube.estadoPerfil().anterior));
+
     // 8) Eliminar el perfil elimina también la cuenta en la nube
     await ant.evaluate(() => { location.hash = 'perfil'; render(); });
     await ant.click('[data-action=eliminar-perfil]'); await ant.fill('#mClave', 'PlusVieja2026clave'); await ant.click('#mSi');

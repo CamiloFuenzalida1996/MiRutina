@@ -89,6 +89,9 @@ module.exports = async (_BASE, FOTOS) => {
     ok('Suscribir crea el cobro en Mercado Pago: $1.990 CLP mensual al mismo correo', x.s === 200 && /\/pagar\?id=/.test(x.j.url) && pre.auto_recurring.transaction_amount === 1990
       && pre.auto_recurring.currency_id === 'CLP' && pre.auto_recurring.frequency === 1 && pre.auto_recurring.frequency_type === 'months', JSON.stringify(pre && pre.auto_recurring));
     ok('Durante la prueba, el primer cobro queda para el día en que termina', Math.abs(Date.parse(pre.auto_recurring.start_date) - (Date.now() + 7 * 86400000)) < 120000, pre.auto_recurring.start_date);
+    const xRe = await api('POST', '/api/suscribir', null, tApi);
+    ok('Si se vuelve a tocar Suscribirme con un pago pendiente, reutiliza el mismo enlace (no crea otra suscripción)',
+      xRe.s === 200 && xRe.j.url === x.j.url && [...mp.subs.values()].filter((s) => s.payer_email === 'api@correo.cl').length === 1);
     ok('El servidor usa el Access Token guardado como secreto', mp.llamadas.some((l) => l.startsWith('POST /preapproval Bearer APP_USR-prueba')));
     // Aviso de Mercado Pago (webhook): firma falsa rechazada, firma buena actualiza
     pre.status = 'authorized'; pre.next_payment_date = new Date(Date.now() + 7 * 86400000).toISOString();

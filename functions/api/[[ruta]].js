@@ -181,6 +181,14 @@ async function suscribir(request, env, db) {
   if (!env.MP_ACCESS_TOKEN) return error(503, "Los pagos aún no están activos. Vuelve a intentarlo pronto.");
   if (c.sub_estado === "authorized") return json({ ya: true, ...estadoDe(c, env) });
   const ahora = Date.now(), origen = new URL(request.url).origin;
+  // Si ya hay una suscripción pendiente (se abrió Mercado Pago pero no se confirmó), se reutiliza su enlace:
+  // Mercado Pago no permite dos suscripciones con el mismo correo.
+  if (c.sub_id && c.sub_estado === "pending") {
+    try {
+      const prev = await mp(env, "GET", "/preapproval/" + encodeURIComponent(c.sub_id));
+      if (prev && prev.status === "pending" && prev.init_point) return json({ url: prev.init_point });
+    } catch (e) { /* se crea una nueva */ }
+  }
   // Si todavía está en su prueba (o en un mes ya pagado de una suscripción cancelada),
   // el primer cobro se programa para el día en que eso termina: nunca se cobra dos veces el mismo período.
   const inicio = new Date(Math.max(ahora + 60000, c.prueba_hasta, c.pagado_hasta || 0)).toISOString();

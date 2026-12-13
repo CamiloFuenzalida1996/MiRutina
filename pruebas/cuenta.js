@@ -239,6 +239,32 @@ module.exports = async (_BASE, FOTOS) => {
     x = await api('POST', '/api/cuenta/sal', { correo: 'antigua@correo.cl' });
     ok('Una cuenta Plus anterior entra con su contraseña y queda en la nube', x.j.existe && x.j.nube && x.j.salCod);
 
+    // 7b) Perfil con celular que ya tenía Plus en una cuenta anterior con otro correo: adopta esa cuenta (no se queda «Conectando…»)
+    const plusViejo = (await api('POST', '/api/registro', { correo: 'plus.viejo@correo.cl', clave: 'PlusAnterior2026x', acepta: true })).j;
+    const ctxCel = await b.newContext({ viewport: { width: 390, height: 844 } }); const pc2 = await ctxCel.newPage(); pc2.on('pageerror', (e) => errores.push(e.message));
+    await ctxCel.route('**/api/**', (rt) => rt.abort());
+    await pc2.goto(ORIGEN + '/'); await pc2.waitForSelector('#vista > *');
+    await pc2.fill('#acceso', '9 3436 1183'); await pc2.click('#formAcceso button[type=submit]'); await pc2.waitForSelector('#formCrear');
+    await pc2.fill('#clave', 'Celular2026clave'); await pc2.fill('#clave2', 'Celular2026clave');
+    for (const c of ['#cEdad', '#cTerminos', '#cSalud']) await pc2.check(c);
+    await pc2.click('#formCrear button[type=submit]'); await pc2.waitForSelector('#codigoMostrado');
+    await pc2.click('[data-action=codigo-listo]'); await continuar(pc2);
+    await pc2.evaluate(async ([s, j]) => { estado.historial.push(s); estado.plus = Plus.armar(j, j.token); await guardar(); }, [sesion('cel9-1', '2026-12-12', 'PRENSA'), plusViejo]);
+    await ctxCel.unroute('**/api/**');
+    await pc2.evaluate(() => Nube.alAbrir(true));
+    await pc2.waitForFunction(() => Nube.vinculado() && estado.sync && estado.sync.version >= 1, null, { timeout: 20000 });
+    await pc2.evaluate(() => { location.hash = 'perfil'; render(); });
+    ok('Un perfil con celular y Plus en otro correo se conecta a esa cuenta (sin quedarse «Conectando»)',
+      /Tus datos están en tu cuenta/.test(await pc2.textContent('#tarjetaNube')) && /plus\.viejo@correo\.cl/.test(await pc2.textContent('#tarjetaNube')) && await pc2.evaluate(() => estado.plus.correo === 'plus.viejo@correo.cl'));
+    x = await api('POST', '/api/cuenta/sal', { correo: 'plus.viejo@correo.cl' });
+    ok('Esa cuenta pasa a la nube con la contraseña del perfil', x.j.nube === true && (await api('POST', '/api/entrar', { correo: 'plus.viejo@correo.cl', clave: verif('Celular2026clave', x.j.sal, x.j.it) })).s === 200);
+    const pc3 = await abrir(false);
+    await pc3.fill('#acceso', 'plus.viejo@correo.cl'); await pc3.click('#formAcceso button[type=submit]'); await pc3.waitForSelector('#formNube');
+    await pc3.fill('#clave', 'Celular2026clave'); await pc3.click('#formNube button[type=submit]');
+    await pc3.waitForSelector('#formTerminos', { timeout: 15000 }); await aceptarTerminos(pc3);
+    await pc3.waitForFunction(() => estado && estado.historial.some((s) => s.id === 'cel9-1'), null, { timeout: 15000 });
+    ok('En otro dispositivo entra con ese correo y aparecen los datos del perfil del celular', true);
+
     // 8) Eliminar el perfil elimina también la cuenta en la nube
     await ant.evaluate(() => { location.hash = 'perfil'; render(); });
     await ant.click('[data-action=eliminar-perfil]'); await ant.fill('#mClave', 'PlusVieja2026clave'); await ant.click('#mSi');

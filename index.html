@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-4TNPx3RDn1ei1wextJSdloz9BkaUBYRTxGJbQrvjp4I=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-jhVL4RL8vrmpN2fqPRVqCOIAvs5w+FMKbjyFwMl5Gf4=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -2515,7 +2515,9 @@ const Nube = (() => {
   }
   const disponible = () => { pedirConfig(); return (web() || escritorio()) && encendida; };
   const pf = () => (almacen.activo && almacen.perfiles[almacen.activo]) || null;
-  const identActual = () => (estado && estado.usuario && (estado.usuario.correo || estado.usuario.celular)) || "";
+  // Normalmente la cuenta es el correo o celular del perfil. Si el perfil ya usaba una cuenta Plus con otro
+  // identificador (de antes de unificar las cuentas), la cuenta es esa: así se conserva la suscripción.
+  const identActual = () => (pf() && pf().cuenta) || (estado && estado.usuario && (estado.usuario.correo || estado.usuario.celular)) || "";
   const token = () => (estado && estado.plus && estado.plus.token) || null;
   const existe = (valor) => http("POST", "/api/cuenta/sal", { correo: valor });
   const redibujar = () => { if (estado && seccionActual() === "perfil" && !document.querySelector("#capaModal .velo")) render(); };
@@ -2533,11 +2535,14 @@ const Nube = (() => {
   function vincular(forzar) {
     if (vinculando) return vinculando;
     vinculando = (async () => {
-      const p = pf(), valor = identActual();
+      const p = pf();
+      let valor = identActual();
       if (!disponible() || !p || !estado || !valor) return "no";
       if (token() && p.nube) return "ok";
       if (!forzar && (p.nubeConflicto || p.nubeEliminada)) return "conflicto";
-      if (token() && estado.plus.correo && estado.plus.correo !== valor) return "otra"; // cuenta Plus anterior con otro correo
+      if (token() && estado.plus.correo && estado.plus.correo !== valor) { // cuenta Plus anterior con otro correo: pasa a ser la cuenta del perfil
+        p.cuenta = valor = estado.plus.correo; escribirAlmacen();
+      }
       const cred = await Seguridad.credNube(); if (!cred) return "no";
       const s = await existe(valor);
       if (!s.existe) {
@@ -2580,6 +2585,7 @@ const Nube = (() => {
   return {
     http, disponible, existe,
     vinculado: () => Boolean(pf() && pf().nube && token()),
+    cuenta: identActual,
     estadoPerfil: () => { const p = pf() || {}; return { nube: Boolean(p.nube), conflicto: p.nubeConflicto || null, eliminada: Boolean(p.nubeEliminada), error: p.nubeError || null, conectado: Boolean(p.nube && token()) }; },
     vincular, subirCred,
     /** Al abrir la app o volver a ella: conecta el perfil y sube una credencial pendiente (como mucho cada minuto). */
@@ -2822,7 +2828,8 @@ const haceCuanto = (ms) => { const m = Math.round((Date.now() - ms) / 60000); re
 /** Tarjeta «Tu cuenta en la nube» de Perfil: entrar desde cualquier dispositivo con el mismo correo y contraseña. */
 function htmlNube() {
   if (!Nube.disponible()) return "";
-  const n = Nube.estadoPerfil(), c = Sync.info(), contacto = esc(contactoDe(estado.usuario || {}));
+  const n = Nube.estadoPerfil(), c = Sync.info(), cuenta = Nube.cuenta();
+  const contacto = esc(/^\+56\d{9}$/.test(cuenta) ? formatoCelular(cuenta) : cuenta || contactoDe(estado.usuario || {}));
   let cuerpo;
   if (n.conectado) {
     cuerpo = `<h3>Tus datos están en tu cuenta</h3>

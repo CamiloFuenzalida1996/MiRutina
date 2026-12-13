@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-B4L6pzyYJ1JmfWvSV+vk9GXdm83K8erF7eHy0MkB/qM=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-vZkXG1TpqIq9Wny/ql1EmJW8Fi6viwJqJmmD3b3K9sE=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -96,6 +96,12 @@ p{margin:0}
 .muted{color:var(--muted)}
 .encabezado{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid var(--line)}
 .encabezado>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.encabezado>.acciones{flex-direction:row;flex-wrap:wrap;gap:10px}
+@media (max-width:620px){
+  .card .acciones-historial{width:100%;display:grid;grid-template-columns:1fr 1fr}
+  .acciones-historial>button{justify-content:center;width:100%}
+  .acciones-historial>button:first-child{grid-column:1/-1}
+}
 /* ---------- tarjetas ---------- */
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow);min-width:0}
 .card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -2285,8 +2291,7 @@ function vistaHistorial() {
   if (!h.length) return `<div class="encabezado"><div><h1>Historial</h1></div></div>` + Resumen.guardados() + vacio("Sin entrenamientos todavía", "Cuando guardes un entrenamiento aparecerá aquí con sus tablas y estadísticas.", `<button class="primario" data-action="ir" data-a="entrenar">${ic("play")}Comenzar entrenamiento</button>`);
   const filtrada = ordenar(h).reverse().filter((s) => !ui.filtroFecha || s.fecha === ui.filtroFecha);
   const lista = filtrada.slice(0, ui.verHistorial);
-  return `<div class="encabezado"><div><p class="eyebrow">${h.length} entrenamiento(s)</p><h1>Historial</h1></div>
-    <div class="acciones"><button data-action="copiar-todo">${ic("copy")}Copiar historial completo</button><button data-action="exportar-pdf">${ic("descarga")}PDF${Plus.activo() ? "" : " · Plus"}</button><button data-action="exportar-excel">${ic("descarga")}Excel${Plus.activo() ? "" : " · Plus"}</button><button class="peligro" data-action="borrar-todo">${ic("trash")}Eliminar todo</button></div></div>
+  return `<div class="encabezado"><div><p class="eyebrow">${h.length} entrenamiento(s)</p><h1>Historial</h1></div></div>
   <div class="cifras">
     <div class="cifra"><b>${h.length}</b><span>Sesiones</span></div>
     <div class="cifra"><b>${miles(h.reduce((a, s) => a + Ses.series(s), 0))}</b><span>Total series</span></div>
@@ -2314,7 +2319,9 @@ function vistaHistorial() {
         <div class="barra-sesion"><span class="archivo">historiales/${esc(s.archivo)}</span>
         <div class="acciones">${s.registros.some((r) => r.rutina === LIBRE && Reg.hecho(r)) ? `<button class="chico" data-action="guardar-como-rutina" data-id="${esc(s.id)}">${ic("plus")}Guardar como rutina</button>` : ""}<button class="chico" data-action="editar-sesion" data-id="${esc(s.id)}">${ic("edit")}Editar</button><button class="chico" data-action="copiar-sesion" data-id="${esc(s.id)}">${ic("copy")}Copiar archivo</button><button class="peligro chico" data-action="borrar-sesion" data-id="${esc(s.id)}">${ic("trash")}Eliminar</button></div></div></div>` : ""}</div>`;
   }).join("")}
-  ${filtrada.length > lista.length ? `<div class="mas-items"><button data-action="ver-mas-historial">${ic("plus")}Ver ${Math.min(PAGINA, filtrada.length - lista.length)} más (quedan ${filtrada.length - lista.length})</button></div>` : ""}`;
+  ${filtrada.length > lista.length ? `<div class="mas-items"><button data-action="ver-mas-historial">${ic("plus")}Ver ${Math.min(PAGINA, filtrada.length - lista.length)} más (quedan ${filtrada.length - lista.length})</button></div>` : ""}
+  <div class="card" id="historialAcciones"><p class="eyebrow">Tu historial completo</p>
+    <div class="acciones acciones-historial"><button data-action="copiar-todo">${ic("copy")}Copiar historial completo</button><button data-action="exportar-pdf">${ic("descarga")}PDF${Plus.activo() ? "" : " · Plus"}</button><button data-action="exportar-excel">${ic("descarga")}Excel${Plus.activo() ? "" : " · Plus"}</button><button class="peligro" data-action="borrar-todo">${ic("trash")}Eliminar todo</button></div></div>`;
 }
 
 // ---------------------------------------------------------------------

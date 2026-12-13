@@ -23,6 +23,17 @@ module.exports = async (BASE, FOTOS) => {
   await p.goto(BASE + '/'); await p.waitForSelector('#vista > *');
   await p.fill('#acceso', 'privado.total@correo.cl'); await p.click('#formAcceso button[type=submit]');
   await p.fill('#clave', 'Secreta2026x'); await p.fill('#clave2', 'Secreta2026x');
+  // Botón del ojo: muestra y oculta la contraseña, sin enviar el formulario
+  const ojo = p.locator('#formCrear [aria-controls=clave]');
+  ok('Cada contraseña tiene el botón del ojo', await p.locator('#formCrear .ver-clave').count() === 2 && await ojo.getAttribute('aria-label') === 'Mostrar contraseña');
+  await ojo.click();
+  ok('El ojo muestra la contraseña', await p.getAttribute('#clave', 'type') === 'text' && await ojo.getAttribute('aria-label') === 'Ocultar contraseña'
+    && await p.getAttribute('#clave2', 'type') === 'password' && await p.isVisible('#formCrear'));
+  await p.screenshot({ path: FOTOS + '/71-ver-clave.png' });
+  await ojo.click();
+  ok('Y la vuelve a ocultar', await p.getAttribute('#clave', 'type') === 'password' && await ojo.getAttribute('aria-pressed') === 'false');
+  ok('El ojo queda dentro del campo', await p.evaluate(() => { const i = document.getElementById('clave').getBoundingClientRect(), b = document.querySelector('[aria-controls=clave]').getBoundingClientRect();
+    return b.right <= i.right && b.left >= i.left && b.top >= i.top - 1 && b.bottom <= i.bottom + 1 && document.documentElement.scrollWidth <= innerWidth; }));
   for (const c of ['#cEdad', '#cTerminos', '#cSalud']) await p.check(c);
   await p.click('#formCrear button[type=submit]'); await p.waitForSelector('#codigoMostrado');
   const codigo = await p.textContent('#codigoMostrado');

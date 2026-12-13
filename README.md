@@ -135,6 +135,13 @@ Al registrar un ejercicio se puede marcar «Peso distinto en cada serie» o «Pe
 
 Correo de soporte, privacidad y consultas: **mirutina344@gmail.com** (constante `CONTACTO_PRIVACIDAD` / `CORREO_SOPORTE` en `index.html`). Aparece en Perfil → Ayuda y soporte, en la pantalla de acceso, en la tarjeta de Mi Rutina Plus y en las páginas legales (`npm run legales`). Es también el correo de soporte para la ficha de Google Play y para Mercado Pago.
 
+## Revisión de seguridad y calidad (1.25.2, antes de Google Play)
+
+- **Servidor:** consultas a D1 siempre con parámetros; contraseñas con verificador + PBKDF2; comparación en tiempo constante; límites de intentos por IP, correo y cuenta (también en `suscribir`). Las claves de los límites se guardan como **huella SHA-256** (la tabla `intentos` no conserva correos ni IP en claro) y una limpieza ocasional borra intentos de más de un día y sesiones vencidas. Borrar la cuenta borra también su uso de Claude (`ia_uso`).
+- **App:** prueba `pruebas/inyeccion.js` con textos maliciosos en todos los campos (ninguno se vuelve HTML); CSP sin scripts en línea libres; encabezados HSTS, `frame-ancestors 'none'`, `nosniff`, `no-referrer` y `Permissions-Policy` verificados en producción.
+- **Calidad:** Lighthouse (celular) en 100 de accesibilidad, buenas prácticas y SEO; las fuentes principales se precargan para que el texto no salte al cargar (CLS de 0,42 a menos de 0,05). axe-core sin problemas serios en todas las pantallas (tablas desplazables navegables con teclado y contraste de los periodos sin entrenar).
+- **Repositorios:** sin claves ni datos personales en el historial.
+
 ## Mi Rutina Plus (suscripción)
 
 Plus incluye **Mi Coach**, **Mejoras con Claude** (informes escritos por IA), **gráficos de progreso** (por ejercicio: peso máximo y 1RM estimado; por grupo muscular: kilos por semana) y **exportar a PDF y Excel** (historial e informes). Dos planes con Mercado Pago, ambos con **7 días gratis sin tarjeta** (una prueba por correo o celular): **mensual $1.990** o **anual $17.990** (unos 2 meses gratis). Gratis: crear rutinas, entrenar, historial, **récords personales**, editar, respaldo y la cuenta en la nube. En la app de escritorio y al probar en `localhost` todo queda libre.
@@ -175,4 +182,4 @@ La app de escritorio (repositorio MiRutina-App) usa esta misma `index.html`. `np
 - **Seguridad**: contraseñas con PBKDF2-HMAC-SHA256 de 600.000 vueltas (los perfiles anteriores se actualizan solos al entrar), CSP estricta con `upgrade-insecure-requests`, HSTS de 2 años, y aislamiento de origen (COOP/CORP). `npm run seguridad` recalcula la CSP.
 - `npm test` revisa todo lo anterior (`pruebas/publicacion.js`).
 
-**Mi Rutina 1.25.1** · Camilo Fuenzalida · Todos los derechos reservados (ver `LICENCIA.txt`).
+**Mi Rutina 1.25.2** · Camilo Fuenzalida · Todos los derechos reservados (ver `LICENCIA.txt`).

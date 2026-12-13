@@ -83,12 +83,24 @@ async function cuerpo(request) {
   if (t.length > 4096) throw new Error("grande");
   try { return t ? JSON.parse(t) : {}; } catch (e) { return {}; }
 }
-/** Límite de intentos por clave (correo o IP) en una ventana de tiempo. Devuelve true si se superó. */
-async function limitar(db, clave, max, ventana) {
-  const ahora = Date.now(), f = await db.prepare("SELECT n, desde FROM intentos WHERE clave = ?").bind(clave).first();
+/**
+ * Límite de intentos por clave (correo o IP) en una ventana de tiempo. Devuelve true si se superó.
+ * La clave se guarda como huella SHA-256: la tabla no conserva correos ni direcciones IP en claro.
+ */
+async function limitar(db, claveClara, max, ventana) {
+  const clave = await huellaLimite(claveClara), ahora = Date.now(), f = await db.prepare("SELECT n, desde FROM intentos WHERE clave = ?").bind(clave).first();
   if (!f || ahora - f.desde > ventana) { await db.prepare("INSERT OR REPLACE INTO intentos (clave, n, desde) VALUES (?, 1, ?)").bind(clave, ahora).run(); return false; }
   if (f.n >= max) return true;
   await db.prepare("UPDATE intentos SET n = n + 1 WHERE clave = ?").bind(clave).run(); return false;
+}
+
+const huellaLimite = async (c) => "h:" + (await sha256("limite:" + c)).slice(0, 40);
+/** Limpieza ocasional (≈1 de cada 50 pedidos): intentos de más de un día y sesiones vencidas. */
+async function limpiar(db) {
+  if (Math.random() > 0.02) return;
+  const ahora = Date.now();
+  await db.batch([db.prepare("DELETE FROM intentos WHERE desde < ? OR clave NOT LIKE 'h:%'").bind(ahora - DIA),
+    db.prepare("DELETE FROM sesiones WHERE expira < ?").bind(ahora)]);
 }
 
 // ---------------------------------------------------------------- estado de una cuenta
@@ -255,7 +267,7 @@ async function entrar(request, env, db) {
   const sal = c ? (conCodigo ? c.cod_sal : c.sal) : null, esperado = c ? (conCodigo ? c.cod_hash : c.hash) : null;
   const h = await hashClave(clave, sal || "AAAAAAAAAAAAAAAAAAAAAA==");
   if (!c || !esperado || !igual(h, esperado)) return error(401, conCodigo ? "Código de recuperación incorrecto." : "Correo o contraseña incorrectos.");
-  await db.prepare("DELETE FROM intentos WHERE clave = ?").bind("correo:" + correo).run();
+  await db.prepare("DELETE FROM intentos WHERE clave = ?").bind(await huellaLimite("correo:" + correo)).run();
   return json({ token: await nuevaSesion(db, c.id), ...estadoDe(c, env), cred: c.cred ? JSON.parse(c.cred) : null });
 }
 async function estadoRuta(request, env, db) {
@@ -272,6 +284,7 @@ async function suscribir(request, env, db) {
   const c = await autenticar(request, db);
   if (!c) return error(401, "Tu sesión de Mi Rutina expiró. Vuelve a entrar.");
   if (!env.MP_ACCESS_TOKEN) return error(503, "Los pagos aún no están activos. Vuelve a intentarlo pronto.");
+  if (await limitar(db, "suscribir:" + c.id, 10, 3600 * 1000)) return error(429, "Demasiados intentos de suscripción seguidos. Espera un rato.");
   const d = await cuerpo(request).catch(() => ({}));
   const plan = PLANES[d.plan] ? d.plan : "mensual", { meses, precio } = PLANES[plan];
   // Ya suscrito con este plan: nada que hacer. Con el otro plan: se crea la nueva y, al autorizarse, se cancela la anterior.
@@ -325,7 +338,7 @@ async function borrar(request, env, db) {
     catch (e) { return error(502, "No pudimos cancelar tu suscripción en Mercado Pago. Intenta de nuevo; tu cuenta no se borró."); }
   }
   await db.batch([db.prepare("DELETE FROM sesiones WHERE cuenta = ?").bind(c.id), db.prepare("DELETE FROM nube WHERE cuenta = ?").bind(c.id),
-    db.prepare("DELETE FROM cuentas WHERE id = ?").bind(c.id)]);
+    db.prepare("DELETE FROM ia_uso WHERE cuenta = ?").bind(c.id), db.prepare("DELETE FROM cuentas WHERE id = ?").bind(c.id)]);
   return json({ ok: true });
 }
 // ---------------------------------------------------------------- sincronización (copia cifrada)
@@ -509,7 +522,9 @@ export async function onRequest({ request, env }) {
       for (const s of COLUMNAS) { try { await env.DB.prepare(s).run(); } catch (e) { /* ya existe */ } }
       esquemaListo = true;
     }
-    return await ruta(request, env, env.DB, url);
+    const respuesta = await ruta(request, env, env.DB, url);
+    try { await limpiar(env.DB); } catch (e) { /* la limpieza nunca rompe un pedido */ }
+    return respuesta;
   } catch (e) {
     if (e.message === "grande") return error(413, "Datos demasiado grandes.");
     console.error(e.stack || e.message);

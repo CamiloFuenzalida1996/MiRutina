@@ -256,7 +256,7 @@ module.exports = async (_BASE, FOTOS) => {
     const ctxCel = await b.newContext({ viewport: { width: 390, height: 844 } }); const pc2 = await ctxCel.newPage(); pc2.on('pageerror', (e) => errores.push(e.message));
     await ctxCel.route('**/api/**', (rt) => rt.abort());
     await pc2.goto(ORIGEN + '/'); await pc2.waitForSelector('#vista > *');
-    await pc2.fill('#acceso', '9 3436 1183'); await pc2.click('#formAcceso button[type=submit]'); await pc2.waitForSelector('#formCrear');
+    await pc2.fill('#acceso', '9 1234 5678'); await pc2.click('#formAcceso button[type=submit]'); await pc2.waitForSelector('#formCrear');
     await pc2.fill('#clave', 'Celular2026clave'); await pc2.fill('#clave2', 'Celular2026clave');
     for (const c of ['#cEdad', '#cTerminos', '#cSalud']) await pc2.check(c);
     await pc2.click('#formCrear button[type=submit]'); await pc2.waitForSelector('#codigoMostrado');

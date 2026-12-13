@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-mt04DCl6plSgM4osPibq/oljFZS9VjFLeEYK3f59wL8=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-B4L6pzyYJ1JmfWvSV+vk9GXdm83K8erF7eHy0MkB/qM=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -20,6 +20,12 @@
 <meta name="apple-mobile-web-app-title" content="Mi Rutina">
 <!-- Bootstrap 5.3.3 a medida (solo rejilla y utilidades, limitado a .bs): incluido en el proyecto, sin internet -->
 <link rel="stylesheet" href="css/bootstrap-mirutina.min.css">
+<!-- Fuentes principales precargadas: evitan que el texto salte cuando llegan (rendimiento en celulares) -->
+<link rel="preload" href="fuentes/montserrat-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fuentes/montserrat-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fuentes/montserrat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fuentes/oswald-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fuentes/oswald-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Fuentes incluidas en el proyecto (licencia SIL OFL 1.1): funcionan sin internet -->
 <style>
 @font-face{font-family:"Oswald";font-style:normal;font-weight:500;font-display:swap;src:url("fuentes/oswald-latin-500-normal.woff2") format("woff2"),url("fuentes/oswald-latin-500-normal.woff") format("woff")}
@@ -299,6 +305,7 @@ select:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 /* ---------- tablas ---------- */
 .tabla-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.tabla-wrap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 table{border-collapse:collapse;width:100%;font-size:.92rem}
 th{font:600 .68rem var(--body);text-transform:uppercase;letter-spacing:.12em;color:var(--muted);text-align:left;background:var(--bg);padding:10px 14px;white-space:nowrap}
 td{padding:10px 14px;border-top:1px solid var(--line);vertical-align:top}
@@ -424,7 +431,7 @@ tr.total td{font-weight:700;background:var(--bg);color:var(--accent)}
 .musculos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .musculos li{display:grid;grid-template-columns:minmax(0,1.2fr) repeat(3,minmax(0,.8fr));gap:10px;align-items:center;padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line);position:relative;overflow:hidden}
 .musculos li.cab{background:none;border:0;padding:0 12px;font:600 .66rem var(--body);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
-.musculos li.sin-datos{opacity:.55}
+.musculos li.sin-datos{opacity:.8}
 .musculos .nom{font-weight:700;font-size:.9rem;min-width:0;overflow-wrap:break-word;text-transform:uppercase;letter-spacing:.02em}
 .musculos .nom small{display:block;font-weight:600;font-size:.7rem;letter-spacing:.04em;margin-top:2px}
 .musculos .nom small.mas{color:var(--accent)}.musculos .nom small.menos{color:var(--muted)}
@@ -435,7 +442,7 @@ tr.total td{font-weight:700;background:var(--bg);color:var(--accent)}
 @media (max-width:620px){.resumen-top{grid-template-columns:minmax(0,1fr)}.musculos li{grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,.7fr));gap:6px;padding:10px}.musculos .nom{font-size:.84rem}.musculos .dato{font-size:.95rem}.musculos li.cab{padding:0 10px;font-size:.6rem;letter-spacing:.06em}}
 .progreso-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .progreso-lista li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.6fr) minmax(0,1.5fr);gap:14px;align-items:center;padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
-.progreso-lista li.sin-datos{opacity:.55}
+.progreso-lista li.sin-datos{opacity:.8}
 .progreso-lista .per{font-weight:600;font-size:.88rem;min-width:0;overflow-wrap:anywhere}
 .progreso-lista .per small{display:block;color:var(--muted);font-weight:500;font-size:.74rem}
 .progreso-lista .barra{height:10px;border-radius:99px;background:var(--surface-2);overflow:hidden}
@@ -1785,13 +1792,13 @@ window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); }
 // PIEZAS COMPARTIDAS
 // ---------------------------------------------------------------------
 function htmlTablaRealizada(regs) {
-  return `<div class="tabla-wrap"><table><thead><tr><th>Ejercicio</th><th>Series y sus repeticiones</th><th>Mi esfuerzo</th></tr></thead><tbody>${regs.map((r) => `
+  return `<div class="tabla-wrap" tabindex="0" role="region" aria-label="Tabla de ejercicios"><table><thead><tr><th>Ejercicio</th><th>Series y sus repeticiones</th><th>Mi esfuerzo</th></tr></thead><tbody>${regs.map((r) => `
     <tr><td>${esc(r.ej.nombre)}</td><td><span class="chip plan">${esc(Ej.plan(r.ej))}</span></td>
     <td>${Reg.hecho(r) && r.cardio ? esc(Cardio.texto(r.cardio)) : Reg.hecho(r) ? `${r.series} series · ${esc(r.reps.replace(/,/g, " / "))} reps · ${esc(Reg.kgTexto(r, " / "))} kg` : '<span class="no-hecho">No realizado</span>'}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function htmlEstadisticas(s) {
   const filas = filasEstadisticas(s);
-  return `<div class="tabla-wrap"><table><thead><tr><th>Rutina</th><th class="num">Ejercicios hechos</th><th class="num">Total series</th><th class="num">Total repeticiones</th><th class="num">Volumen (kg)</th><th class="num">Cardio (min)</th></tr></thead><tbody>
+  return `<div class="tabla-wrap" tabindex="0" role="region" aria-label="Estadísticas por rutina"><table><thead><tr><th>Rutina</th><th class="num">Ejercicios hechos</th><th class="num">Total series</th><th class="num">Total repeticiones</th><th class="num">Volumen (kg)</th><th class="num">Cardio (min)</th></tr></thead><tbody>
     ${filas.map((f, i) => `<tr class="${i === filas.length - 1 ? "total" : ""}"><td>${esc(f[0])}</td>${f.slice(1).map((c) => `<td class="num">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 function htmlSesion(s) {
@@ -1800,7 +1807,7 @@ function htmlSesion(s) {
   return h + `<div class="bloque-rutina"><h4>Estadísticas del entrenamiento</h4>${htmlEstadisticas(s)}</div>`;
 }
 function htmlPlan(r) {
-  return `<div class="tabla-wrap"><table class="plan-tabla"><thead><tr><th class="col-num" scope="col" aria-label="Número">#</th><th scope="col">Ejercicio</th><th class="col-grupo" scope="col">Grupo muscular</th><th scope="col"><span class="txt-largo">Series y sus repeticiones</span><span class="txt-corto">Series</span></th></tr></thead><tbody>
+  return `<div class="tabla-wrap" tabindex="0" role="region" aria-label="Plan de la rutina"><table class="plan-tabla"><thead><tr><th class="col-num" scope="col" aria-label="Número">#</th><th scope="col">Ejercicio</th><th class="col-grupo" scope="col">Grupo muscular</th><th scope="col"><span class="txt-largo">Series y sus repeticiones</span><span class="txt-corto">Series</span></th></tr></thead><tbody>
     ${r.ejercicios.map((e, k) => `<tr><td class="col-num"><span class="num-ej">${k + 1}</span></td><td>${esc(e.nombre)}<span class="grupo-movil">${esc(e.grupo)}</span></td><td class="col-grupo">${esc(e.grupo)}</td><td><span class="chip plan">${esc(Ej.plan(e))}</span></td></tr>`).join("")}</tbody></table></div>`;
 }
 const vacio = (titulo, texto, boton) => `<div class="card vacio">${pesa("pesa-vacio")}<h3>${esc(titulo)}</h3><p class="muted">${esc(texto)}</p>${boton || ""}</div>`;

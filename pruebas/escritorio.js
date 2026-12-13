@@ -93,8 +93,8 @@ module.exports = async (BASE) => {
   await p.keyboard.press('Escape'); await p.evaluate(() => { document.querySelector('#capaModal').innerHTML = ''; });
   await p.clock.fastForward('19:00'); 
   ok('A los 19 minutos sin uso la sesión sigue abierta', await p.evaluate(() => estado !== null));
-  await p.clock.fastForward('02:00');
-  await p.waitForFunction(() => estado === null, null, { timeout: 5000 }).catch(() => {});
+  await p.clock.runFor('02:00'); // runFor ejecuta cada revisión de 30 s (fastForward dispara cada temporizador una sola vez)
+  await p.waitForFunction(() => estado === null, null, { timeout: 15000 }).catch(() => {});
   ok('A los 20 minutos sin uso la sesión se cierra sola', await p.evaluate(() => estado === null && window.__java.llamadas.includes('salir')));
   ok('Sin errores de JavaScript', !errores.length && !(await p.evaluate(() => window.__java.llamadas.filter((x) => x.startsWith('error:')).join(' | '))), errores.join(' | '));
 

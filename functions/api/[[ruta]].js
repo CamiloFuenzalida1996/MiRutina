@@ -1,7 +1,10 @@
 // Servidor de Mi Rutina (Cloudflare Pages Functions, misma dirección que la app: /api/...).
-// Maneja las cuentas de Mi Rutina Plus, la prueba gratis de 7 días, la suscripción mensual con Mercado Pago
-// y la sincronización entre dispositivos (Plus). La copia de la nube llega CIFRADA desde el teléfono con la
-// contraseña de Plus de cada persona: el servidor guarda un bloque ilegible y nunca recibe la llave.
+// Maneja la cuenta de Mi Rutina (una sola por persona: correo o celular + contraseña), la copia de sus datos
+// en la nube para entrar desde cualquier dispositivo, la prueba gratis de Plus y la suscripción con Mercado Pago.
+// Cifrado de extremo a extremo: la contraseña nunca llega aquí. La app deriva de ella (PBKDF2, 600.000 vueltas)
+// un «verificador» que es lo único que se envía para entrar, y guarda aquí solo la llave de datos ENVUELTA
+// (con la contraseña y con el código de recuperación) y los datos ya cifrados. Sin la contraseña o el código
+// nadie, ni este servidor, puede leerlos.
 //
 // Configuración en Cloudflare (Pages → mirutina → Settings):
 //   - Enlace D1 llamado DB (la base de datos crea sus tablas sola).
@@ -15,9 +18,8 @@ const DIAS_GRACIA = 3;          // margen si Mercado Pago se demora en cobrar
 const DIAS_SESION = 180;
 const REVISAR_CADA = 6 * 3600 * 1000;
 const DIA = 86400000;
-const MOTIVO_COBRO = "Mi Rutina Plus: Mi Coach, Mejoras y sincronización";
+const MOTIVO_COBRO = "Mi Rutina Plus: Mi Coach y Mejoras";
 const MAX_NUBE = 1900000;       // caracteres de la copia cifrada (D1 admite hasta 2 MB por fila)
-const DIAS_NUBE = 90;           // la copia se borra 90 días después de terminar el acceso a Plus
 
 const ESQUEMA = [
   `CREATE TABLE IF NOT EXISTS cuentas (id TEXT PRIMARY KEY, correo TEXT UNIQUE NOT NULL, sal TEXT NOT NULL, hash TEXT NOT NULL,
@@ -31,6 +33,10 @@ const ESQUEMA = [
   `CREATE INDEX IF NOT EXISTS sesiones_cuenta ON sesiones(cuenta)`,
   `CREATE INDEX IF NOT EXISTS cuentas_sub ON cuentas(sub_id)`,
 ];
+// Columnas agregadas después (cuentas en la nube). ALTER falla si ya existen: se ignora.
+//   cred: JSON público de la cuenta {sal, it, salCod, itCod, llaveClave, llaveCodigo} (sales y llaves ENVUELTAS)
+//   cod_sal / cod_hash: verificador del código de recuperación, con PBKDF2 del servidor encima
+const COLUMNAS = ["ALTER TABLE cuentas ADD COLUMN cred TEXT", "ALTER TABLE cuentas ADD COLUMN cod_sal TEXT", "ALTER TABLE cuentas ADD COLUMN cod_hash TEXT"];
 let esquemaListo = false;
 
 // ---------------------------------------------------------------- utilidades
@@ -56,7 +62,7 @@ async function hmacHex(secreto, texto) {
   const llave = await crypto.subtle.importKey("raw", enc.encode(secreto), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return hex(await crypto.subtle.sign("HMAC", llave, enc.encode(texto)));
 }
-const correoValido = (c) => typeof c === "string" && c.length <= 120 && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(c);
+const correoValido = (c) => typeof c === "string" && c.length <= 120 && (/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(c) || /^\+569\d{8}$/.test(c)); // correo o celular chileno
 const normalizar = (c) => String(c || "").trim().toLowerCase();
 async function cuerpo(request) {
   const t = await request.text();
@@ -137,6 +143,64 @@ async function firmaValida(request, env, url) {
   return igual(await hmacHex(env.MP_WEBHOOK_SECRET, manifiesto), partes.v1);
 }
 
+// ---------------------------------------------------------------- credencial de la nube
+const B64 = /^[A-Za-z0-9+/]+={0,2}$/;
+const ENVUELTA = /^[A-Za-z0-9+/]{16}:[A-Za-z0-9+/]+={0,2}$/;
+/** Valida la parte pública de la credencial que manda la app. Devuelve el JSON a guardar o null. */
+function credPublica(c) {
+  if (!c || typeof c !== "object") return null;
+  const it = Number(c.it), itCod = Number(c.itCod);
+  const ok = typeof c.sal === "string" && B64.test(c.sal) && c.sal.length <= 64 && Number.isInteger(it) && it >= 100000 && it <= 5000000
+    && typeof c.llaveClave === "string" && ENVUELTA.test(c.llaveClave) && c.llaveClave.length <= 200;
+  if (!ok) return null;
+  const out = { sal: c.sal, it, llaveClave: c.llaveClave };
+  if (c.salCod || c.llaveCodigo) {
+    if (!(typeof c.salCod === "string" && B64.test(c.salCod) && c.salCod.length <= 64 && Number.isInteger(itCod) && itCod >= 100000 && itCod <= 5000000
+      && typeof c.llaveCodigo === "string" && ENVUELTA.test(c.llaveCodigo) && c.llaveCodigo.length <= 200)) return null;
+    Object.assign(out, { salCod: c.salCod, itCod, llaveCodigo: c.llaveCodigo });
+  }
+  return JSON.stringify(out);
+}
+const verificadorValido = (v) => typeof v === "string" && v.length >= 40 && v.length <= 64 && B64.test(v);
+/** ¿Existe la cuenta? Devuelve sus sales para que la app calcule el verificador (las sales no son secretas). */
+async function cuentaSal(request, env, db) {
+  const ip = request.headers.get("CF-Connecting-IP") || "local";
+  if (await limitar(db, "sal:" + ip, 60, 900000)) return error(429, "Demasiados intentos. Espera 15 minutos y vuelve a intentarlo.");
+  const d = await cuerpo(request), correo = normalizar(d.correo);
+  if (!correoValido(correo)) return error(400, "Escribe un correo o celular válido.");
+  const c = await db.prepare("SELECT cred FROM cuentas WHERE correo = ?").bind(correo).first();
+  if (!c) return json({ existe: false });
+  if (!c.cred) return json({ existe: true, nube: false }); // cuenta Plus anterior: entra con su contraseña y se actualiza
+  const p = JSON.parse(c.cred);
+  return json({ existe: true, nube: true, sal: p.sal, it: p.it, salCod: p.salCod || null, itCod: p.itCod || null });
+}
+/** Cambia la credencial (contraseña nueva, recuperación o cuenta anterior que pasa a la nube). */
+async function cuentaCred(request, env, db) {
+  const c = await autenticar(request, db);
+  if (!c) return error(401, "Tu sesión expiró. Vuelve a entrar.");
+  if (await limitar(db, "cred:" + c.id, 20, 3600 * 1000)) return error(429, "Demasiados cambios seguidos. Espera un rato.");
+  const d = await cuerpo(request), cred = credPublica(d.cred);
+  if (!cred || !verificadorValido(d.clave)) return error(400, "La credencial no tiene el formato esperado.");
+  const sal = b64(aleatorio(16));
+  let nueva = JSON.parse(cred), codSal = c.cod_sal, codHash = c.cod_hash;
+  if (d.hashCod) {
+    if (!verificadorValido(d.hashCod) || !nueva.llaveCodigo) return error(400, "El código de recuperación no tiene el formato esperado.");
+    codSal = b64(aleatorio(16)); codHash = await hashClave(d.hashCod, codSal);
+  } else {
+    // Solo cambió la contraseña: el código de recuperación sigue siendo el mismo.
+    const antes = c.cred ? JSON.parse(c.cred) : {};
+    nueva = { sal: nueva.sal, it: nueva.it, llaveClave: nueva.llaveClave };
+    if (antes.llaveCodigo) Object.assign(nueva, { salCod: antes.salCod, itCod: antes.itCod, llaveCodigo: antes.llaveCodigo });
+  }
+  await db.batch([
+    db.prepare("UPDATE cuentas SET sal = ?, hash = ?, cred = ?, cod_sal = ?, cod_hash = ? WHERE id = ?")
+      .bind(sal, await hashClave(d.clave, sal), JSON.stringify(nueva), codSal, codHash, c.id),
+    // Los otros dispositivos vuelven a pedir la contraseña (la nueva) una vez.
+    db.prepare("DELETE FROM sesiones WHERE cuenta = ? AND hash != ?").bind(c.id, c.sesion),
+  ]);
+  return json({ ok: true });
+}
+
 // ---------------------------------------------------------------- rutas
 async function registro(request, env, db) {
   const ip = request.headers.get("CF-Connecting-IP") || "local";
@@ -144,30 +208,39 @@ async function registro(request, env, db) {
   const d = await cuerpo(request), correo = normalizar(d.correo), clave = String(d.clave || "");
   if (!correoValido(correo)) return error(400, "Escribe un correo válido.");
   if (clave.length < 10 || clave.length > 200) return error(400, "La contraseña debe tener entre 10 y 200 caracteres.");
-  if (d.acepta !== true) return error(400, "Debes aceptar los términos de Mi Rutina Plus.");
-  if (await db.prepare("SELECT 1 FROM cuentas WHERE correo = ?").bind(correo).first()) return error(409, "Ya existe una cuenta Plus con ese correo: entra con tu contraseña.");
+  if (d.acepta !== true) return error(400, "Debes aceptar los términos de Mi Rutina.");
+  // Cuenta en la nube: «clave» es el verificador (no la contraseña) y llega la credencial pública.
+  const cred = d.cred ? credPublica(d.cred) : null;
+  if (d.cred && (!cred || !verificadorValido(clave) || (JSON.parse(cred).llaveCodigo && !verificadorValido(d.hashCod))))
+    return error(400, "La credencial no tiene el formato esperado.");
+  if (await db.prepare("SELECT 1 FROM cuentas WHERE correo = ?").bind(correo).first()) return error(409, "Ya existe una cuenta de Mi Rutina con ese correo o celular: entra con tu contraseña.");
   const ahora = Date.now(), huella = await sha256("prueba:" + correo);
   const usada = await db.prepare("SELECT 1 FROM pruebas_usadas WHERE huella = ?").bind(huella).first();
   const sal = b64(aleatorio(16)), id = crypto.randomUUID();
-  await db.prepare("INSERT INTO cuentas (id, correo, sal, hash, creado, prueba_hasta) VALUES (?, ?, ?, ?, ?, ?)")
-    .bind(id, correo, sal, await hashClave(clave, sal), ahora, usada ? ahora : ahora + DIAS_PRUEBA * DIA).run();
+  const codSal = cred && d.hashCod ? b64(aleatorio(16)) : null;
+  await db.prepare("INSERT INTO cuentas (id, correo, sal, hash, creado, prueba_hasta, cred, cod_sal, cod_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(id, correo, sal, await hashClave(clave, sal), ahora, usada ? ahora : ahora + DIAS_PRUEBA * DIA,
+      cred, codSal, codSal ? await hashClave(d.hashCod, codSal) : null).run();
   await db.prepare("INSERT OR IGNORE INTO pruebas_usadas (huella) VALUES (?)").bind(huella).run();
   const c = await db.prepare("SELECT * FROM cuentas WHERE id = ?").bind(id).first();
   return json({ token: await nuevaSesion(db, id), ...estadoDe(c, env), prueba_usada: Boolean(usada) }, 201);
 }
 async function entrar(request, env, db) {
-  const ip = request.headers.get("CF-Connecting-IP") || "local", d = await cuerpo(request), correo = normalizar(d.correo), clave = String(d.clave || "");
-  if (await limitar(db, "ip:" + ip, 30, 900000) || (correoValido(correo) && await limitar(db, "correo:" + correo, 8, 900000)))
+  const ip = request.headers.get("CF-Connecting-IP") || "local", d = await cuerpo(request), correo = normalizar(d.correo);
+  const conCodigo = typeof d.codigo === "string" && d.codigo !== "", clave = String((conCodigo ? d.codigo : d.clave) || "");
+  if (await limitar(db, "ip:" + ip, 60, 900000) || (correoValido(correo) && await limitar(db, "correo:" + correo, 8, 900000)))
     return error(429, "Demasiados intentos. Espera 15 minutos y vuelve a intentarlo.");
   const c = correoValido(correo) ? await db.prepare("SELECT * FROM cuentas WHERE correo = ?").bind(correo).first() : null;
-  const h = await hashClave(clave, c ? c.sal : "AAAAAAAAAAAAAAAAAAAAAA==");
-  if (!c || !igual(h, c.hash)) return error(401, "Correo o contraseña incorrectos.");
+  // Con el código de recuperación se compara contra su propio verificador.
+  const sal = c ? (conCodigo ? c.cod_sal : c.sal) : null, esperado = c ? (conCodigo ? c.cod_hash : c.hash) : null;
+  const h = await hashClave(clave, sal || "AAAAAAAAAAAAAAAAAAAAAA==");
+  if (!c || !esperado || !igual(h, esperado)) return error(401, conCodigo ? "Código de recuperación incorrecto." : "Correo o contraseña incorrectos.");
   await db.prepare("DELETE FROM intentos WHERE clave = ?").bind("correo:" + correo).run();
-  return json({ token: await nuevaSesion(db, c.id), ...estadoDe(c, env) });
+  return json({ token: await nuevaSesion(db, c.id), ...estadoDe(c, env), cred: c.cred ? JSON.parse(c.cred) : null });
 }
 async function estadoRuta(request, env, db) {
   let c = await autenticar(request, db);
-  if (!c) return error(401, "Tu sesión de Mi Rutina Plus expiró. Vuelve a entrar.");
+  if (!c) return error(401, "Tu sesión de Mi Rutina expiró. Vuelve a entrar.");
   // Se consulta a Mercado Pago si pasaron 6 horas, o al tiro si la suscripción recién se inició (vuelve del pago).
   const reciente = c.sub_estado && !["authorized", "cancelled"].includes(c.sub_estado);
   if (c.sub_id && env.MP_ACCESS_TOKEN && (reciente || Date.now() - (c.revisado || 0) > REVISAR_CADA)) {
@@ -177,7 +250,7 @@ async function estadoRuta(request, env, db) {
 }
 async function suscribir(request, env, db) {
   const c = await autenticar(request, db);
-  if (!c) return error(401, "Tu sesión de Mi Rutina Plus expiró. Vuelve a entrar.");
+  if (!c) return error(401, "Tu sesión de Mi Rutina expiró. Vuelve a entrar.");
   if (!env.MP_ACCESS_TOKEN) return error(503, "Los pagos aún no están activos. Vuelve a intentarlo pronto.");
   if (c.sub_estado === "authorized") return json({ ya: true, ...estadoDe(c, env) });
   const ahora = Date.now(), origen = new URL(request.url).origin;
@@ -203,7 +276,7 @@ async function suscribir(request, env, db) {
 }
 async function cancelar(request, env, db) {
   const c = await autenticar(request, db);
-  if (!c) return error(401, "Tu sesión de Mi Rutina Plus expiró. Vuelve a entrar.");
+  if (!c) return error(401, "Tu sesión de Mi Rutina expiró. Vuelve a entrar.");
   if (!c.sub_id || c.sub_estado === "cancelled") return json(estadoDe(c, env));
   await mp(env, "PUT", "/preapproval/" + encodeURIComponent(c.sub_id), { status: "cancelled" });
   // El acceso sigue hasta el final del mes ya pagado (pagado_hasta no cambia).
@@ -217,7 +290,7 @@ async function salir(request, env, db) {
 }
 async function borrar(request, env, db) {
   const c = await autenticar(request, db);
-  if (!c) return error(401, "Tu sesión de Mi Rutina Plus expiró. Vuelve a entrar.");
+  if (!c) return error(401, "Tu sesión de Mi Rutina expiró. Vuelve a entrar.");
   const d = await cuerpo(request);
   if (!igual(await hashClave(String(d.clave || ""), c.sal), c.hash)) return error(401, "La contraseña no es correcta.");
   if (c.sub_id && c.sub_estado !== "cancelled" && env.MP_ACCESS_TOKEN) {
@@ -229,31 +302,17 @@ async function borrar(request, env, db) {
   return json({ ok: true });
 }
 // ---------------------------------------------------------------- sincronización (copia cifrada)
-let ultimaLimpieza = 0;
-/** Borra las copias de cuentas que llevan más de 90 días sin acceso a Plus (como mucho una vez por hora). */
-async function limpiarNube(db) {
-  if (Date.now() - ultimaLimpieza < 3600 * 1000) return;
-  ultimaLimpieza = Date.now();
-  const limite = Date.now() - (DIAS_NUBE + DIAS_GRACIA) * DIA;
-  await db.prepare("DELETE FROM nube WHERE cuenta IN (SELECT id FROM cuentas WHERE prueba_hasta < ? AND COALESCE(pagado_hasta, 0) < ?)").bind(limite, limite).run();
-}
-/** Solo se acepta el sobre cifrado que arma la app: { v, z, iv, d }. Nada en claro. */
-function sobreValido(t) {
-  let o; try { o = JSON.parse(t); } catch (e) { return false; }
-  return Boolean(o && typeof o === "object" && !Array.isArray(o) && o.v === 1 && typeof o.iv === "string" && /^[A-Za-z0-9+/=]{16}$/.test(o.iv)
-    && typeof o.d === "string" && /^[A-Za-z0-9+/=]+$/.test(o.d) && Object.keys(o).every((k) => ["v", "z", "iv", "d"].includes(k)));
-}
+/** Solo se acepta el formato cifrado de la app: "mr1:" + (z|n) + ":" + iv + ":" + datos (AES-256-GCM). Nada en claro. */
+const sobreValido = (t) => /^mr1:[nz]:[A-Za-z0-9+/]{16}:[A-Za-z0-9+/]+={0,2}$/.test(t);
 async function nubeLeer(request, env, db) {
   const c = await autenticar(request, db);
-  if (!c) return error(401, "Tu sesión de Mi Rutina Plus expiró. Vuelve a entrar.");
-  await limpiarNube(db);
+  if (!c) return error(401, "Tu sesión de Mi Rutina expiró. Vuelve a entrar.");
   const f = await db.prepare("SELECT version, datos, actualizado FROM nube WHERE cuenta = ?").bind(c.id).first();
   return json(f ? { version: f.version, datos: f.datos, actualizado: f.actualizado } : { version: 0 });
 }
 async function nubeGuardar(request, env, db) {
   const c = await autenticar(request, db);
-  if (!c) return error(401, "Tu sesión de Mi Rutina Plus expiró. Vuelve a entrar.");
-  if (!estadoDe(c, env).acceso) return error(402, "La sincronización es parte de Mi Rutina Plus. Suscríbete para seguir sincronizando.");
+  if (!c) return error(401, "Tu sesión de Mi Rutina expiró. Vuelve a entrar.");
   if (await limitar(db, "sync:" + c.id, 300, 3600 * 1000)) return error(429, "Demasiadas sincronizaciones seguidas. Espera un rato.");
   const t = await request.text();
   if (t.length > MAX_NUBE + 1000) return error(413, "Tus datos superan el tamaño máximo de la sincronización.");
@@ -272,7 +331,7 @@ async function nubeGuardar(request, env, db) {
 }
 async function nubeBorrar(request, env, db) {
   const c = await autenticar(request, db);
-  if (!c) return error(401, "Tu sesión de Mi Rutina Plus expiró. Vuelve a entrar.");
+  if (!c) return error(401, "Tu sesión de Mi Rutina expiró. Vuelve a entrar.");
   await db.prepare("DELETE FROM nube WHERE cuenta = ?").bind(c.id).run();
   return json({ ok: true });
 }
@@ -297,6 +356,7 @@ const RUTAS = {
   "POST /api/registro": registro, "POST /api/entrar": entrar, "GET /api/estado": estadoRuta,
   "POST /api/suscribir": suscribir, "POST /api/cancelar": cancelar, "POST /api/salir": salir, "POST /api/borrar": borrar,
   "POST /api/mp/webhook": webhook,
+  "POST /api/cuenta/sal": cuentaSal, "POST /api/cuenta/cred": cuentaCred,
   "GET /api/sync": nubeLeer, "POST /api/sync": nubeGuardar, "POST /api/sync/borrar": nubeBorrar,
 };
 
@@ -304,7 +364,7 @@ export async function onRequest({ request, env }) {
   const url = new URL(request.url), ruta = RUTAS[request.method + " " + url.pathname.replace(/\/+$/, "")];
   // Interruptor: el cobro de Plus se activa en la app solo cuando el servidor tiene base de datos y Mercado Pago.
   if (request.method === "GET" && url.pathname === "/api/config")
-    return json({ plus: Boolean(env.DB && env.MP_ACCESS_TOKEN), precio: PRECIO, dias_prueba: DIAS_PRUEBA });
+    return json({ plus: Boolean(env.DB && env.MP_ACCESS_TOKEN), nube: Boolean(env.DB), precio: PRECIO, dias_prueba: DIAS_PRUEBA });
   if (!ruta) return error(404, "No existe.");
   if (!env.DB) return error(503, "El servidor de Mi Rutina aún no está configurado.");
   if (request.method === "POST" && !url.pathname.startsWith("/api/mp/")) {
@@ -313,7 +373,11 @@ export async function onRequest({ request, env }) {
     if (origen && origen !== url.origin) return error(403, "Origen no permitido.");
   }
   try {
-    if (!esquemaListo) { await env.DB.batch(ESQUEMA.map((s) => env.DB.prepare(s))); esquemaListo = true; }
+    if (!esquemaListo) {
+      await env.DB.batch(ESQUEMA.map((s) => env.DB.prepare(s)));
+      for (const s of COLUMNAS) { try { await env.DB.prepare(s).run(); } catch (e) { /* ya existe */ } }
+      esquemaListo = true;
+    }
     return await ruta(request, env, env.DB, url);
   } catch (e) {
     if (e.message === "grande") return error(413, "Datos demasiado grandes.");

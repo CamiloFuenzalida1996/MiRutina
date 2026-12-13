@@ -53,7 +53,7 @@ module.exports = async (_BASE, FOTOS) => {
   const datos = fs.mkdtempSync(path.join(os.tmpdir(), 'mirutina-d1-'));
   const wr = spawn('npx', ['-y', 'wrangler@4.173.1', 'pages', 'dev', '.', '--port', String(pApp), '--ip', '0.0.0.0', '--d1', 'DB', '--persist-to', datos,
     '--binding', 'MP_ACCESS_TOKEN=APP_USR-prueba', 'MP_API=http://127.0.0.1:' + pMP, 'MP_WEBHOOK_SECRET=' + SECRETO, '--show-interactive-dev-session=false'],
-  { cwd: RAIZ, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } });
+  { cwd: RAIZ, detached: true, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } }); // grupo propio: se cierra entero al final
   let salida = ''; wr.stdout.on('data', (x) => { salida += x; }); wr.stderr.on('data', (x) => { salida += x; });
   // La app se abre en 127.0.0.2: el navegador la trata como segura (como el sitio real con https) y para la app
   // no es «este computador», así que el cobro aplica. En 127.0.0.1 (localhost) todo queda libre.
@@ -126,27 +126,27 @@ module.exports = async (_BASE, FOTOS) => {
     await p.waitForSelector('#codigoMostrado', { timeout: 8000 }).catch(async () => { throw new Error('No se creó la cuenta: ' + (await p.evaluate(() => [...document.querySelectorAll('.error')].map((x) => x.textContent).join(' ') + ' / ' + location.href + ' / ' + window.isSecureContext)) + ' / ' + errores.join(' | ')); });
     await p.click('[data-action=codigo-listo]'); await p.locator('.aviso-sesion #mSi').click({ timeout: 4000 }).catch(() => {});
     await p.locator('[data-tour=saltar]').click({ timeout: 4000 }).catch(() => {});
-    await p.evaluate(() => { location.hash = 'mejoras'; });
-    await p.waitForSelector('#tarjetaPlus');
-    ok('Sin Plus, Mejoras muestra la invitación (no el informe)', await p.evaluate(() => !document.querySelector('#formInforme') && /Mi Rutina Plus/i.test(document.querySelector('#tarjetaPlus').innerText)));
-    ok('La invitación dice el precio y la prueba gratis', /\$1\.990 al mes/.test(await p.textContent('#tarjetaPlus')) && /gratis 7 días/.test(await p.textContent('#tarjetaPlus')));
-    await p.screenshot({ path: FOTOS + '/plus-1-invitacion.png' });
+    // Al crear el perfil, la cuenta de Mi Rutina se crea sola en la nube y empieza la prueba de Plus.
+    await p.waitForFunction(() => estado && estado.plus && estado.plus.token && Nube.vinculado(), null, { timeout: 20000 });
+    await p.evaluate(() => { location.hash = 'mejoras'; render(); });
+    await p.waitForSelector('#formInforme');
+    ok('Al crear la cuenta empieza la prueba y Mejoras se abre', await p.evaluate(() => Plus.activo() && estado.plus.motivo === 'prueba' && estado.plus.correo === 'atleta@correo.cl'));
     await p.evaluate(() => { estado.agente = true; estado.reco = 'X\n\nY'; guardar(); location.hash = 'entrenar'; render(); });
     await p.click('#formInicioSesion button[type=submit]'); await p.waitForSelector('#formEjercicio');
-    ok('Sin Plus, Mi Coach no da consejos al entrenar aunque estuviera activado', await p.evaluate(() => !document.querySelector('.consejo') && !!document.querySelector('#formEjercicio')));
-    await p.evaluate(() => { location.hash = 'mejoras'; render(); });
-    await p.click('[data-action=plus-registro]'); await p.waitForSelector('#formPlus');
-    ok('La cuenta Plus propone el mismo correo de Mi Rutina', await p.inputValue('#plCorreo') === 'atleta@correo.cl');
-    await p.fill('#plClave', 'PlusClave2026'); await p.click('#formPlus button[type=submit]');
-    ok('Pide aceptar los términos de Plus', /acepta los términos/.test(await p.textContent('#errPlus')));
-    await p.check('#plAcepta'); await p.click('#formPlus button[type=submit]');
-    await p.waitForSelector('#formInforme');
-    ok('Al crear la cuenta empieza la prueba y Mejoras se abre', await p.evaluate(() => Plus.activo() && estado.plus.motivo === 'prueba' && !!document.querySelector('#formInforme')));
+    ok('Con la prueba, Mi Coach aconseja al entrenar', await p.evaluate(() => !!document.querySelector('.consejo')));
+    // Sin acceso (prueba terminada): Mejoras invita a suscribirse y Mi Coach no aconseja
+    await p.evaluate(() => { window.__plus = estado.plus; estado.plus = { ...estado.plus, acceso: false, hasta: 0, pruebaHasta: Date.now() - 1000, motivo: 'sin', revisado: Date.now() }; location.hash = 'mejoras'; render(); });
+    await p.waitForSelector('#tarjetaPlus');
+    ok('Sin Plus, Mejoras muestra la invitación (no el informe)', await p.evaluate(() => !document.querySelector('#formInforme') && /Mi Rutina Plus/i.test(document.querySelector('#tarjetaPlus').innerText)));
+    ok('La invitación dice el precio', /\$1\.990 al mes/.test(await p.textContent('#tarjetaPlus')));
+    await p.screenshot({ path: FOTOS + '/plus-1-invitacion.png' });
     await p.evaluate(() => { location.hash = 'entrenar'; render(); });
-    ok('Con la prueba, Mi Coach vuelve a aconsejar al entrenar', await p.evaluate(() => !!document.querySelector('.consejo')));
-    ok('El token de Plus no queda en los respaldos', await p.evaluate(async () => !(await Respaldo.crear('Pesas2026Fuerte', estado)).includes(estado.plus.token)));
+    ok('Sin Plus, Mi Coach no da consejos al entrenar aunque estuviera activado', await p.evaluate(() => !document.querySelector('.consejo') && !!document.querySelector('#formEjercicio')));
+    await p.evaluate(() => { estado.plus = window.__plus; guardar(); });
+    ok('El token de la cuenta no queda en los respaldos', await p.evaluate(async () => !(await Respaldo.crear('Pesas2026Fuerte', estado)).includes(estado.plus.token)));
     await p.evaluate(() => { location.hash = 'perfil'; render(); });
     ok('Perfil muestra los días que quedan de prueba', /quedan 7 días/.test(await p.textContent('#tarjetaPlus')));
+    ok('Perfil muestra la cuenta en la nube conectada', /Tus datos están en tu cuenta/.test(await p.textContent('#tarjetaNube')));
     await p.screenshot({ path: FOTOS + '/plus-2-prueba.png' });
     // Suscribirse: confirmar → Mercado Pago (simulado) → pagar → volver
     await p.click('[data-action=plus-suscribir]');
@@ -161,15 +161,11 @@ module.exports = async (_BASE, FOTOS) => {
     await p.click('[data-action=plus-cancelar]'); await p.click('#mSi');
     await p.waitForFunction(() => estado.plus.suscripcion === 'cancelled');
     ok('Cancelar desde la app: sin más cobros y sigue con acceso', await p.evaluate(() => Plus.activo() && /Cancelaste/i.test(document.querySelector('#tarjetaPlus').innerText)));
-    // Sesión expirada en el servidor → la app vuelve a la invitación
+    // Sesión vencida en el servidor → la app se vuelve a conectar sola con la credencial del perfil
     await p.evaluate(() => { estado.plus.token = 'x'.repeat(43); estado.plus.revisado = 0; guardar(); });
     await p.evaluate(() => Plus.revisar(true));
-    ok('Si la sesión de Plus deja de valer, vuelve a pedir entrar', await p.evaluate(() => !estado.plus && !Plus.activo()));
-    // Entrar de nuevo
-    await p.evaluate(() => { location.hash = 'perfil'; render(); });
-    await p.click('[data-action=plus-entrar]'); await p.fill('#plClave', 'PlusClave2026'); await p.click('#formPlus button[type=submit]');
-    await p.waitForFunction(() => estado.plus && estado.plus.token);
-    ok('Entrar a la cuenta Plus existente recupera el acceso', await p.evaluate(() => Plus.activo()));
+    await p.waitForFunction(() => estado.plus && estado.plus.token && estado.plus.token !== 'x'.repeat(43), null, { timeout: 15000 });
+    ok('Si la sesión deja de valer, la cuenta se vuelve a conectar sola', await p.evaluate(() => Plus.activo() && Nube.vinculado()));
     ok('En celular la tarjeta Plus no desborda', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     ok('Sin errores de JavaScript', !errores.length, errores.join(' | '));
     await ctx.close();
@@ -187,7 +183,7 @@ module.exports = async (_BASE, FOTOS) => {
     ok('Prueba de Plus sin errores inesperados', false, e.message + ' | ' + salida.slice(-600));
   } finally {
     if (b) await b.close();
-    wr.kill('SIGTERM'); mp.srv.close();
+    try { process.kill(-wr.pid, 'SIGTERM'); } catch (e) { wr.kill('SIGTERM'); } mp.srv.close();
     try { fs.rmSync(datos, { recursive: true, force: true }); } catch (e) { /* nada */ }
   }
   console.log(r.join('\n'));

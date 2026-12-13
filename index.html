@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-oDXHUhPFX//IzZ9ARTFRKAEnHq6fnVOvr0XR5aryjnk=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-4TNPx3RDn1ei1wextJSdloz9BkaUBYRTxGJbQrvjp4I=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -449,8 +449,7 @@ tr.total td{font-weight:700;background:var(--bg);color:var(--accent)}
 .aviso-mudanza{border-color:var(--accent)}
 .plus-card{border-color:var(--accent);background:linear-gradient(180deg,rgba(255,214,0,.07),transparent 70%),var(--surface)}
 .plus-card.activo{background:var(--surface)}
-.sync-bloque{border-top:1px solid var(--line,rgba(255,255,255,.12));margin-top:14px;padding-top:12px}
-.sync-bloque .error{margin:6px 0}
+.nube-card .error{margin:6px 0}
 .ic-ios{width:18px;height:18px;vertical-align:-3px;color:var(--accent)}
 main .contenido{position:relative}
 .descarga-movil{display:none}
@@ -980,7 +979,7 @@ function nombreMostrar(u) {
 // hash PBKDF2, bloqueo tras 5 intentos y código de recuperación) y Java lleva
 // la sesión. Abierta en un navegador (versión de prueba) se usa WebCrypto.
 // ---------------------------------------------------------------------
-const TERMINOS_VERSION = "1.2";
+const TERMINOS_VERSION = "1.3";
 const CONTACTO_PRIVACIDAD = "mirutina344@gmail.com"; // soporte, privacidad y consultas de Mi Rutina
 const CORREO_SOPORTE = CONTACTO_PRIVACIDAD;
 /** Enlace mailto al soporte con un asunto prellenado (sin datos personales en la dirección). */
@@ -1197,6 +1196,46 @@ const Seguridad = (() => {
       // En el navegador y en el celular: se entrega como archivo.
       await entregarArchivo(nombre, texto); return { ok: true, copiado: true };
     },
+    // --- Cuenta en la nube (misma credencial en todos los dispositivos)
+    /** Verificador de una contraseña (o código) con la sal de la cuenta: es lo único que se envía al servidor para entrar. */
+    async verificador(texto, sal, it) {
+      if (java()) { const v = String(window.javaApp.verificadorNube(texto, sal, String(it))); if (!v) fallo("Los datos de la cuenta no son válidos."); return v; }
+      return b64(await verificador(await derivar(texto, deb64(sal), Number(it))));
+    },
+    normCodigo: normCod,
+    /** Credencial portable del perfil en sesión: sales, verificadores y la llave de datos ENVUELTA. */
+    async credNube() {
+      if (java()) { const r = llamar("credNube"); return r && r.ok !== false ? r : null; }
+      const c = leerC()[sesionWeb];
+      if (!c || c.v !== 2 || !c.llaveClave) return null;
+      const conCodigo = Boolean(c.llaveCodigo && c.salCod);
+      return { sal: c.sal, it: c.it, hash: c.hash, llaveClave: c.llaveClave,
+        salCod: conCodigo ? c.salCod : null, itCod: conCodigo ? c.itCod || c.it : null, llaveCodigo: conCodigo ? c.llaveCodigo : null,
+        hashCod: conCodigo && c.vCod === 2 && c.hashCod ? c.hashCod : null };
+    },
+    /**
+     * Guarda en este dispositivo la credencial de la cuenta en la nube y abre la sesión con su llave.
+     * tipo "clave": secreto = contraseña. tipo "codigo": secreto = código de recuperación; se crea la contraseña
+     * nueva y un código nuevo (que se devuelve para mostrarlo una vez).
+     */
+    async importar(id, cred, secreto, tipo, nueva, contacto) {
+      if (java()) return llamar("importarCuenta", id, JSON.stringify(cred), secreto, tipo, nueva || "", contacto || "");
+      const todas = leerC();
+      if (tipo === "codigo") {
+        const malo = valida(nueva, contacto); if (malo) return malo;
+        if (!cred.llaveCodigo) return { ok: false, mensaje: "Esta cuenta no tiene código de recuperación." };
+        const h = await derivar(normCod(secreto), deb64(cred.salCod), Number(cred.itCod));
+        let llave; try { llave = await desenvolver(cred.llaveCodigo, h); } catch (e) { return { ok: false, mensaje: "Código de recuperación incorrecto." }; }
+        const c = {}; await asignarClave(c, nueva, llave); const codigo = await asignarCodigo(c, llave);
+        todas[id] = c; escribirC(todas); await abrir(id, llave); return { ok: true, codigo };
+      }
+      const h = await derivar(secreto, deb64(cred.sal), Number(cred.it));
+      let llave; try { llave = await desenvolver(cred.llaveClave, h); } catch (e) { return { ok: false, mensaje: "Contraseña incorrecta." }; }
+      const c = { sal: cred.sal, it: Number(cred.it), v: 2, hash: b64(await verificador(h)), llaveClave: cred.llaveClave };
+      // Sin el verificador del código: si se olvida la contraseña, la recuperación pasa por la nube.
+      if (cred.llaveCodigo) Object.assign(c, { salCod: cred.salCod, itCod: Number(cred.itCod), llaveCodigo: cred.llaveCodigo });
+      todas[id] = c; escribirC(todas); await abrir(id, llave); return { ok: true };
+    },
     salir() { if (java()) window.javaApp.salir(); sesionWeb = null; llaveWeb = null; if (!java()) return SesionGuardada.borrar(); },
     /** Al abrir la app: recupera la sesión recordada en este dispositivo. Devuelve el id del perfil o null. */
     async restaurar() {
@@ -1238,40 +1277,40 @@ function sha256(texto) {
 }
 const LEGAL = {
   privacidad: { titulo: "Política de privacidad", html: `
-    <p><b>Versión ${TERMINOS_VERSION}, vigente desde el 12 de diciembre de 2026.</b> Aplica a la app web (también instalada en iPhone) y a la app de Android (Google Play), que son la misma aplicación. Tus entrenamientos se guardan en tu dispositivo. Si creas una cuenta de <b>Mi Rutina Plus</b>, nuestro servidor guarda lo necesario para tu suscripción (sección 2) y Mercado Pago procesa los pagos. Solo si activas la <b>sincronización</b>, se guarda en el servidor una copia de tus datos <b>cifrada en tu dispositivo</b> con tu contraseña de Plus, que no podemos leer.</p>
+    <p><b>Versión ${TERMINOS_VERSION}, vigente desde el 13 de diciembre de 2026.</b> Aplica a la app web (también instalada en iPhone) y a la app de Android (Google Play), que son la misma aplicación. Tus entrenamientos se guardan cifrados en tu dispositivo y, en la versión web, en tu <b>cuenta de Mi Rutina</b> para que entres desde cualquier celular o computador. La copia de tu cuenta va <b>cifrada en tu dispositivo</b> antes de enviarse: no podemos leerla. Si te suscribes a <b>Mi Rutina Plus</b>, Mercado Pago procesa los pagos.</p>
     <h4>1. Responsable</h4><p>Camilo Fuenzalida. Contacto para privacidad y soporte: <a href="mailto:${CONTACTO_PRIVACIDAD}">${CONTACTO_PRIVACIDAD}</a>.</p>
     <h4>2. Datos que tratamos</h4><ul>
       <li>Correo o celular (para identificar tu perfil, guardado de forma cifrada o como código irreversible) y tu contraseña, de la que solo se guarda un verificador, nunca la contraseña.</li>
       <li>Nombre, apellido, peso y altura (opcionales).</li>
       <li>Rutinas, entrenamientos, series, repeticiones y cargas.</li>
       <li>Fecha y versión de los términos que aceptaste, y cuántas consultas a Claude haces por día y mes.</li>
-      <li>Solo si creas una cuenta de Mi Rutina Plus: tu correo, un verificador de tu contraseña de Plus (nunca la contraseña), la fecha de tu prueba gratis y el estado de tu suscripción (identificador de la suscripción en Mercado Pago, estado y fecha del próximo cobro).</li>
-      <li>Solo si activas la sincronización (Plus): una copia cifrada de tus rutinas, historial, resúmenes, informe de Mi Coach, nombre, apellido, peso y altura, con la fecha de su último cambio. Se cifra en tu dispositivo antes de enviarse y el servidor nunca recibe la llave: no podemos leerla. Tu contraseña de perfil, tu código de recuperación y el entrenamiento en curso no se sincronizan.</li></ul>
+      <li>Tu cuenta de Mi Rutina: tu correo o celular (para entrar), un verificador de tu contraseña y otro de tu código de recuperación (nunca la contraseña ni el código: se calculan en tu dispositivo y el servidor los vuelve a proteger con PBKDF2), la llave de tus datos <b>envuelta</b> (cifrada con tu contraseña y con tu código), la fecha de tu prueba gratis de Plus y, si te suscribes, el estado de tu suscripción (identificador de la suscripción en Mercado Pago, estado y fecha del próximo cobro).</li>
+      <li>Una copia <b>cifrada</b> de tus rutinas, historial, resúmenes, informe de Mi Coach y datos de perfil (nombre, apellido, peso, altura), con la fecha de su último cambio, para que aparezcan en todos tus dispositivos. Se cifra en tu dispositivo antes de enviarse y el servidor nunca recibe la llave: no podemos leerla. Tu contraseña, tu código de recuperación y el entrenamiento en curso no se envían.</li>
     <p>El peso, la altura y los entrenamientos pueden considerarse datos relativos a la salud (datos sensibles). Por eso pedimos tu consentimiento expreso y separado.</p>
-    <h4>3. Para qué</h4><p>Registrar tus rutinas e historial, mostrar estadísticas, generar informes de mejoras, proteger tu perfil y, si te suscribes, gestionar tu prueba gratis, tu suscripción a Mi Rutina Plus y, si la activas, la sincronización entre tus dispositivos. No usamos tus datos para publicidad, no los vendemos y no creamos perfiles comerciales. Base legal: tu consentimiento y la prestación del servicio que solicitas.</p>
+    <h4>3. Para qué</h4><p>Registrar tus rutinas e historial, mostrar estadísticas, generar informes de mejoras, proteger tu perfil, mantener tu cuenta para que entres desde cualquier dispositivo con tus mismos datos y, si te suscribes, gestionar tu prueba gratis y tu suscripción a Mi Rutina Plus. No usamos tus datos para publicidad, no los vendemos y no creamos perfiles comerciales. Base legal: tu consentimiento y la prestación del servicio que solicitas.</p>
     <h4>4. Dónde se guardan y quién los recibe</h4><ul>
-      <li>Tus entrenamientos y datos de perfil: en tu dispositivo, en la carpeta de la app. Solo si activas la sincronización, además se guarda su copia cifrada en el servidor de Mi Rutina (abajo).</li>
-      <li>Cuenta de Mi Rutina Plus y copia de la sincronización: en el servidor de Mi Rutina, alojado en Cloudflare (base de datos D1; Estados Unidos y otros países), con conexión cifrada (HTTPS). Es una transferencia internacional necesaria para prestar el servicio que pides. La copia de la sincronización va cifrada de extremo a extremo: Cloudflare y Mi Rutina solo ven un bloque ilegible.</li>
+      <li>Tus entrenamientos y datos de perfil: en tu dispositivo, en la carpeta de la app, y su copia cifrada en tu cuenta de Mi Rutina (abajo). En la app de escritorio, la copia se envía a tu cuenta solo si entras con ella.</li>
+      <li>Tu cuenta de Mi Rutina y la copia cifrada de tus datos: en el servidor de Mi Rutina, alojado en Cloudflare (base de datos D1; Estados Unidos y otros países), con conexión cifrada (HTTPS). Es una transferencia internacional necesaria para prestar el servicio que pides. La copia de tus datos va cifrada de extremo a extremo: Cloudflare y Mi Rutina solo ven un bloque ilegible.</li>
       <li>Mercado Pago: procesa los pagos de la suscripción. Tú ingresas tu tarjeta directamente en Mercado Pago; Mi Rutina no ve ni guarda los datos de tu tarjeta. Mercado Pago trata tus datos según su propia política de privacidad.</li>
       <li>Claude (Anthropic, Estados Unidos): solo si la función está activada y tú pides un informe. Se envían tu peso, altura, rutinas e historiales elegidos; nunca tu nombre, correo ni celular. Es una transferencia internacional que ocurre solo con tu acción en cada consulta.</li>
       <li>Estadísticas de visitas (solo en la versión web): Cloudflare Web Analytics cuenta las visitas de forma anónima (páginas vistas, país, tipo de dispositivo y navegador), sin cookies ni identificadores. Nunca recibe tu nombre, correo, celular ni tus entrenamientos.</li>
       <li>Nadie más, salvo obligación legal o requerimiento de una autoridad competente. No vendemos ni compartimos tus datos con terceros, y la app no muestra publicidad.</li></ul>
-    <h4>5. Conservación</h4><p>Mientras mantengas tu perfil. Si lo eliminas, se borran de inmediato tus datos y tu contraseña de este dispositivo. Tu cuenta de Mi Rutina Plus se conserva mientras la mantengas; si la eliminas (Perfil → Mi Rutina Plus → Eliminar mi cuenta Plus) se cancela tu suscripción y se borran tu correo, tu contraseña, tu suscripción y tu copia de la sincronización del servidor. La copia de la sincronización también la puedes borrar sola (Perfil → Mi Rutina Plus → Borrar mi copia de la nube), y se borra automáticamente 90 días después de que termine tu acceso a Plus. Solo guardamos un código irreversible (hash) de tu correo para que la prueba gratis se use una vez por persona. Los pasos están en la página «Eliminar mis datos» del sitio (eliminar-datos.html).</p>
+    <h4>5. Conservación</h4><p>Mientras mantengas tu perfil. Si lo eliminas, se borran de inmediato tus datos y tu contraseña de este dispositivo. Tu cuenta de Mi Rutina y su copia cifrada se conservan mientras mantengas tu perfil; si lo eliminas (Perfil → Eliminar mi perfil) se cancela tu suscripción a Plus, si la tienes, y se borran del servidor tu cuenta, sus verificadores, tu suscripción y la copia de tus datos. En tus otros dispositivos queda solo lo que ya tengan guardado, hasta que también lo elimines ahí. Solo guardamos un código irreversible (hash) de tu correo para que la prueba gratis se use una vez por persona. Los pasos están en la página «Eliminar mis datos» del sitio (eliminar-datos.html).</p>
     <h4>6. Seguridad</h4><ul>
       <li>Tus datos se guardan <b>cifrados (AES-256)</b> con una llave propia de tu perfil, que solo se abre con tu contraseña o tu código de recuperación. Ni otras personas que usen el mismo dispositivo ni quien copie los archivos pueden leerlos.</li>
       <li>Tu correo o celular no queda escrito a la vista: el perfil se identifica con un código irreversible (hash).</li>
       <li>Tu contraseña nunca se guarda: solo un verificador derivado con PBKDF2-HMAC-SHA256 (600.000 vueltas) y sal aleatoria. Tras 5 intentos fallidos el perfil se bloquea temporalmente.</li>
       ${Disco.escritorio ? `<li>La sesión se cierra sola tras 20 minutos sin uso o 5 minutos con la app en segundo plano.</li>` : `<li>La sesión queda abierta en tu dispositivo hasta que toques <b>Cerrar sesión</b>, para que no tengas que escribir tu contraseña cada vez. La llave que abre tus datos se guarda en el navegador de forma no exportable (ningún código puede leerla). Protege tu dispositivo con bloqueo de pantalla y cierra sesión si lo compartes.</li>`}
       <li>La conexión con Claude es cifrada (HTTPS). La copia que descargas con "Descargar mis datos" no va cifrada: guárdala en un lugar seguro. El respaldo (Perfil → Respaldo) sí va cifrado con tu contraseña; tú decides dónde guardarlo y nosotros no recibimos copia.</li>
-      <li>Sincronización: tus datos se cifran en tu dispositivo con AES-256-GCM y una llave derivada de tu contraseña de Plus (PBKDF2-HMAC-SHA256, 600.000 vueltas) antes de salir de él. Por eso, si olvidas tu contraseña de Plus, la copia de la nube no se puede recuperar; lo guardado en tus dispositivos se mantiene.</li></ul>
-    <h4>7. Tus derechos</h4><p>Acceso, rectificación, supresión, oposición, portabilidad y bloqueo. En la app: Perfil → Descargar mis datos (acceso y portabilidad), Perfil → Mis datos (rectificación) y Perfil → Eliminar mi perfil (supresión y retiro del consentimiento) y Perfil → Mi Rutina Plus → Eliminar mi cuenta Plus. Para oposición o bloqueo, o cualquier consulta, escribe a <a href="mailto:${CONTACTO_PRIVACIDAD}">${CONTACTO_PRIVACIDAD}</a>. Respondemos dentro de 30 días corridos, prorrogables una vez por otros 30. Puedes reclamar ante la Agencia de Protección de Datos Personales.</p>
+      <li>Cuenta en la nube: la copia de tus datos se cifra en tu dispositivo con la misma llave de tu perfil (AES-256-GCM), que viaja solo envuelta con tu contraseña o tu código (PBKDF2-HMAC-SHA256, 600.000 vueltas). Al servidor llega un verificador, nunca la contraseña. Por eso, si olvidas tu contraseña <b>y</b> pierdes tu código de recuperación, nadie, tampoco Mi Rutina, puede abrir tus datos.</li></ul>
+    <h4>7. Tus derechos</h4><p>Acceso, rectificación, supresión, oposición, portabilidad y bloqueo. En la app: Perfil → Descargar mis datos (acceso y portabilidad), Perfil → Mis datos (rectificación) y Perfil → Eliminar mi perfil (supresión y retiro del consentimiento; también elimina tu cuenta en la nube). Para oposición o bloqueo, o cualquier consulta, escribe a <a href="mailto:${CONTACTO_PRIVACIDAD}">${CONTACTO_PRIVACIDAD}</a>. Respondemos dentro de 30 días corridos, prorrogables una vez por otros 30. Puedes reclamar ante la Agencia de Protección de Datos Personales.</p>
     <h4>8. Retiro del consentimiento</h4><p>Lo retiras con la misma facilidad con que lo diste, eliminando tu perfil. No afecta lo tratado antes.</p>
     <h4>9. Menores de edad</h4><p>Mi Rutina es solo para mayores de 18 años.</p>
     <h4>10. Recomendaciones automáticas</h4><p>Mi Coach, el agente de mejoras, compara tus últimos registros de cada ejercicio con el plan de tu rutina; Claude analiza los datos que eliges. Son sugerencias, no decisiones: no producen efectos jurídicos ni reemplazan a un profesional.</p>
     <h4>11. Cambios y normativa</h4><p>Si cambiamos esta política, la app te pedirá aceptar la nueva versión. Se rige por la Ley 19.628, modificada por la Ley 21.719.</p>` },
   terminos: { titulo: "Términos de uso", html: `
-    <p><b>Versión ${TERMINOS_VERSION}, vigente desde el 12 de diciembre de 2026.</b> Al crear tu perfil aceptas estos términos y la Política de privacidad.</p>
-    <h4>1. El servicio</h4><p>Mi Rutina te permite crear rutinas, registrar tus sesiones, revisar tu historial y recibir sugerencias de Mi Coach y, si está activado, de Claude. Crear rutinas, entrenar y revisar tu historial es gratis. Mi Coach y Mejoras son parte de Mi Rutina Plus (sección 9).</p>
+    <p><b>Versión ${TERMINOS_VERSION}, vigente desde el 13 de diciembre de 2026.</b> Al crear tu perfil aceptas estos términos y la Política de privacidad.</p>
+    <h4>1. El servicio</h4><p>Mi Rutina te permite crear rutinas, registrar tus sesiones, revisar tu historial y recibir sugerencias de Mi Coach y, si está activado, de Claude. Crear rutinas, entrenar, revisar tu historial y entrar con tu cuenta desde cualquier dispositivo es gratis. Mi Coach y Mejoras son parte de Mi Rutina Plus (sección 9).</p>
     <h4>2. Quién puede usarla</h4><p>Personas de 18 años o más. Cada perfil es personal.</p>
     <h4>3. Tu contraseña</h4><p>Mantén en reserva tu contraseña y tu código de recuperación. Si pierdes ambos no podremos recuperar tu perfil, porque no guardamos tu contraseña.</p>
     <h4>4. Uso aceptable</h4><p>No uses Mi Rutina para fines ilegales, para intentar vulnerar su seguridad o acceder a perfiles ajenos, ni para copiarla o revenderla.</p>
@@ -1280,15 +1319,15 @@ const LEGAL = {
     <h4>7. Propiedad intelectual</h4><p>Mi Rutina, su código, diseño y logo pertenecen a Camilo Fuenzalida. Todos los derechos reservados. Fuentes Oswald y Montserrat bajo licencia SIL Open Font License 1.1. Tus datos son tuyos.</p>
     <h4>8. Responsabilidad</h4><p>En la medida que la ley lo permita, no respondemos por lesiones derivadas de aplicar sugerencias sin supervisión profesional ni por pérdidas de datos causadas por fallas de tu dispositivo. Nada de esto limita tus derechos como consumidor bajo la Ley 19.496.</p>
     <h4 id="plus">9. Mi Rutina Plus (suscripción)</h4><ul>
-      <li><b>Qué incluye:</b> Mi Coach (sugerencias al entrenar), Mejoras (informes sobre tus rutinas e historiales) y la sincronización entre tus dispositivos (opcional, cifrada).</li>
-      <li><b>Prueba gratis:</b> 7 días desde que creas tu cuenta Plus, sin tarjeta. Una prueba por correo.</li>
+      <li><b>Qué incluye:</b> Mi Coach (sugerencias al entrenar) y Mejoras (informes sobre tus rutinas e historiales).</li>
+      <li><b>Prueba gratis:</b> 7 días desde que se crea tu cuenta de Mi Rutina, sin tarjeta. Una prueba por correo o celular.</li>
       <li><b>Precio y cobro:</b> $1.990 al mes, cobrados por Mercado Pago con renovación automática cada mes hasta que canceles. Si te suscribes durante la prueba, el primer cobro se hace el día en que termina.</li>
       <li><b>Cancelar:</b> cuando quieras, en Perfil → Mi Rutina Plus → Cancelar suscripción (o desde Mercado Pago). No habrá más cobros y mantienes el acceso hasta el final del mes ya pagado. Los meses ya cobrados no se reembolsan por partes, salvo lo que disponga la ley.</li>
       <li><b>Pagos rechazados:</b> si Mercado Pago no logra cobrar, el acceso a Plus se suspende tres días después de la fecha de cobro, hasta que el pago se regularice.</li>
       <li><b>Cambios de precio:</b> te avisaremos con al menos 30 días de anticipación; podrás cancelar antes de que se apliquen.</li>
-      <li>Tus entrenamientos no dependen de Plus: si cancelas, siguen en tu dispositivo y puedes seguir usándolos. La sincronización queda en pausa y tu copia de la nube se borra 90 días después de que termine tu acceso, salvo que vuelvas a suscribirte antes.</li>
-      <li><b>Sincronización:</b> es una comodidad, no un respaldo garantizado. Lo nuevo de cada dispositivo se junta; si cambias el mismo registro en dos dispositivos sin conexión, se conserva el cambio del último que sincroniza. Te recomendamos mantener también tu respaldo (Perfil → Respaldo).</li>
-      <li><b>Soporte:</b> para dudas sobre cobros, la prueba gratis o tu cuenta Plus, escribe a <a href="mailto:${CONTACTO_PRIVACIDAD}">${CONTACTO_PRIVACIDAD}</a>.</li></ul>
+      <li>Tus entrenamientos y tu cuenta no dependen de Plus: si cancelas, siguen en tus dispositivos y en tu cuenta, y puedes seguir usándolos.</li>
+      <li><b>Datos en varios dispositivos:</b> es una comodidad, no un respaldo garantizado. Lo nuevo de cada dispositivo se junta; si cambias el mismo registro en dos dispositivos sin conexión, se conserva el cambio del último que sincroniza. Te recomendamos mantener también tu respaldo (Perfil → Respaldo).</li>
+      <li><b>Soporte:</b> para dudas sobre cobros, la prueba gratis o tu cuenta, escribe a <a href="mailto:${CONTACTO_PRIVACIDAD}">${CONTACTO_PRIVACIDAD}</a>.</li></ul>
 
     <h4>10. Cambios, término y ley aplicable</h4><p>Si actualizamos estos términos, la app te pedirá aceptarlos de nuevo. Puedes dejar de usar Mi Rutina cuando quieras eliminando tu perfil. Se rigen por las leyes de Chile. Contacto y soporte: <a href="mailto:${CONTACTO_PRIVACIDAD}">${CONTACTO_PRIVACIDAD}</a>.</p>` },
 };
@@ -1506,6 +1545,10 @@ async function abrirSesion(id) {
   } else datos = pf.datos || {};
   ui.datosNuevos = null;
   almacen.activo = id; estado = normalizar(datos);
+  if (ui.cuentaPendiente && ui.cuentaPendiente.id === id) { // recuperó la contraseña con la cuenta: queda conectado
+    const j = ui.cuentaPendiente.j; estado.plus = Plus.armar(j, j.token); pf.nube = true; delete pf.nubeConflicto; ui.cuentaPendiente = null;
+    if (!estado.sync) estado.sync = { version: 0, base: null, ultima: 0, error: null };
+  }
   await guardar(); // perfiles antiguos o nuevos: desde ahora quedan cifrados
   Object.assign(ui, { rutinaActiva: null, abiertos: new Set(), editandoSesion: null, filtroFecha: "", creando: false, editando: null, nuevaRutina: null, seleccion: null, seleccionManual: false, informeNuevo: false, acceso: null, consultaIA: null, consultandoIA: false, verHistorial: PAGINA_INICIAL, verSeleccion: 60 });
 }
@@ -1656,6 +1699,7 @@ function render() {
       });
       setTimeout(() => intentar(4), 1500);
     } else Plus.revisar();
+    Nube.alAbrir();
     Sync.alAbrir();
   }
   v.innerHTML = Mudanza.html() + { inicio: vistaInicio, entrenar: vistaEntrenar, rutinas: vistaRutinas, historial: vistaHistorial, mejoras: vistaMejoras, perfil: vistaPerfil }[seccionActual()]();
@@ -2389,23 +2433,16 @@ const Plus = (() => {
   const aplica = () => { pedirConfig(); return entorno() && activoServidor; };
   const d = () => (estado && estado.plus) || null;
   let revisando = null;
-  async function api(metodo, ruta, datos) {
-    const p = d();
-    let r;
-    try {
-      r = await fetch(ruta, { method: metodo, cache: "no-store", body: datos ? JSON.stringify(datos) : undefined,
-        headers: { "Content-Type": "application/json", ...(p && p.token ? { Authorization: "Bearer " + p.token } : {}) } });
-    } catch (e) { throw new Error("No hay conexión con Mi Rutina Plus. Revisa tu internet e intenta de nuevo."); }
-    let j = {}; try { j = await r.json(); } catch (e) { /* sin cuerpo */ }
-    if (!r.ok) { const e = new Error(j.error || "Mi Rutina Plus no respondió (" + r.status + "). Intenta de nuevo."); e.status = r.status; throw e; }
-    return j;
-  }
+  // La sesión de la cuenta de Mi Rutina (estado.plus.token) sirve para Plus y para la nube.
+  const api = (metodo, ruta, datos) => Nube.http(metodo, ruta, datos, d() && d().token);
+  /** Estado de la cuenta tal como lo informa el servidor. */
+  const armar = (j, token) => ({ token: token || (d() && d().token) || null, correo: String(j.correo || ""), acceso: !!j.acceso, motivo: String(j.motivo || "sin"),
+    hasta: Number(j.hasta) || 0, pruebaHasta: Number(j.prueba_hasta) || 0, suscripcion: j.suscripcion || null,
+    proximoCobro: Number(j.proximo_cobro) || null, pagos: j.pagos !== false, revisado: Date.now() });
   /** Guarda lo que informa el servidor; devuelve true si cambió algo visible. */
   function guardarEstado(j, token) {
     const antes = JSON.stringify(d() ? { ...d(), revisado: 0 } : null);
-    estado.plus = { token: token || (d() && d().token) || null, correo: String(j.correo || ""), acceso: !!j.acceso, motivo: String(j.motivo || "sin"),
-      hasta: Number(j.hasta) || 0, pruebaHasta: Number(j.prueba_hasta) || 0, suscripcion: j.suscripcion || null,
-      proximoCobro: Number(j.proximo_cobro) || null, pagos: j.pagos !== false, revisado: Date.now() };
+    estado.plus = armar(j, token);
     guardar();
     return JSON.stringify({ ...estado.plus, revisado: 0 }) !== antes;
   }
@@ -2416,11 +2453,12 @@ const Plus = (() => {
     cuenta: d,
     /** Pregunta al servidor el estado (como máximo cada 10 minutos, salvo forzar). */
     revisar(forzar) {
-      if (!aplica() || !estado || !d() || !d().token) return Promise.resolve();
+      if (!(aplica() || Nube.disponible()) || !estado || !d() || !d().token) return Promise.resolve();
       if (!forzar && Date.now() - (d().revisado || 0) < 10 * 60000) return Promise.resolve();
       if (revisando) return revisando;
       revisando = api("GET", "/api/estado").then((j) => guardarEstado(j))
-        .catch((e) => { if (e.status === 401) { estado.plus = null; delete estado.sync; guardar(); return true; } return false; })
+        // Sesión vencida o contraseña cambiada en otro dispositivo: se vuelve a conectar (Nube.vincular).
+        .catch((e) => { if (e.status === 401) { estado.plus = null; guardar(); Nube.alAbrir(true); return true; } return false; })
         .then((cambio) => { revisando = null; if (cambio && estado && !document.querySelector("#capaModal .velo")) render(); });
       return revisando;
     },
@@ -2430,41 +2468,215 @@ const Plus = (() => {
     async cancelar() { guardarEstado(await api("POST", "/api/cancelar")); },
     async salir() { try { await api("POST", "/api/salir"); } catch (e) { /* igual se cierra aquí */ } estado.plus = null; delete estado.sync; guardar(); },
     async borrar(clave) { await api("POST", "/api/borrar", { clave }); estado.plus = null; delete estado.sync; guardar(); },
-    llamar: api,
+    llamar: api, armar, aplicarCuenta: guardarEstado,
   };
 })();
 // ---------------------------------------------------------------------
-// SINCRONIZACIÓN ENTRE DISPOSITIVOS (parte de Mi Rutina Plus)
-// El teléfono sigue mandando: la app funciona sin internet y la nube es una copia.
-// - Antes de subir, los datos se cifran aquí con AES-256-GCM. La llave sale de la contraseña de Plus
-//   (PBKDF2-SHA256, 600.000 vueltas): el servidor guarda un bloque ilegible y nunca recibe la llave.
+// CUENTA EN LA NUBE: la misma cuenta (correo o celular + contraseña) en todos los dispositivos.
+// La contraseña no sale del dispositivo: se envía un verificador derivado de ella (PBKDF2, 600.000 vueltas)
+// y el servidor guarda solo la llave de datos ENVUELTA y los datos ya cifrados (AES-256-GCM).
+// Web publicada: llama a /api con fetch. App de escritorio: Java hace la llamada a mirutinaapp.cl
+// (window.javaApp.nube) y responde en window.__respuestaNube.
+// ---------------------------------------------------------------------
+const Nube = (() => {
+  const CLAVE_ON = "mirutina-nube-activo";
+  const web = () => !window.javaApp && !Disco.escritorio && /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  const escritorio = () => Boolean(window.javaApp && window.javaApp.nube);
+  let encendida = (() => { try { return localStorage.getItem(CLAVE_ON) !== "0"; } catch (e) { return true; } })(), configPedida = false;
+  const pendientes = new Map(); let n = 0;
+  window.__respuestaNube = (id, status, texto) => { const f = pendientes.get(id); if (f) { pendientes.delete(id); f(Number(status) || 0, String(texto || "")); } };
+  const SIN_RED = "No hay conexión con Mi Rutina. Revisa tu internet e intenta de nuevo.";
+  async function http(metodo, ruta, datos, token) {
+    let status, texto;
+    if (escritorio()) {
+      [status, texto] = await new Promise((ok) => {
+        const id = "n" + ++n; pendientes.set(id, (s, t) => ok([s, t]));
+        window.javaApp.nube(id, metodo, ruta, datos ? JSON.stringify(datos) : "", token || "");
+      });
+      if (!status) throw new Error(SIN_RED);
+    } else {
+      let r;
+      try {
+        r = await fetch(ruta, { method: metodo, cache: "no-store", body: datos ? JSON.stringify(datos) : undefined,
+          headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) } });
+      } catch (e) { throw new Error(SIN_RED); }
+      status = r.status; texto = await r.text();
+    }
+    let j = {}; try { j = texto ? JSON.parse(texto) : {}; } catch (e) { /* sin cuerpo */ }
+    if (status < 200 || status >= 300) { const e = new Error(j.error || "Mi Rutina no respondió (" + status + "). Intenta de nuevo."); e.status = status; throw e; }
+    return j;
+  }
+  function pedirConfig() {
+    if (configPedida || !(web() || escritorio())) return; configPedida = true;
+    http("GET", "/api/config").then((j) => {
+      encendida = j.nube !== false;
+      try { localStorage.setItem(CLAVE_ON, encendida ? "1" : "0"); } catch (e) { /* sin almacenamiento */ }
+    }).catch(() => { /* sin internet: se usa lo último conocido */ });
+  }
+  const disponible = () => { pedirConfig(); return (web() || escritorio()) && encendida; };
+  const pf = () => (almacen.activo && almacen.perfiles[almacen.activo]) || null;
+  const identActual = () => (estado && estado.usuario && (estado.usuario.correo || estado.usuario.celular)) || "";
+  const token = () => (estado && estado.plus && estado.plus.token) || null;
+  const existe = (valor) => http("POST", "/api/cuenta/sal", { correo: valor });
+  const redibujar = () => { if (estado && seccionActual() === "perfil" && !document.querySelector("#capaModal .velo")) render(); };
+  /** Deja el perfil conectado: guarda la sesión de la cuenta y prepara la sincronización. */
+  async function conectado(j, tok, reiniciarSync) {
+    const p = pf(); if (!p) return;
+    Plus.aplicarCuenta(j, tok);
+    p.nube = true; delete p.nubeConflicto; delete p.nubeEliminada; escribirAlmacen();
+    if (reiniciarSync || !estado.sync || estado.sync.clave) estado.sync = { version: 0, base: null, ultima: 0, error: null };
+    await guardar();
+    Sync.sincronizar();
+  }
+  let vinculando = null;
+  /** Conecta el perfil abierto con su cuenta en la nube (la crea si no existe). */
+  function vincular(forzar) {
+    if (vinculando) return vinculando;
+    vinculando = (async () => {
+      const p = pf(), valor = identActual();
+      if (!disponible() || !p || !estado || !valor) return "no";
+      if (token() && p.nube) return "ok";
+      if (!forzar && (p.nubeConflicto || p.nubeEliminada)) return "conflicto";
+      if (token() && estado.plus.correo && estado.plus.correo !== valor) return "otra"; // cuenta Plus anterior con otro correo
+      const cred = await Seguridad.credNube(); if (!cred) return "no";
+      const s = await existe(valor);
+      if (!s.existe) {
+        if (p.nube && !forzar) { p.nubeEliminada = true; escribirAlmacen(); return "eliminada"; } // se eliminó desde otro dispositivo
+        const conCodigo = Boolean(cred.llaveCodigo && cred.hashCod);
+        const j = await http("POST", "/api/registro", { correo: valor, clave: cred.hash, acepta: true, hashCod: conCodigo ? cred.hashCod : undefined,
+          cred: { sal: cred.sal, it: cred.it, llaveClave: cred.llaveClave, ...(conCodigo ? { salCod: cred.salCod, itCod: cred.itCod, llaveCodigo: cred.llaveCodigo } : {}) } });
+        await conectado(j, j.token, true); return "creada";
+      }
+      if (s.nube) {
+        try { const j = await http("POST", "/api/entrar", { correo: valor, clave: cred.hash }); await conectado(j, j.token, false); return "ok"; }
+        catch (e) { if (e.status !== 401) throw e; p.nubeConflicto = "clave"; escribirAlmacen(); return "conflicto"; }
+      }
+      // Cuenta Plus anterior (sin nube) con el mismo correo y sesión abierta: pasa a la nube con esta credencial.
+      if (token() && estado.plus.correo === valor) {
+        await subirCredCon(cred, token());
+        const j = await http("GET", "/api/estado", null, token()); await conectado(j, token(), true); return "ok";
+      }
+      p.nubeConflicto = "legado"; escribirAlmacen(); return "conflicto";
+    })().catch((e) => { const p = pf(); if (p) p.nubeError = e.message; return "error"; })
+      .then((r) => { vinculando = null; const p = pf(); if (p && r !== "error") delete p.nubeError; redibujar(); return r; });
+    return vinculando;
+  }
+  function subirCredCon(cred, tok) {
+    const conCodigo = Boolean(cred.llaveCodigo && cred.hashCod);
+    return http("POST", "/api/cuenta/cred", { clave: cred.hash, hashCod: conCodigo ? cred.hashCod : undefined,
+      cred: { sal: cred.sal, it: cred.it, llaveClave: cred.llaveClave, ...(conCodigo ? { salCod: cred.salCod, itCod: cred.itCod, llaveCodigo: cred.llaveCodigo } : {}) } }, tok);
+  }
+  /** Sube la credencial después de cambiar la contraseña (o de recuperarla) en este dispositivo. */
+  async function subirCred() {
+    const p = pf(); if (!p || !p.nube) return;
+    try {
+      if (!token()) throw new Error("sin sesión");
+      await subirCredCon(await Seguridad.credNube(), token());
+      delete p.credPendiente;
+    } catch (e) { p.credPendiente = true; }
+    escribirAlmacen();
+  }
+  let abierto = 0;
+  return {
+    http, disponible, existe,
+    vinculado: () => Boolean(pf() && pf().nube && token()),
+    estadoPerfil: () => { const p = pf() || {}; return { nube: Boolean(p.nube), conflicto: p.nubeConflicto || null, eliminada: Boolean(p.nubeEliminada), error: p.nubeError || null, conectado: Boolean(p.nube && token()) }; },
+    vincular, subirCred,
+    /** Al abrir la app o volver a ella: conecta el perfil y sube una credencial pendiente (como mucho cada minuto). */
+    alAbrir(forzar) {
+      if (!disponible() || !estado) return;
+      if (!forzar && Date.now() - abierto < 60000) return; abierto = Date.now();
+      const p = pf(); if (p && p.credPendiente && token()) subirCred();
+      vincular();
+    },
+    /** Une el perfil con la cuenta que ya existe en la nube (otra contraseña o creada en otro dispositivo). */
+    async unir(clave) {
+      const p = pf(), valor = identActual(), s = await existe(valor);
+      if (!s.existe) { delete p.nubeConflicto; delete p.nubeEliminada; escribirAlmacen(); return vincular(true); }
+      if (s.nube) {
+        const j = await http("POST", "/api/entrar", { correo: valor, clave: await Seguridad.verificador(clave, s.sal, s.it) });
+        // Desde ahora este dispositivo usa la contraseña y la llave de la cuenta; sus datos se vuelven a cifrar con ella.
+        const r = await Seguridad.importar(almacen.activo, j.cred, clave, "clave", null, valor);
+        if (!r.ok) fallo(r.mensaje);
+        await conectado(j, j.token, false); return "ok";
+      }
+      const j = await http("POST", "/api/entrar", { correo: valor, clave }); // cuenta Plus anterior: su contraseña tal cual
+      await subirCredCon(await Seguridad.credNube(), j.token);
+      await conectado(j, j.token, true); return "ok";
+    },
+    /** Entra en este dispositivo con una cuenta que ya existe en la nube: crea el perfil aquí. Devuelve un código nuevo si corresponde. */
+    async entrarNuevo(ident, clave, s) {
+      let j, codigo = null;
+      if (s.nube) {
+        j = await http("POST", "/api/entrar", { correo: ident.valor, clave: await Seguridad.verificador(clave, s.sal, s.it) });
+        const r = await Seguridad.importar(ident.id, j.cred, clave, "clave", null, ident.valor);
+        if (!r.ok) fallo(r.mensaje);
+      } else {
+        j = await http("POST", "/api/entrar", { correo: ident.valor, clave }); // cuenta Plus anterior
+        const r = await Seguridad.crear(ident.id, clave, ident.valor);
+        if (!r.ok) fallo(r.mensaje);
+        codigo = r.codigo || null;
+        await subirCredCon(await Seguridad.credNube(), j.token);
+      }
+      this.perfilNuevo(ident, j);
+      return codigo;
+    },
+    /** Olvidé mi contraseña en un dispositivo nuevo (o sin el código guardado aquí): recupera con el código de la cuenta. */
+    async recuperar(ident, codigo, nueva) {
+      const s = await existe(ident.valor);
+      if (!s.existe || !s.nube || !s.salCod) fallo("No encontramos una cuenta con código de recuperación para " + (ident.tipo === "correo" ? ident.valor : formatoCelular(ident.valor)) + ".");
+      const j = await http("POST", "/api/entrar", { correo: ident.valor, codigo: await Seguridad.verificador(Seguridad.normCodigo(codigo), s.salCod, s.itCod) });
+      const r = await Seguridad.importar(ident.id, j.cred, codigo, "codigo", nueva, ident.valor);
+      if (!r.ok) fallo(r.mensaje);
+      await subirCredCon(await Seguridad.credNube(), j.token);
+      if (!almacen.perfiles[ident.id]) this.perfilNuevo(ident, j);
+      else ui.cuentaPendiente = { id: ident.id, j };
+      return r.codigo;
+    },
+    /** Registra en este dispositivo un perfil que viene de la nube (sus datos bajan al entrar). */
+    perfilNuevo(ident, j) {
+      almacen.perfiles[ident.id] = { tipo: ident.tipo, mascara: mascara(ident.tipo, ident.valor), creado: hoy(), nube: true };
+      escribirAlmacen();
+      ui.datosNuevos = { id: ident.id, datos: normalizar({ usuario: { [ident.tipo]: ident.valor }, rutinas: [], historial: [], reco: null, recoFecha: null, agente: false, borrador: null,
+        plus: Plus.armar(j, j.token), sync: { version: 0, base: null, ultima: 0, error: null } }) };
+    },
+    /** Elimina la cuenta de la nube (después de confirmar la contraseña en este dispositivo). */
+    async borrarCuenta() {
+      const cred = await Seguridad.credNube();
+      if (!cred || !token()) fallo("No hay conexión con tu cuenta en la nube. Revisa tu internet e intenta de nuevo.");
+      await http("POST", "/api/borrar", { clave: cred.hash }, token());
+    },
+  };
+})();
+
+// ---------------------------------------------------------------------
+// SINCRONIZACIÓN ENTRE DISPOSITIVOS (automática con la cuenta en la nube)
+// El dispositivo sigue mandando: la app funciona sin internet y la nube es una copia.
+// - Se cifra con la llave de datos del perfil (la misma en todos los dispositivos de la cuenta): formato "mr1".
 // - Mezcla de tres vías: compara lo de este dispositivo y lo de la nube con la última copia común (base),
 //   así se respetan los cambios y los borrados de cada lado. Si los dos cambiaron lo mismo, gana este dispositivo.
-// - Se sincroniza: rutinas, historial, resúmenes, informe de Mi Coach y nombre/apellido/peso/altura.
-//   No se sincronizan el entrenamiento en curso, la contraseña del perfil ni la sesión de Plus.
-// estado.sync = { clave (llave AES en base64), version, base (JSON de la última copia común), ultima, error }
+// - Se sincroniza: rutinas, historial, resúmenes, informe de Mi Coach y los datos del perfil (nombre, peso, altura…).
+//   No se sincronizan el entrenamiento en curso, la contraseña ni la sesión.
+// estado.sync = { version, base (JSON de la última copia común), ultima, error }
 // ---------------------------------------------------------------------
 const Sync = (() => {
-  const VUELTAS = 600000, CAMPOS_U = ["nombre", "apellido", "peso", "altura"], ESPERA = 3000, CADA = 5 * 60000;
-  const te = new TextEncoder(), td = new TextDecoder();
-  const ab64 = (u8) => { let t = ""; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(t); };
-  const deb64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+  const ESPERA = 3000, CADA = 5 * 60000, CONTACTO = ["correo", "celular"];
   /** JSON con las claves ordenadas: dos copias iguales dan el mismo texto aunque cambie el orden. */
   const canon = (x) => JSON.stringify(x, (k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.keys(v).sort().reduce((o, kk) => { o[kk] = v[kk]; return o; }, {}) : v));
   const igual = (a, b) => canon(a) === canon(b);
   const cfg = () => (estado && estado.sync) || null;
   function datosDe(e) {
-    const u = e.usuario || {};
-    return { usuario: Object.fromEntries(CAMPOS_U.map((k) => [k, u[k] === undefined || u[k] === "" ? null : u[k]])),
-      rutinas: e.rutinas || [], historial: e.historial || [], resumenes: e.resumenes || [],
+    const u = {}; Object.entries(e.usuario || {}).forEach(([k, v]) => { if (!CONTACTO.includes(k)) u[k] = v === undefined || v === "" ? null : v; });
+    return { usuario: u, rutinas: e.rutinas || [], historial: e.historial || [], resumenes: e.resumenes || [],
       coach: { reco: e.reco || null, recoFecha: e.recoFecha || null, agente: !!e.agente } };
   }
   function aplicar(d) {
-    estado.usuario = { ...(estado.usuario || {}), ...d.usuario };
+    const contacto = {}; CONTACTO.forEach((k) => { if (estado.usuario && estado.usuario[k]) contacto[k] = estado.usuario[k]; });
+    estado.usuario = { ...d.usuario, ...contacto };
     estado.rutinas = d.rutinas; estado.historial = d.historial; estado.resumenes = d.resumenes;
     estado.reco = d.coach.reco; estado.recoFecha = d.coach.recoFecha; estado.agente = d.coach.agente;
     estado = normalizar(estado);
-    if (ui.rutinaActiva && !buscarRutina(ui.rutinaActiva)) ui.rutinaActiva = null;
+    if (ui.rutinaActiva && ui.rutinaActiva !== LIBRE && !buscarRutina(ui.rutinaActiva)) ui.rutinaActiva = null;
   }
   // --- mezcla de tres vías
   const vacio = (v) => v === null || v === undefined || v === "" || v === false;
@@ -2476,7 +2688,8 @@ const Sync = (() => {
   }
   function conClave(arr, f) { const n = new Map(); return arr.map((x) => { const k = String(f(x)), i = n.get(k) || 0; n.set(k, i + 1); return [i ? k + "#" + i : k, x]; }); }
   function lista(b, l, r, f) {
-    const mb = new Map(conClave(b || [], f)), ll = conClave(l, f), rr = conClave(r, f), ml = new Map(ll), mr = new Map(rr), out = [];
+    const mb = new Map(conClave(b || [], f)), ll = conClave(l, f), rr = conClave(r, f), ml = new Map(ll), out = [];
+    const mr = new Map(rr);
     for (const [k, x] of ll) {
       if (mr.has(k)) out.push(mb.has(k) ? tres(mb.get(k), x, mr.get(k), true) : x);
       else if (!mb.has(k) || !igual(mb.get(k), x)) out.push(x); // nuevo aquí, o editado aquí aunque se borró en otro lado
@@ -2486,60 +2699,38 @@ const Sync = (() => {
   }
   function mezclar(b, l, r) {
     const hay = Boolean(b), bb = b || { usuario: {} }, usuario = {};
-    for (const k of CAMPOS_U) usuario[k] = tres(bb.usuario[k], l.usuario[k], r.usuario[k], hay);
+    new Set([...Object.keys(bb.usuario || {}), ...Object.keys(l.usuario), ...Object.keys(r.usuario)]).forEach((k) => {
+      const v = tres((bb.usuario || {})[k] ?? null, l.usuario[k] ?? null, r.usuario[k] ?? null, hay); if (v !== null && v !== undefined) usuario[k] = v;
+    });
     return { usuario,
       rutinas: lista(hay && bb.rutinas, l.rutinas, r.rutinas, (x) => String(x.nombre || "").toUpperCase()),
       historial: lista(hay && bb.historial, l.historial, r.historial, (x) => x.id),
       resumenes: lista(hay && bb.resumenes, l.resumenes, r.resumenes, (x) => x.id || canon(x)),
       coach: tres(bb.coach, l.coach, r.coach, hay) };
   }
-  // --- cifrado
-  async function derivar(clave, correo) {
-    const k = await crypto.subtle.importKey("raw", te.encode(clave), "PBKDF2", false, ["deriveBits"]);
-    return ab64(new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: te.encode("mirutina-sync|" + correo), iterations: VUELTAS }, k, 256)));
-  }
-  const llave = (b64, uso) => crypto.subtle.importKey("raw", deb64(b64), "AES-GCM", false, [uso]);
-  const flujo = async (u8, t) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(t)).arrayBuffer());
-  async function cifrar(obj, clave) {
-    let u8 = te.encode(JSON.stringify(obj)), z = 0;
-    if (window.CompressionStream) { try { u8 = await flujo(u8, new CompressionStream("gzip")); z = 1; } catch (e) { /* sin compresión */ } }
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const d = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await llave(clave, "encrypt"), u8));
-    return JSON.stringify({ v: 1, z, iv: ab64(iv), d: ab64(d) });
-  }
-  async function descifrar(texto, clave) {
-    const o = JSON.parse(texto);
-    let u8 = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: deb64(o.iv) }, await llave(clave, "decrypt"), deb64(o.d)));
-    if (o.z) u8 = await flujo(u8, new DecompressionStream("gzip"));
-    return JSON.parse(td.decode(u8));
-  }
-  // --- ciclo
-  function puede() {
-    const c = cfg(), p = Plus.cuenta();
-    return Boolean(c && c.clave && Plus.aplica() && p && p.token && p.acceso && Date.now() < p.hasta);
-  }
+  const puede = () => Boolean(cfg() && Nube.vinculado());
   async function ciclo() {
     for (let intento = 0; intento < 4; intento++) {
       const c = cfg(); if (!c || !puede()) return "pausa";
       const nube = await Plus.llamar("GET", "/api/sync");
       if (cfg() !== c) return "cambio";
       const local = datosDe(estado), base = c.base ? JSON.parse(c.base) : null;
-      let destino;
+      let destino, remoto = null;
       if (nube.version && nube.version === c.version) {
         if (base && igual(local, base)) return "igual";
         destino = local;
       } else if (!nube.version) destino = local;
       else {
-        let remoto;
-        try { remoto = await descifrar(nube.datos, c.clave); }
-        catch (e) { const x = new Error("No pudimos abrir la copia de la nube con esta contraseña de Plus. Desactiva la sincronización y vuelve a activarla."); x.llave = true; throw x; }
-        destino = mezclar(base, local, remoto);
+        const texto = await Seguridad.descifrar(nube.datos);
+        try { remoto = texto == null ? null : JSON.parse(texto); } catch (e) { remoto = null; }
+        // Una copia que esta llave no abre (formato anterior): se reemplaza con lo de este dispositivo.
+        destino = remoto ? mezclar(base, local, remoto) : local;
         if (!igual(datosDe(estado), local) || cfg() !== c) continue; // se editó algo mientras tanto: se repite con lo nuevo
         if (!igual(destino, local)) aplicar(destino);
-        if (igual(destino, remoto)) { Object.assign(c, { version: nube.version, base: JSON.stringify(destino) }); return "bajado"; }
+        if (remoto && igual(destino, remoto)) { Object.assign(c, { version: nube.version, base: JSON.stringify(destino) }); return "bajado"; }
       }
       try {
-        const r = await Plus.llamar("POST", "/api/sync", { base: nube.version || 0, datos: await cifrar(destino, c.clave) });
+        const r = await Plus.llamar("POST", "/api/sync", { base: nube.version || 0, datos: await Seguridad.cifrar(JSON.stringify(destino)) });
         if (cfg() !== c) return "cambio";
         Object.assign(c, { version: r.version, base: JSON.stringify(destino) });
         return igual(destino, local) ? "subido" : "mezclado";
@@ -2558,8 +2749,8 @@ const Sync = (() => {
       if (cfg() === c) { c.ultima = Date.now(); c.error = null; }
       return res;
     }).catch((e) => {
-      if (e.status === 402 || e.status === 401) { Plus.revisar(true); return "pausa"; }
-      if (cfg() === c) c.error = e.llave ? e.message : "No se pudo sincronizar: " + (e.message || "sin conexión") + " Se reintentará sola.";
+      if (e.status === 401) { Plus.revisar(true); return "pausa"; }
+      if (cfg() === c) c.error = "No se pudo sincronizar: " + (e.message || "sin conexión") + " Se reintentará sola.";
       return "error";
     }).then(async (res) => {
       corriendo = null;
@@ -2579,24 +2770,12 @@ const Sync = (() => {
   }
   /** Al abrir la app, volver a ella o recuperar internet: baja lo nuevo si pasó más de un minuto. */
   function alAbrir() { const c = cfg(); if (c && puede() && !corriendo && !timer && Date.now() - (c.ultima || 0) > 60000) programar(800); }
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) alAbrir(); });
-  window.addEventListener("online", alAbrir);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { alAbrir(); Nube.alAbrir(); } });
+  window.addEventListener("online", () => { alAbrir(); Nube.alAbrir(true); });
   setInterval(() => { if (!document.hidden) alAbrir(); }, CADA);
   return {
-    activa: () => Boolean(cfg() && cfg().clave), puede, cambio, alAbrir, sincronizar,
+    activa: () => Boolean(cfg()), puede, cambio, alAbrir, sincronizar,
     info: () => cfg(),
-    /** Activa con la contraseña de Plus: la verifica en el servidor, deriva la llave y hace la primera mezcla. */
-    async activar(clave) {
-      const p = Plus.cuenta(); if (!p) fallo("Primero entra a tu cuenta Plus.");
-      await Plus.entrar(p.correo, clave);
-      estado.sync = { clave: await derivar(clave, p.correo), version: 0, base: null, ultima: 0, error: null };
-      await guardar();
-      const r = await sincronizar();
-      if (r === "error") { const m = estado.sync && estado.sync.error; delete estado.sync; await guardar(); fallo(m || "No se pudo sincronizar."); }
-      return r;
-    },
-    async desactivar() { delete estado.sync; clearTimeout(timer); timer = null; await guardar(); },
-    async borrarNube() { await Plus.llamar("POST", "/api/sync/borrar"); await this.desactivar(); },
     _mezclar: mezclar, _datosDe: datosDe,
   };
 })();
@@ -2607,11 +2786,11 @@ const fechaCorta = (ms) => new Date(ms).toLocaleDateString("es-CL", { day: "nume
 function htmlPlus(enMejoras) {
   if (!Plus.aplica()) return "";
   const p = Plus.cuenta(), ahora = Date.now(), precio = Plus.precioTexto();
-  const que = `<p class="muted"><b>Mi Coach</b> te dice en cada ejercicio cuánto peso o repeticiones buscar según tu última vez, <b>Mejoras</b> analiza tus rutinas e historiales para que progreses y la <b>sincronización</b> mantiene tus datos iguales en tu celular y en la web, cifrados.</p>`;
+  const que = `<p class="muted"><b>Mi Coach</b> te dice en cada ejercicio cuánto peso o repeticiones buscar según tu última vez, y <b>Mejoras</b> analiza tus rutinas e historiales para que progreses.</p>`;
   if (!p || !p.token) return `<div class="card plus-card" id="tarjetaPlus"><p class="eyebrow con-ic">${ic("bulb")}Mi Rutina Plus</p>
     <h3>${enMejoras ? "Mi Coach y Mejoras son parte de Mi Rutina Plus" : "Prueba Mi Coach y Mejoras"}</h3>${que}
-    <p class="muted">Pruébalo <b>gratis ${Plus.DIAS_PRUEBA} días</b>, sin tarjeta. Después, <b>${precio} al mes</b> con Mercado Pago; cancelas cuando quieras.</p>
-    <div class="acciones"><button class="primario" data-action="plus-registro">${ic("check")}Probar ${Plus.DIAS_PRUEBA} días gratis</button><button data-action="plus-entrar">Ya tengo cuenta Plus</button></div></div>`;
+    <p class="muted">Al conectar tu cuenta de Mi Rutina tienes <b>${Plus.DIAS_PRUEBA} días gratis</b>, sin tarjeta. Después, <b>${precio} al mes</b> con Mercado Pago; cancelas cuando quieras.</p>
+    <div class="acciones"><button class="primario" data-action="nube-conectar">${ic("check")}Conectar mi cuenta</button></div></div>`;
   const dias = Math.max(0, Math.ceil((p.pruebaHasta - ahora) / 86400000));
   const suscribir = p.pagos
     ? `<button class="primario" data-action="plus-suscribir">${ic("check")}Suscribirme por ${precio} al mes</button>`
@@ -2636,27 +2815,37 @@ function htmlPlus(enMejoras) {
   }
   return `<div class="card plus-card${p.acceso ? " activo" : ""}" id="tarjetaPlus"><p class="eyebrow con-ic">${ic("bulb")}Mi Rutina Plus · ${esc(p.correo)}</p>
     <h3>${titulo}</h3>${enMejoras && !p.acceso ? que : ""}<p class="muted">${texto}</p>
-    <div class="acciones">${botones}<button data-action="plus-revisar">${ic("undo")}Revisar estado</button>${enMejoras ? "" : `<button class="texto chico" data-action="plus-salir">Cerrar sesión de Plus</button>`}</div>
-    ${enMejoras ? "" : htmlSync(p)}
-    ${enMejoras ? "" : `<p class="ayuda">Los pagos los procesa Mercado Pago; Mi Rutina no ve ni guarda tu tarjeta. ¿Problemas con un cobro? ${enlaceSoporte("Mi Rutina Plus", "Escribe a soporte")}. <a href="#" data-action="plus-borrar">Eliminar mi cuenta Plus</a></p>`}</div>`;
+    <div class="acciones">${botones}<button data-action="plus-revisar">${ic("undo")}Revisar estado</button></div>
+    ${enMejoras ? "" : `<p class="ayuda">Los pagos los procesa Mercado Pago; Mi Rutina no ve ni guarda tu tarjeta. ¿Problemas con un cobro? ${enlaceSoporte("Mi Rutina Plus", "Escribe a soporte")}.</p>`}</div>`;
 }
 const haceCuanto = (ms) => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? "recién" : m < 60 ? "hace " + m + " min" : "el " + fechaCorta(ms) + " a las " + new Date(ms).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }); };
-/** Bloque de sincronización dentro de la tarjeta Plus. */
-function htmlSync(p) {
-  const c = Sync.info();
+/** Tarjeta «Tu cuenta en la nube» de Perfil: entrar desde cualquier dispositivo con el mismo correo y contraseña. */
+function htmlNube() {
+  if (!Nube.disponible()) return "";
+  const n = Nube.estadoPerfil(), c = Sync.info(), contacto = esc(contactoDe(estado.usuario || {}));
   let cuerpo;
-  if (c && c.clave) {
-    const pausa = !p.acceso || Date.now() >= p.hasta;
-    cuerpo = `<p class="muted">${pausa ? "<b>En pausa:</b> tu Plus no está activo. Tus datos siguen en este dispositivo y tu copia en la nube se guarda 90 días."
-      : "<b>Activada.</b> " + (c.ultima ? "Última sincronización: " + haceCuanto(c.ultima) + "." : "Sincronizando…")}</p>
-      ${c.error ? `<p class="error" role="alert">${esc(c.error)}</p>` : ""}
-      <div class="acciones">${pausa ? "" : `<button data-action="sync-ahora">${ic("undo")}Sincronizar ahora</button>`}<button class="texto chico" data-action="sync-desactivar">Desactivar en este dispositivo</button></div>
-      <p class="ayuda">En tu otro dispositivo entra a tu cuenta Plus y activa la sincronización con la misma contraseña. <a href="#" data-action="sync-borrar">Borrar mi copia de la nube</a></p>`;
-  } else if (p.acceso) {
-    cuerpo = `<p class="muted">Ten los mismos datos en tu celular y en la web: rutinas, historial y resúmenes. Se cifran en este dispositivo con tu contraseña de Plus antes de subir; ni Mi Rutina ni Cloudflare pueden leerlos.</p>
-      <div class="acciones"><button class="primario" data-action="sync-activar">${ic("check")}Activar sincronización</button></div>`;
-  } else cuerpo = `<p class="muted">Disponible con Mi Rutina Plus activo.</p>`;
-  return `<div class="sync-bloque" id="bloqueSync"><p class="eyebrow con-ic">${ic("undo")}Sincronización entre dispositivos</p>${cuerpo}</div>`;
+  if (n.conectado) {
+    cuerpo = `<h3>Tus datos están en tu cuenta</h3>
+      <p class="muted">Entra con <b>${contacto}</b> y tu contraseña desde cualquier celular o computador y verás tus mismos datos. Se guardan cifrados: nadie más puede leerlos.</p>
+      <p class="muted">${c && c.ultima ? "Última sincronización: " + haceCuanto(c.ultima) + "." : "Sincronizando…"}</p>
+      ${c && c.error ? `<p class="error" role="alert">${esc(c.error)}</p>` : ""}
+      <div class="acciones"><button data-action="sync-ahora">${ic("undo")}Sincronizar ahora</button></div>`;
+  } else if (n.conflicto) {
+    cuerpo = `<h3>Une este dispositivo con tu cuenta</h3>
+      <p class="muted">${n.conflicto === "legado" ? `Ya tienes una cuenta de Mi Rutina con <b>${contacto}</b>.` : `Ya existe una cuenta de Mi Rutina con <b>${contacto}</b>, creada en otro dispositivo o con otra contraseña.`}
+      Escribe la contraseña de esa cuenta para juntar tus datos: no se borra nada, y desde ahora usarás esa contraseña en todos tus dispositivos.</p>
+      <div class="acciones"><button class="primario" data-action="nube-unir">${ic("check")}Unir con mi cuenta</button></div>`;
+  } else if (n.eliminada) {
+    cuerpo = `<h3>Tu cuenta en la nube fue eliminada</h3>
+      <p class="muted">Se eliminó desde otro dispositivo. Tus datos siguen en este. Si quieres, crea la cuenta de nuevo con ellos.</p>
+      <div class="acciones"><button data-action="nube-conectar">${ic("check")}Crear mi cuenta de nuevo</button></div>`;
+  } else {
+    cuerpo = `<h3>Conectando tu cuenta…</h3>
+      <p class="muted">Tus datos se guardarán cifrados en tu cuenta para que entres con <b>${contacto}</b> desde cualquier dispositivo.</p>
+      ${n.error ? `<p class="error" role="alert">${esc(n.error)}</p>` : ""}
+      <div class="acciones"><button data-action="nube-conectar">${ic("undo")}Conectar ahora</button></div>`;
+  }
+  return `<div class="card nube-card" id="tarjetaNube"><p class="eyebrow con-ic">${ic("user")}Tu cuenta de Mi Rutina</p>${cuerpo}</div>`;
 }
 /** Ventana para crear la cuenta Plus (empieza la prueba) o entrar a una existente. */
 function ventanaPlus(modo) {
@@ -3123,7 +3312,7 @@ function vistaAcceso() {
           <input id="acceso" autocomplete="username" inputmode="email" placeholder="nombre@correo.cl  ·  9 1234 5678" maxlength="120" value="${esc(ui.ultimoAcceso || "")}"></div>
         ${error}
         <button class="primario" type="submit">${ic("arrow")}Continuar</button>
-        <p class="ayuda">Solo necesitas uno de los dos. Después te pediremos tu contraseña.</p></form>`;
+        <p class="ayuda">Solo necesitas uno de los dos. Después te pediremos tu contraseña.${Nube.disponible() ? " Con la misma cuenta entras desde cualquier celular o computador." : ""}</p></form>`;
   } else if (a.modo === "entrar") {
     cuerpo = `<form class="card" id="formEntrar" novalidate><p class="eyebrow">Entrar</p><h2>${a.nombre ? "Hola, " + esc(a.nombre) : "Ingresa tu contraseña"}</h2>
         <p class="muted">${contacto}</p>${usuarioOculto}
@@ -3131,11 +3320,27 @@ function vistaAcceso() {
         ${error}
         <div class="acciones"><button class="primario" type="submit">${ic("arrow")}Entrar</button><button type="button" data-action="otro-perfil">Usar otro perfil</button></div>
         <div><button type="button" class="texto chico" data-action="olvide-clave">Olvidé mi contraseña</button></div></form>`;
+  } else if (a.modo === "nube") {
+    cuerpo = `<form class="card" id="formNube" novalidate><p class="eyebrow">Tu cuenta</p><h2>Entra a tu cuenta</h2>
+        <p class="muted">Encontramos tu cuenta de Mi Rutina <b>${contacto}</b>. Escribe tu contraseña y tus datos se cargarán en este dispositivo.</p>${usuarioOculto}
+        ${campoClave("clave", "Contraseña", "current-password")}
+        ${error}
+        <div class="acciones"><button class="primario" type="submit">${ic("arrow")}Entrar</button><button type="button" data-action="otro-perfil">Usar otro perfil</button></div>
+        ${a.legado ? "" : `<div><button type="button" class="texto chico" data-action="nube-olvide">Olvidé mi contraseña</button></div>`}</form>`;
+  } else if (a.modo === "nubeRecuperar") {
+    cuerpo = `<form class="card" id="formNubeRecuperar" novalidate><p class="eyebrow">Recuperar acceso</p><h2>Nueva contraseña</h2>
+        <p class="muted">Ingresa el código de recuperación que guardaste al crear tu cuenta <b>${contacto}</b>.</p>${usuarioOculto}
+        <div class="campo"><label for="codigoRec">Código de recuperación</label><input id="codigoRec" autocomplete="one-time-code" placeholder="XXXX-XXXX-XXXX" maxlength="20" spellcheck="false"></div>
+        ${campoClave("clave", "Nueva contraseña", "new-password", AYUDA_CLAVE)}
+        ${campoClave("clave2", "Repite la nueva contraseña", "new-password")}
+        ${error}
+        <div class="acciones"><button class="primario" type="submit">${ic("check")}Cambiar y entrar</button><button type="button" data-action="otro-perfil">Volver</button></div>
+        <p class="ayuda">Tus datos están cifrados: sin tu contraseña ni tu código nadie puede abrirlos, ni siquiera Mi Rutina.</p></form>`;
   } else if (a.modo === "crear" || a.modo === "migrar") {
     const nuevo = a.modo === "crear";
     cuerpo = `<form class="card destacada" id="formCrear" novalidate><p class="eyebrow">${nuevo ? "Perfil nuevo" : "Protege tu perfil"}</p>
         <h2>${nuevo ? "Crea tu perfil" : "Crea tu contraseña"}</h2>
-        <p class="muted">${nuevo ? `No hay un perfil con <b>${contacto}</b> en este dispositivo. Elige una contraseña para crearlo; tu nombre, peso y altura los agregas después en Perfil.`
+        <p class="muted">${nuevo ? `No hay una cuenta con <b>${contacto}</b>. Elige una contraseña para crearla; tu nombre, peso y altura los agregas después en Perfil.${Nube.disponible() ? " Con este correo o celular y tu contraseña entrarás desde cualquier dispositivo." : ""}`
           : `Tu perfil <b>${contacto}</b> todavía no tiene contraseña. Créala ahora: desde hoy se pedirá cada vez que abras Mi Rutina.`}</p>
         ${usuarioOculto}
         ${campoClave("clave", "Contraseña", "new-password", AYUDA_CLAVE)}
@@ -3165,7 +3370,7 @@ function vistaAcceso() {
         <div class="acciones"><button class="primario" type="submit">${ic("check")}Aceptar y entrar</button><button type="button" data-action="rechazar-terminos">No acepto</button></div></form>`;
   }
   // Los perfiles guardados no se listan: para entrar hay que escribir el correo o celular.
-  const legal = `<p class="ayuda">Tus datos se guardan cifrados en este dispositivo: solo se abren con tu contraseña. <a href="#" data-action="ver-legal" data-doc="privacidad">Privacidad</a> · <a href="#" data-action="ver-legal" data-doc="terminos">Términos</a> · ${enlaceSoporte("Soporte Mi Rutina", "Soporte")}</p>`;
+  const legal = `<p class="ayuda">Tus datos se guardan cifrados${Nube.disponible() ? " en este dispositivo y en tu cuenta" : " en este dispositivo"}: solo se abren con tu contraseña. <a href="#" data-action="ver-legal" data-doc="privacidad">Privacidad</a> · <a href="#" data-action="ver-legal" data-doc="terminos">Términos</a> · ${enlaceSoporte("Soporte Mi Rutina", "Soporte")}</p>`;
   // Primera pantalla: presentación, formulario de acceso y tutorial. Los demás pasos (contraseña, código…) van solos y centrados.
   if (!a) return Portada.html(`<div class="acceso m-0 mw-100">${cuerpo}${legal}</div>`, Instalar.html());
   return `<div class="acceso">${marca}${cuerpo}${legal}</div>`;
@@ -3178,6 +3383,7 @@ function vistaPerfil() {
   <div class="cifras">
     <div class="cifra"><b>${u.peso ? num(u.peso) : "—"}</b><span>Peso (kg)</span></div><div class="cifra"><b>${u.altura ? num(u.altura) : "—"}</b><span>Altura (cm)</span></div>
     <div class="cifra"><b>${imc ? imc.toFixed(1) : "—"}</b><span>IMC</span></div><div class="cifra"><b>${estado.rutinas.length}</b><span>Rutinas</span></div></div>
+  ${htmlNube()}
   ${htmlPlus(false)}
   <form class="card" id="formPerfil" novalidate><h3>Mis datos</h3>
     <div class="campo"><label for="pContacto">${u.correo ? "Correo" : "Celular"} de acceso</label><input id="pContacto" value="${esc(contactoDe(u))}" readonly aria-readonly="true"></div>
@@ -3346,25 +3552,17 @@ const acciones = {
     if (!clave) return;
     try { await Plus.borrar(clave); render(); aviso("Tu cuenta Plus fue eliminada."); } catch (x) { aviso(x.message); }
   },
-  "sync-activar": async () => {
-    const clave = await pedirClave({ titulo: "Activar la sincronización", peligro: false, ok: "Activar", etiqueta: "Contraseña de Plus", max: 200,
-      texto: "Tus datos se cifran en este dispositivo con tu contraseña de Plus antes de subir a la nube: nadie más puede leerlos. Importante: si olvidas esa contraseña, la copia de la nube no se puede recuperar (lo que tengas en tus dispositivos se mantiene). Si ya tienes datos en la nube, se juntan con los de aquí sin borrar nada." });
+  "sync-ahora": async (b) => { b.disabled = true; const r = await Sync.sincronizar(); render(); if (r !== "error" && r !== "pausa") aviso("Tus datos están sincronizados."); },
+  "nube-conectar": async (b) => {
+    b.disabled = true; const r = await Nube.vincular(true); render();
+    aviso(r === "creada" ? "Listo: tu cuenta quedó creada. Ya puedes entrar desde cualquier dispositivo." : r === "ok" ? "Tu cuenta está conectada." : r === "conflicto" ? "Ya existe una cuenta con tu correo: únela con su contraseña." : "No se pudo conectar. Revisa tu internet e intenta de nuevo.");
+  },
+  "nube-unir": async () => {
+    const clave = await pedirClave({ titulo: "Unir con tu cuenta", peligro: false, ok: "Unir", etiqueta: "Contraseña de tu cuenta", max: 200,
+      texto: "Escribe la contraseña de tu cuenta de Mi Rutina. Tus datos de este dispositivo se juntan con los de la cuenta (no se borra nada) y desde ahora usarás esa contraseña aquí también." });
     if (!clave) return;
-    aviso("Activando la sincronización…");
-    try {
-      const r = await Sync.activar(clave); render();
-      aviso(r === "bajado" || r === "mezclado" ? "Sincronización activada: juntamos tus datos de la nube con los de este dispositivo." : "Sincronización activada.");
-    } catch (x) { render(); aviso(x.message); }
-  },
-  "sync-ahora": async (b) => { b.disabled = true; const r = await Sync.sincronizar(); render(); if (r !== "error") aviso("Tus datos están sincronizados."); },
-  "sync-desactivar": async () => {
-    if (!(await confirmar({ titulo: "¿Desactivar la sincronización?", texto: "Este dispositivo deja de sincronizar. Tus datos aquí no cambian y la copia de la nube se mantiene para tus otros dispositivos.", ok: "Desactivar" }))) return;
-    await Sync.desactivar(); render(); aviso("Sincronización desactivada en este dispositivo.");
-  },
-  "sync-borrar": async () => {
-    if (!(await confirmar({ titulo: "¿Borrar tu copia de la nube?", peligro: true, ok: "Borrar copia de la nube",
-      texto: "Se borra la copia cifrada del servidor y se desactiva la sincronización aquí. Los datos de este dispositivo no cambian. Tus otros dispositivos dejarán de recibir cambios hasta que la vuelvas a activar." }))) return;
-    try { await Sync.borrarNube(); render(); aviso("Tu copia de la nube fue borrada."); } catch (x) { aviso(x.message); }
+    aviso("Uniendo tus datos…");
+    try { await Nube.unir(clave); render(); aviso("¡Listo! Este dispositivo quedó unido a tu cuenta."); } catch (x) { render(); aviso(x.message); }
   },
   "nombre-libre": (b) => editarNombreLibre(b.dataset.s),
   "editar-sesion": (b) => {
@@ -3430,6 +3628,7 @@ const acciones = {
   },
   "otro-perfil": () => { if (!estado) Seguridad.salir(); ui.acceso = null; render(); },
   "olvide-clave": () => { ui.acceso = { ...ui.acceso, modo: "recuperar", error: "" }; render(); },
+  "nube-olvide": () => { ui.acceso = { ...ui.acceso, modo: "nubeRecuperar", error: "" }; render(); },
   "copiar-codigo": () => copiar(ui.acceso.codigo, "código de recuperación"),
   "codigo-listo": () => { const a = ui.acceso; return entrarAlPerfil(a.ident.id, a.mensaje, a.seccion); },
   "rechazar-terminos": () => { Seguridad.salir(); ui.acceso = null; ui.datosNuevos = null; render(); aviso("Sin aceptar los términos no es posible usar tu perfil."); },
@@ -3476,9 +3675,13 @@ const acciones = {
   },
   // --- perfil
   "eliminar-perfil": async () => {
-    const contacto = contactoDe(estado.usuario);
-    const clave = await pedirClave({ titulo: "¿Eliminar tu perfil?", texto: "Se eliminará el perfil " + contacto + " con su contraseña, rutinas, historial, entrenamiento en curso e informes. Esta acción no se puede deshacer. Confirma con tu contraseña.", ok: "Eliminar perfil" });
+    const contacto = contactoDe(estado.usuario), enNube = Nube.vinculado();
+    const clave = await pedirClave({ titulo: "¿Eliminar tu perfil?", texto: "Se eliminará el perfil " + contacto + " con su contraseña, rutinas, historial, entrenamiento en curso e informes" + (enNube ? ", también tu cuenta en la nube y tu suscripción a Plus (si la tienes). En tus otros dispositivos quedará solo lo que ya tengan guardado" : "") + ". Esta acción no se puede deshacer. Confirma con tu contraseña.", ok: "Eliminar perfil" });
     if (!clave) return;
+    if (enNube) {
+      const v = await Seguridad.verificar(clave); if (!v.ok) { aviso(v.mensaje); return; }
+      try { await Nube.borrarCuenta(); } catch (x) { aviso("No se pudo eliminar tu cuenta en la nube: " + x.message); return; }
+    }
     const r = await Seguridad.eliminar(clave);
     if (!r.ok) { aviso(r.mensaje); return; }
     delete almacen.perfiles[almacen.activo];
@@ -3488,7 +3691,7 @@ const acciones = {
     render(); aviso("Perfil eliminado.");
   },
   "desde-cero": async () => {
-    if (!(await confirmar({ titulo: "¿Empezar tus registros desde cero?", texto: "Advertencia: al aceptar se elimina cualquier tipo de registro insertado hasta el momento: rutinas, historial de entrenamientos, entrenamiento en curso, informes de mejoras y Mi Coach activo. Solo se conserva tu perfil. Esta acción no se puede deshacer." + (Sync.activa() ? " Como tienes la sincronización activada, también se borrará en tus otros dispositivos." : ""), ok: "Aceptar y eliminar todo", peligro: true }))) return;
+    if (!(await confirmar({ titulo: "¿Empezar tus registros desde cero?", texto: "Advertencia: al aceptar se elimina cualquier tipo de registro insertado hasta el momento: rutinas, historial de entrenamientos, entrenamiento en curso, informes de mejoras y Mi Coach activo. Solo se conserva tu perfil. Esta acción no se puede deshacer." + (Nube.vinculado() ? " Como tus datos están en tu cuenta, también se borrarán en tus otros dispositivos." : ""), ok: "Aceptar y eliminar todo", peligro: true }))) return;
     estado = normalizar({ usuario: estado.usuario, rutinas: [], historial: [], reco: null, recoFecha: null, agente: false, borrador: null, plus: estado.plus || null, sync: estado.sync }); guardar();
     Object.assign(ui, { rutinaActiva: null, abiertos: new Set(), editandoSesion: null, filtroFecha: "", creando: false, editando: null, nuevaRutina: null, seleccion: null, seleccionManual: false, informeNuevo: false });
     aviso("Listo: empiezas desde cero. Tu perfil se mantiene."); ir("inicio");
@@ -3535,7 +3738,12 @@ const envios = {
       const ident = identificar(valor);
       if (almacen.perfiles[ident.id]) await irAEntrar(ident.id, ident.valor);
       else if (almacen.perfiles[ident.idAntiguo]) await irAEntrar(ident.idAntiguo, ident.valor);
-      else { ui.acceso = { modo: "crear", ident }; render(); }
+      else {
+        // No está en este dispositivo: ¿existe la cuenta en la nube? Sin internet se crea aquí (se une después).
+        let s = null;
+        if (Nube.disponible()) { try { s = await Nube.existe(ident.valor); } catch (e) { s = null; } }
+        ui.acceso = s && s.existe ? { modo: "nube", ident, cuenta: s, legado: !s.nube } : { modo: "crear", ident }; render();
+      }
     } catch (x) { err.textContent = x.message; $("#acceso").setAttribute("aria-invalid", "true"); }
   },
   async formEntrar() {
@@ -3565,13 +3773,39 @@ const envios = {
     almacen.perfiles[a.ident.id].consentimiento = consentimiento; escribirAlmacen();
     ui.acceso = { modo: "codigo", ident: a.ident, codigo: r.codigo, mensaje, seccion }; render();
   },
+  async formNube() {
+    const a = ui.acceso, err = $("#errAcceso"), campo = $("#clave");
+    if (!campo.value) { err.textContent = "Ingresa tu contraseña."; return; }
+    err.textContent = "Entrando…";
+    try {
+      const codigo = await Nube.entrarNuevo(a.ident, campo.value, a.cuenta);
+      if (codigo) { ui.acceso = { modo: "codigo", ident: a.ident, codigo, mensaje: "¡Listo! Tu cuenta ya está en la nube." }; render(); return; }
+      await entrarAlPerfil(a.ident.id, "¡Hola! Estamos cargando tus datos.");
+    } catch (x) { err.textContent = x.status === 401 ? "Contraseña incorrecta." : x.message; campo.value = ""; campo.setAttribute("aria-invalid", "true"); campo.focus(); }
+  },
+  async formNubeRecuperar() {
+    const a = ui.acceso, err = $("#errAcceso"), codigo = $("#codigoRec").value, clave = $("#clave").value;
+    if (!codigo.trim()) { err.textContent = "Ingresa tu código de recuperación."; return; }
+    try { V.clave(clave, a.ident.valor); } catch (x) { err.textContent = x.message; return; }
+    if (clave !== $("#clave2").value) { err.textContent = "Las contraseñas no coinciden."; return; }
+    err.textContent = "Recuperando…";
+    try {
+      const nuevo = await Nube.recuperar(a.ident, codigo, clave);
+      ui.acceso = { modo: "codigo", ident: a.ident, codigo: nuevo, mensaje: "Contraseña cambiada en todos tus dispositivos. Tu código anterior ya no sirve." }; render();
+    } catch (x) { err.textContent = x.status === 401 ? "Código de recuperación incorrecto." : x.message; }
+  },
   async formRecuperar() {
     const a = ui.acceso, err = $("#errAcceso"), codigo = $("#codigoRec").value, clave = $("#clave").value;
     if (!codigo.trim()) { err.textContent = "Ingresa tu código de recuperación."; return; }
     try { V.clave(clave, a.ident.valor); } catch (x) { err.textContent = x.message; return; }
     if (clave !== $("#clave2").value) { err.textContent = "Las contraseñas no coinciden."; return; }
-    const r = await Seguridad.recuperar(a.ident.id, codigo, clave, a.ident.valor);
+    let r = await Seguridad.recuperar(a.ident.id, codigo, clave, a.ident.valor);
+    if (!r.ok && a.ident.valor && Nube.disponible()) {
+      // El código no está guardado aquí (cuenta que vino de la nube) o cambió en otro dispositivo: se recupera con la cuenta.
+      try { r = { ok: true, codigo: await Nube.recuperar(a.ident, codigo, clave) }; } catch (x) { if (x.status !== 401) r = { ok: false, mensaje: x.message }; }
+    }
     if (!r.ok) { err.textContent = r.mensaje; return; }
+    if (almacen.perfiles[a.ident.id]?.nube && !ui.cuentaPendiente) Nube.subirCred();
     ui.acceso = { modo: "codigo", ident: a.ident, codigo: r.codigo, mensaje: "Contraseña cambiada. Tu código de recuperación anterior ya no sirve." }; render();
   },
   async formTerminos() {
@@ -3589,7 +3823,9 @@ const envios = {
     if (nueva === actual) { err.textContent = "La nueva contraseña debe ser distinta de la actual."; return; }
     const r = await Seguridad.cambiar(actual, nueva, contacto);
     if (!r.ok) { err.textContent = r.mensaje; return; }
-    form.reset(); err.textContent = ""; aviso("Contraseña actualizada.");
+    form.reset(); err.textContent = "";
+    if (Nube.vinculado()) { await Nube.subirCred(); aviso(almacen.perfiles[almacen.activo]?.credPendiente ? "Contraseña actualizada aquí. Se cambiará en tu cuenta cuando vuelva internet." : "Contraseña actualizada en todos tus dispositivos."); }
+    else aviso("Contraseña actualizada.");
   },
   formPerfil() {
     const err = $("#errPerfil");
@@ -3784,7 +4020,8 @@ window.addEventListener("storage", async (e) => {
 if (Disco.escritorio) {
   const INACTIVIDAD_MS = 20 * 60 * 1000, SEGUNDO_PLANO_MS = 5 * 60 * 1000;
   let ultimaActividad = Date.now(), ocultaDesde = 0;
-  ["pointerdown", "keydown", "touchstart", "wheel", "scroll"].forEach((ev) =>
+  // Sin «scroll»: también lo disparan cambios de la página (cerrar una ventana), no solo la persona.
+  ["pointerdown", "keydown", "touchstart", "wheel"].forEach((ev) =>
     window.addEventListener(ev, () => { ultimaActividad = Date.now(); }, { passive: true, capture: true }));
   const bloquearPorInactividad = async () => {
     if (!estado) return;

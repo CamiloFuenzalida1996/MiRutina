@@ -68,7 +68,7 @@ module.exports = async (BASE, FOTOS) => {
   ok('Al reabrir no repite el aviso de seguridad', !(await p.$('.aviso-sesion')));
   ok('La llave recordada no se puede exportar ni leer', await p.evaluate(async () => {
     const db = await new Promise((r) => { const q = indexedDB.open('mirutina-sesion', 1); q.onsuccess = () => r(q.result); });
-    const g = await new Promise((r) => { const q = db.transaction('sesion').objectStore('sesion').get('actual'); q.onsuccess = () => r(q.result); }); db.close();
+    const g = await new Promise((r) => { const q = db.transaction('sesion').objectStore('sesion').get('actual-navegador'); q.onsuccess = () => r(q.result); }); db.close();
     if (!g || !(g.llave instanceof CryptoKey) || g.llave.extractable) return false;
     try { await crypto.subtle.exportKey('raw', g.llave); return false; } catch (e) { return true; } }));
   ok('Lo guardado en el navegador sigue cifrado', await p.evaluate(() => { const t = Object.keys(localStorage).map((k) => localStorage.getItem(k)).join(' '); return !t.includes('privado.total') && !t.includes('SENTADILLA'); }));
@@ -76,13 +76,42 @@ module.exports = async (BASE, FOTOS) => {
   const hoja = await p.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); return estado !== null; });
   ok('Pasar a segundo plano no cierra la sesión', hoja);
 
+  // El navegador y la app instalada (mismo almacenamiento en Android) tienen cada uno su sesión
+  const app = await p.context().newPage();
+  await app.addInitScript(() => { const orig = window.matchMedia.bind(window); window.matchMedia = (q) => (/standalone/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} } : orig(q)); });
+  await app.goto(BASE + '/'); await app.waitForSelector('#vista > *'); await app.waitForTimeout(400);
+  ok('La app instalada no hereda la sesión del navegador (pide su propia entrada)', await app.isVisible('#acceso') && await app.evaluate(() => estado === null));
+  await entrarCon(app, 'privado.total@correo.cl'); await app.fill('#clave', 'NuevaLlave77'); await app.click('#formEntrar button[type=submit]');
+  await app.waitForFunction(() => estado !== null); await app.locator('.aviso-sesion #mSi').click({ timeout: 3000 }).catch(() => {});
+
   // «Cerrar sesión» sí la cierra y olvida la llave
   await p.locator('[data-action=salir]').first().click(); await p.click('#mSi'); await p.waitForFunction(() => estado === null);
+  await app.reload(); await app.waitForFunction(() => estado !== null, null, { timeout: 8000 }).catch(() => {});
+  ok('Cerrar sesión en el navegador no cierra la app instalada', await app.evaluate(() => estado !== null && !document.getElementById('acceso')));
   await p.reload(); await p.waitForTimeout(500);
   ok('Tras «Cerrar sesión», al reabrir pide correo y contraseña', await p.isVisible('#acceso') && await p.evaluate(() => estado === null));
   ok('Al cerrar sesión se borra la llave recordada', await p.evaluate(async () => {
     const db = await new Promise((r) => { const q = indexedDB.open('mirutina-sesion', 1); q.onsuccess = () => r(q.result); });
-    const g = await new Promise((r) => { const q = db.transaction('sesion').objectStore('sesion').get('actual'); q.onsuccess = () => r(q.result); }); db.close(); return g === undefined; }));
+    const g = await new Promise((r) => { const q = db.transaction('sesion').objectStore('sesion').get('actual-navegador'); q.onsuccess = () => r(q.result); }); db.close(); return g === undefined; }));
+
+  await app.locator('[data-action=salir]').first().click(); await app.click('#mSi'); await app.waitForFunction(() => estado === null);
+  await p.reload(); await p.waitForTimeout(300);
+  ok('Y cerrar sesión en la app no cambia el navegador', await p.isVisible('#acceso'));
+  // Sesión de una versión anterior (una sola para los dos): al abrir, cada uno queda con la suya
+  await app.evaluate(async () => {
+    const db = await new Promise((r) => { const q = indexedDB.open('mirutina-sesion', 1); q.onsuccess = () => r(q.result); });
+    await new Promise((r) => { const tx = db.transaction('sesion', 'readwrite'); tx.objectStore('sesion').put({ id: 'x', llave: null, desde: 1 }, 'actual'); tx.oncomplete = r; }); db.close();
+  });
+  ok('Una sesión de la versión anterior se reparte entre navegador y app', await app.evaluate(async () => {
+    await new Promise((r) => setTimeout(r, 50));
+    const db = await new Promise((r) => { const q = indexedDB.open('mirutina-sesion', 1); q.onsuccess = () => r(q.result); });
+    const leer = (k) => new Promise((r) => { const q = db.transaction('sesion').objectStore('sesion').get(k); q.onsuccess = () => r(q.result); });
+    await Seguridad.restaurar();
+    const [a, n, v] = [await leer('actual-app'), await leer('actual-navegador'), await leer('actual')]; db.close();
+    return a && n && a.id === 'x' && n.id === 'x' && v === undefined;
+  }));
+  await app.evaluate(() => Seguridad.salir()); await app.close();
+  await p.evaluate(async () => { await Seguridad.salir(); });
 
   // Aviso de seguridad al iniciar sesión
   await entrarCon(p, 'privado.total@correo.cl'); await p.fill('#clave', 'NuevaLlave77'); await p.click('#formEntrar button[type=submit]');

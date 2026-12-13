@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-jhVL4RL8vrmpN2fqPRVqCOIAvs5w+FMKbjyFwMl5Gf4=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-GP3QM6knrFyqEf4rWizN109OE6iA+w6GI5fL4t3C/Cg=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -1072,9 +1072,20 @@ const Seguridad = (() => {
         });
       } finally { db.close(); }
     },
-    guardar(id, llave) { return this.usar("readwrite", (t) => t.put({ id, llave, desde: Date.now() }, "actual")).catch(() => {}); },
-    leer() { return this.usar("readonly", (t) => t.get("actual")).catch(() => null); },
-    borrar() { return this.usar("readwrite", (t) => t.delete("actual")).catch(() => {}); },
+    // El navegador y la app instalada (Android) comparten este almacenamiento: cada uno recuerda su propia
+    // sesión, así «Cerrar sesión» en uno no cierra el otro.
+    clave: () => "actual-" + (matchMedia("(display-mode: standalone)").matches || navigator.standalone === true ? "app" : "navegador"),
+    guardar(id, llave) { return this.usar("readwrite", (t) => t.put({ id, llave, desde: Date.now() }, this.clave())).catch(() => {}); },
+    async leer() {
+      // Versiones anteriores guardaban una sola sesión para los dos: se reparte una vez, a cada uno la suya.
+      await this.usar("readwrite", (t) => {
+        const r = t.get("actual");
+        r.onsuccess = () => { if (r.result) { t.put(r.result, "actual-app"); t.put(r.result, "actual-navegador"); t.delete("actual"); } };
+        return r;
+      }).catch(() => {});
+      return this.usar("readonly", (t) => t.get(this.clave())).catch(() => null);
+    },
+    borrar() { return this.usar("readwrite", (t) => t.delete(this.clave())).catch(() => {}); },
   };
   async function abrir(id, llave) {
     sesionWeb = id; llaveWeb = await llaveAes(llave, ["encrypt", "decrypt"]); llave.fill(0);

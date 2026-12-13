@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-fVh7JMQzK0SQVqBPMjYYEUEMwC0yo2d+cnnfXx+kb+Q=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-mt04DCl6plSgM4osPibq/oljFZS9VjFLeEYK3f59wL8=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -377,6 +377,33 @@ tr.total td{font-weight:700;background:var(--bg);color:var(--accent)}
 .lista-check label:hover{background:var(--surface-2)}
 .segmentado{display:flex;gap:6px;flex-wrap:wrap}
 /* ---------- progreso por periodo (Historial) ---------- */
+.plus-lista{margin:4px 0 10px;padding-left:20px;display:grid;gap:6px;color:var(--muted)}
+.plus-lista b{color:var(--ink)}
+.records-lista{list-style:none;margin:6px 0 0;padding:0}
+.record-fila{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.record-fila:last-child{border-bottom:0}
+.record-ej{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+.record-ej b{font-weight:600;overflow-wrap:anywhere}
+.record-ej small,.record-dato small{flex-basis:100%;color:var(--muted);font-size:.8rem}
+.record-dato{text-align:right;display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+.record-dato b{font-size:1rem;white-space:nowrap}
+.chip.nuevo{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.graf-bloque{display:grid;gap:10px;margin-top:12px}
+.graf-bloque+.graf-bloque{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.graf-bloque .campo{max-width:340px}
+.grafico{width:100%;height:auto;display:block}
+.g-rejilla{stroke:var(--line);stroke-width:1}
+.g-eje{fill:var(--muted);font:500 11px var(--body)}
+.g-linea{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.g-kg{stroke:var(--accent)} .g-rm{stroke:var(--muted);stroke-dasharray:5 5}
+.g-punto{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+.g-barra{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1}
+.g-barra.actual{fill:var(--accent)}
+.g-leyenda{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.84rem;color:var(--muted);align-items:center}
+.g-leyenda i{display:inline-block;width:18px;height:0;border-top:3px solid;margin-right:6px;vertical-align:middle}
+.g-leyenda i.g-kg{border-color:var(--accent)} .g-leyenda i.g-rm{border-top-style:dashed;border-color:var(--muted)}
+.g-leyenda .sube{color:var(--ok)} .g-leyenda .baja{color:var(--err)}
+.plus-teaser{border-style:dashed}
 .periodos{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px;gap:4px;flex-wrap:wrap}
 .periodos button{min-height:36px;border:0;background:none;color:var(--muted);padding:6px 14px;border-radius:7px;font-size:.84rem}
 .periodos button:hover{color:var(--ink)}
@@ -986,7 +1013,7 @@ function nombreMostrar(u) {
 // hash PBKDF2, bloqueo tras 5 intentos y código de recuperación) y Java lleva
 // la sesión. Abierta en un navegador (versión de prueba) se usa WebCrypto.
 // ---------------------------------------------------------------------
-const TERMINOS_VERSION = "1.3";
+const TERMINOS_VERSION = "1.4";
 const CONTACTO_PRIVACIDAD = "mirutina344@gmail.com"; // soporte, privacidad y consultas de Mi Rutina
 const CORREO_SOPORTE = CONTACTO_PRIVACIDAD;
 /** Enlace mailto al soporte con un asunto prellenado (sin datos personales en la dirección). */
@@ -1333,7 +1360,7 @@ const LEGAL = {
       <li>Tus entrenamientos y datos de perfil: en tu dispositivo, en la carpeta de la app, y su copia cifrada en tu cuenta de Mi Rutina (abajo). En la app de escritorio, la copia se envía a tu cuenta solo si entras con ella.</li>
       <li>Tu cuenta de Mi Rutina y la copia cifrada de tus datos: en el servidor de Mi Rutina, alojado en Cloudflare (base de datos D1; Estados Unidos y otros países), con conexión cifrada (HTTPS). Es una transferencia internacional necesaria para prestar el servicio que pides. La copia de tus datos va cifrada de extremo a extremo: Cloudflare y Mi Rutina solo ven un bloque ilegible.</li>
       <li>Mercado Pago: procesa los pagos de la suscripción. Tú ingresas tu tarjeta directamente en Mercado Pago; Mi Rutina no ve ni guarda los datos de tu tarjeta. Mercado Pago trata tus datos según su propia política de privacidad.</li>
-      <li>Claude (Anthropic, Estados Unidos): solo si la función está activada y tú pides un informe. Se envían tu peso, altura, rutinas e historiales elegidos; nunca tu nombre, correo ni celular. Es una transferencia internacional que ocurre solo con tu acción en cada consulta.</li>
+      <li>Claude (Anthropic, Estados Unidos): solo cuando tú pides un informe con Claude en Mejoras (Mi Rutina Plus). Se envían tu peso, altura, rutinas e historiales elegidos; nunca tu nombre, correo ni celular. En la web y en el celular la consulta pasa por el servidor de Mi Rutina (Cloudflare), que la reenvía a Claude y no guarda su contenido: solo cuenta cuántas consultas haces por día. Es una transferencia internacional que ocurre solo con tu acción en cada consulta.</li>
       <li>Estadísticas de visitas (solo en la versión web): Cloudflare Web Analytics cuenta las visitas de forma anónima (páginas vistas, país, tipo de dispositivo y navegador), sin cookies ni identificadores. Nunca recibe tu nombre, correo, celular ni tus entrenamientos.</li>
       <li>Nadie más, salvo obligación legal o requerimiento de una autoridad competente. No vendemos ni compartimos tus datos con terceros, y la app no muestra publicidad.</li></ul>
     <h4>5. Conservación</h4><p>Mientras mantengas tu perfil. Si lo eliminas, se borran de inmediato tus datos y tu contraseña de este dispositivo. Tu cuenta de Mi Rutina y su copia cifrada se conservan mientras mantengas tu perfil; si lo eliminas (Perfil → Eliminar mi perfil) se cancela tu suscripción a Plus, si la tienes, y se borran del servidor tu cuenta, sus verificadores, tu suscripción y la copia de tus datos. En tus otros dispositivos queda solo lo que ya tengan guardado, hasta que también lo elimines ahí. Solo guardamos un código irreversible (hash) de tu correo para que la prueba gratis se use una vez por persona. Los pasos están en la página «Eliminar mis datos» del sitio (eliminar-datos.html).</p>
@@ -1351,19 +1378,20 @@ const LEGAL = {
     <h4>11. Cambios y normativa</h4><p>Si cambiamos esta política, la app te pedirá aceptar la nueva versión. Se rige por la Ley 19.628, modificada por la Ley 21.719.</p>` },
   terminos: { titulo: "Términos de uso", html: `
     <p><b>Versión ${TERMINOS_VERSION}, vigente desde el 13 de diciembre de 2026.</b> Al crear tu perfil aceptas estos términos y la Política de privacidad.</p>
-    <h4>1. El servicio</h4><p>Mi Rutina te permite crear rutinas, registrar tus sesiones, revisar tu historial y recibir sugerencias de Mi Coach y, si está activado, de Claude. Crear rutinas, entrenar, revisar tu historial y entrar con tu cuenta desde cualquier dispositivo es gratis. Mi Coach y Mejoras son parte de Mi Rutina Plus (sección 9).</p>
+    <h4>1. El servicio</h4><p>Mi Rutina te permite crear rutinas, registrar tus sesiones, revisar tu historial y recibir sugerencias de Mi Coach y, si está activado, de Claude. Crear rutinas, entrenar, revisar tu historial y tus récords personales y entrar con tu cuenta desde cualquier dispositivo es gratis. Mi Coach, Mejoras con Claude, los gráficos de progreso y exportar a PDF y Excel son parte de Mi Rutina Plus (sección 9).</p>
     <h4>2. Quién puede usarla</h4><p>Personas de 18 años o más. Cada perfil es personal.</p>
     <h4>3. Tu contraseña</h4><p>Mantén en reserva tu contraseña y tu código de recuperación. Si pierdes ambos no podremos recuperar tu perfil, porque no guardamos tu contraseña.</p>
     <h4>4. Uso aceptable</h4><p>No uses Mi Rutina para fines ilegales, para intentar vulnerar su seguridad o acceder a perfiles ajenos, ni para copiarla o revenderla.</p>
     <h4>5. No es consejo médico</h4><p>Mi Rutina no es un servicio médico ni reemplaza a un médico, kinesiólogo o entrenador. Consulta a un profesional antes de empezar un programa de ejercicios, en especial si tienes una lesión o condición de salud. Si sientes dolor, mareo o malestar, detén el ejercicio.</p>
-    <h4>6. Inteligencia artificial</h4><p>Las sugerencias de Mi Coach y de Claude se basan solo en tus registros y pueden contener errores: revísalas con criterio. Las consultas a Claude tienen un límite por usuario.</p>
+    <h4>6. Inteligencia artificial</h4><p>Las sugerencias de Mi Coach y de Claude se basan solo en tus registros y pueden contener errores: revísalas con criterio. Las consultas a Claude tienen un límite por usuario (en la web y el celular, 3 por día y 30 por mes). El 1RM estimado de tus récords es un cálculo de referencia, no una meta ni una indicación médica.</p>
     <h4>7. Propiedad intelectual</h4><p>Mi Rutina, su código, diseño y logo pertenecen a Camilo Fuenzalida. Todos los derechos reservados. Fuentes Oswald y Montserrat bajo licencia SIL Open Font License 1.1. Tus datos son tuyos.</p>
     <h4>8. Responsabilidad</h4><p>En la medida que la ley lo permita, no respondemos por lesiones derivadas de aplicar sugerencias sin supervisión profesional ni por pérdidas de datos causadas por fallas de tu dispositivo. Nada de esto limita tus derechos como consumidor bajo la Ley 19.496.</p>
     <h4 id="plus">9. Mi Rutina Plus (suscripción)</h4><ul>
-      <li><b>Qué incluye:</b> Mi Coach (sugerencias al entrenar) y Mejoras (informes sobre tus rutinas e historiales).</li>
+      <li><b>Qué incluye:</b> Mi Coach (sugerencias al entrenar), Mejoras (informes sobre tus rutinas e historiales, con Claude dentro del límite de consultas), gráficos de progreso por ejercicio y por grupo muscular, y exportar tu historial e informes a PDF y Excel.</li>
       <li><b>Prueba gratis:</b> 7 días desde que se crea tu cuenta de Mi Rutina, sin tarjeta. Una prueba por correo o celular.</li>
-      <li><b>Precio y cobro:</b> $1.990 al mes, cobrados por Mercado Pago con renovación automática cada mes hasta que canceles. Si te suscribes durante la prueba, el primer cobro se hace el día en que termina.</li>
-      <li><b>Cancelar:</b> cuando quieras, en Perfil → Mi Rutina Plus → Cancelar suscripción (o desde Mercado Pago). No habrá más cobros y mantienes el acceso hasta el final del mes ya pagado. Los meses ya cobrados no se reembolsan por partes, salvo lo que disponga la ley.</li>
+      <li><b>Planes y cobro:</b> plan mensual de $1.990 al mes o plan anual de $17.990 al año, cobrados por Mercado Pago con renovación automática (cada mes o cada año) hasta que canceles. Si te suscribes durante la prueba, el primer cobro se hace el día en que termina.</li>
+      <li><b>Cambiar al plan anual:</b> tu plan mensual sigue hasta que confirmes el anual en Mercado Pago; entonces se cancela el mensual y el primer cobro anual se hace al terminar el mes ya pagado. Nunca se cobran los dos por el mismo período.</li>
+      <li><b>Cancelar:</b> cuando quieras, en Perfil → Mi Rutina Plus → Cancelar suscripción (o desde Mercado Pago). No habrá más cobros y mantienes el acceso hasta el final del período ya pagado (mes o año). Los períodos ya cobrados no se reembolsan por partes, salvo lo que disponga la ley.</li>
       <li><b>Pagos rechazados:</b> si Mercado Pago no logra cobrar, el acceso a Plus se suspende tres días después de la fecha de cobro, hasta que el pago se regularice.</li>
       <li><b>Cambios de precio:</b> te avisaremos con al menos 30 días de anticipación; podrás cancelar antes de que se apliquen.</li>
       <li>Tus entrenamientos y tu cuenta no dependen de Plus: si cancelas, siguen en tus dispositivos y en tu cuenta, y puedes seguir usándolos.</li>
@@ -1705,6 +1733,8 @@ const IC = {
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
   power: '<path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  descarga: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  trofeo: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
   ojo: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   ojoNo: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
 };
@@ -2249,7 +2279,7 @@ function vistaHistorial() {
   const filtrada = ordenar(h).reverse().filter((s) => !ui.filtroFecha || s.fecha === ui.filtroFecha);
   const lista = filtrada.slice(0, ui.verHistorial);
   return `<div class="encabezado"><div><p class="eyebrow">${h.length} entrenamiento(s)</p><h1>Historial</h1></div>
-    <div class="acciones"><button data-action="copiar-todo">${ic("copy")}Copiar historial completo</button><button class="peligro" data-action="borrar-todo">${ic("trash")}Eliminar todo</button></div></div>
+    <div class="acciones"><button data-action="copiar-todo">${ic("copy")}Copiar historial completo</button><button data-action="exportar-pdf">${ic("descarga")}PDF${Plus.activo() ? "" : " · Plus"}</button><button data-action="exportar-excel">${ic("descarga")}Excel${Plus.activo() ? "" : " · Plus"}</button><button class="peligro" data-action="borrar-todo">${ic("trash")}Eliminar todo</button></div></div>
   <div class="cifras">
     <div class="cifra"><b>${h.length}</b><span>Sesiones</span></div>
     <div class="cifra"><b>${miles(h.reduce((a, s) => a + Ses.series(s), 0))}</b><span>Total series</span></div>
@@ -2257,6 +2287,8 @@ function vistaHistorial() {
     <div class="cifra"><b>${miles(h.reduce((a, s) => a + Ses.vol(s), 0))}</b><span>Volumen (kg)</span></div>
   </div>
   ${Progreso.html(h)}
+  ${Records.html(h)}
+  ${Graficos.html(h)}
   ${Resumen.guardados()}
   <div class="card"><div class="acciones" style="align-items:flex-end">
     <div class="campo" style="flex:1;max-width:240px"><label for="filtroFecha">Buscar por fecha</label><input type="date" id="filtroFecha" placeholder="AAAA-MM-DD" value="${ui.filtroFecha}" max="${hoy()}"></div>
@@ -2416,7 +2448,7 @@ function editarRegistro(idSesion, i) {
 // ---------------------------------------------------------------------
 /** Estado de Claude: sólo existe en la app de escritorio (window.javaApp). */
 function estadoIA() {
-  if (!window.javaApp || !window.javaApp.estadoIA) return { escritorio: false, activa: false };
+  if (!window.javaApp || !window.javaApp.estadoIA) { const w = IAWeb.estado(); return w ? { escritorio: false, web: true, ...w } : { escritorio: false, activa: false }; }
   try { return Object.assign({ escritorio: true }, JSON.parse(String(window.javaApp.estadoIA()))); }
   catch (e) { return { escritorio: true, activa: false }; }
 }
@@ -2452,24 +2484,331 @@ function guardarInforme(titulo, informe, nota) {
   if (seccionActual() === "mejoras") $("#informe")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 // ---------------------------------------------------------------------
+// RÉCORDS PERSONALES (gratis): mejor peso de cada ejercicio y su 1RM estimado (fórmula de Epley).
+// ---------------------------------------------------------------------
+const Records = {
+  /** Series de un registro de fuerza: [{ kg, reps }] (con peso por repetición, el máximo de la serie). */
+  series(r) {
+    if (!r || !(r.series > 0) || r.cardio) return [];
+    const re = nums(r.reps), pr = Reg.porRep(r), p = nums(r.pesos), out = [];
+    for (let i = 0; i < re.length; i++) {
+      const kg = pr ? (pr[i] && pr[i].length ? Math.max(...pr[i]) : 0) : p.length ? (i < p.length ? p[i] : p[p.length - 1]) : 0;
+      if (kg > 0 && re[i] > 0) out.push({ kg, reps: Math.trunc(re[i]) });
+    }
+    return out;
+  },
+  rm: (kg, reps) => (reps <= 1 ? kg : kg * (1 + Math.min(reps, 12) / 30)),
+  /** Récord de cada ejercicio (por nombre): { nombre, grupo, kg, reps, fecha, rm, rmFecha, veces }. */
+  calcular(h) {
+    const m = new Map();
+    for (const s of ordenar(h)) for (const r of s.registros) {
+      const ss = this.series(r); if (!ss.length) continue;
+      const k = String(r.ej.nombre || "").toUpperCase();
+      const x = m.get(k) || { nombre: r.ej.nombre, grupo: r.ej.grupo, kg: 0, reps: 0, fecha: "", rm: 0, rmFecha: "", veces: 0 };
+      x.veces++; x.grupo = r.ej.grupo || x.grupo;
+      for (const { kg, reps } of ss) {
+        if (kg > x.kg || (kg === x.kg && reps > x.reps)) Object.assign(x, { kg, reps, fecha: s.fecha });
+        const rm = this.rm(kg, reps); if (rm > x.rm + 1e-9) Object.assign(x, { rm, rmFecha: s.fecha });
+      }
+      m.set(k, x);
+    }
+    return m;
+  },
+  /** Récords que mejoró una sesión respecto de lo anterior: [{ nombre, kg, reps }]. */
+  nuevos(s, antes) {
+    const out = [];
+    for (const r of s.registros) {
+      const ss = this.series(r); if (!ss.length) continue;
+      const prev = antes.get(String(r.ej.nombre || "").toUpperCase());
+      const mejor = ss.reduce((a, b) => (b.kg > a.kg || (b.kg === a.kg && b.reps > a.reps) ? b : a));
+      if (prev && (mejor.kg > prev.kg || (mejor.kg === prev.kg && mejor.reps > prev.reps))) out.push({ nombre: r.ej.nombre, ...mejor });
+    }
+    return out;
+  },
+  html(h) {
+    const lista = [...this.calcular(h).values()].sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : a.nombre.localeCompare(b.nombre)));
+    if (!lista.length) return "";
+    const semana = Progreso.iso(new Date(Date.now() - 7 * 86400000)), ver = ui.verRecords ? lista : lista.slice(0, 8);
+    return `<div class="card" id="records"><div class="card-head"><div><p class="eyebrow con-ic">${ic("trofeo")}Récords personales</p>
+      <h3>${lista.length === 1 ? "1 ejercicio" : lista.length + " ejercicios"}</h3></div></div>
+      <ul class="records-lista">
+      ${ver.map((x) => `<li class="record-fila"><div class="record-ej"><b>${esc(x.nombre)}</b>${x.fecha >= semana ? '<span class="chip nuevo">Nuevo</span>' : ""}<small>${esc(x.grupo || "")}</small></div>
+        <div class="record-dato"><b>${num(x.kg)} kg × ${x.reps}</b><small>1RM est. ${num(Math.round(x.rm * 10) / 10)} kg · ${esc(fechaCortaIso(x.fecha))}</small></div></li>`).join("")}
+      </ul>
+      ${lista.length > 8 ? `<div class="mas-items"><button type="button" class="chico" data-action="ver-records">${ui.verRecords ? "Ver menos" : "Ver los " + lista.length}</button></div>` : ""}
+      <p class="ayuda">El 1RM estimado es el peso máximo que podrías levantar una vez, calculado con tu mejor serie (fórmula de Epley). Es una referencia, no una meta.</p></div>`;
+  },
+};
+const fechaCortaIso = (f) => (f ? new Date(f + "T12:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric" }).replace(".", "") : "");
+
+// ---------------------------------------------------------------------
+// GRÁFICOS DE PROGRESO (Plus): por ejercicio y por grupo muscular.
+// ---------------------------------------------------------------------
+const Graficos = {
+  /** Puntos de un ejercicio: por sesión, el peso máximo y el 1RM estimado. */
+  ejercicio(h, nombre) {
+    const k = String(nombre || "").toUpperCase(), out = [];
+    for (const s of ordenar(h)) {
+      let kg = 0, rm = 0;
+      for (const r of s.registros) if (String(r.ej.nombre || "").toUpperCase() === k)
+        for (const x of Records.series(r)) { kg = Math.max(kg, x.kg); rm = Math.max(rm, Records.rm(x.kg, x.reps)); }
+      if (kg > 0) out.push({ fecha: s.fecha, kg, rm: Math.round(rm * 10) / 10 });
+    }
+    return out.slice(-24);
+  },
+  /** Kg levantados por semana (últimas 12) de un grupo muscular. */
+  grupo(h, grupo) {
+    const g = String(grupo || "").toUpperCase(), semanas = [], d = Progreso.lunes(new Date());
+    for (let i = 0; i < 12; i++) { semanas.unshift({ k: Progreso.iso(d), kg: 0, series: 0 }); d.setDate(d.getDate() - 7); }
+    const pos = new Map(semanas.map((x, i) => [x.k, i]));
+    for (const s of h) {
+      const i = pos.get(Progreso.clave("semanal", s.fecha)); if (i === undefined) continue;
+      for (const r of s.registros) if (String(r.ej.grupo || "").toUpperCase() === g && !r.cardio) { semanas[i].kg += Reg.volumen(r); semanas[i].series += r.series || 0; }
+    }
+    return semanas;
+  },
+  opciones(h) {
+    const ej = new Map(), gr = new Map();
+    for (const s of h) for (const r of s.registros) {
+      if (!Records.series(r).length) continue;
+      const n = String(r.ej.nombre || ""), g = String(r.ej.grupo || "");
+      ej.set(n.toUpperCase(), { n, c: ((ej.get(n.toUpperCase()) || {}).c || 0) + 1 });
+      if (g) gr.set(g.toUpperCase(), g);
+    }
+    return { ejercicios: [...ej.values()].sort((a, b) => b.c - a.c || a.n.localeCompare(b.n)).map((x) => x.n), grupos: [...gr.values()].sort() };
+  },
+  /** Gráfico de líneas en SVG (escala propia, accesible con su descripción). */
+  lineas(puntos, titulo) {
+    if (puntos.length < 2) return `<p class="muted">${puntos.length ? "Registra este ejercicio en otra sesión para ver su evolución." : "Sin registros de peso para este ejercicio."}</p>`;
+    const W = 640, H = 240, iz = 44, de = 12, ar = 14, ab = 30;
+    const vals = puntos.flatMap((p) => [p.kg, p.rm]), min = Math.min(...vals), max = Math.max(...vals);
+    const paso = [1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 250, 500].find((x) => x * 3 >= (max - min) * 1.15 + 1) || 1000;
+    const lo = Math.max(0, Math.floor(min / paso) * paso), hi = Math.max(lo + 3 * paso, Math.ceil(max / paso) * paso);
+    const x = (i) => iz + (i * (W - iz - de)) / (puntos.length - 1), y = (v) => ar + ((hi - v) * (H - ar - ab)) / (hi - lo || 1);
+    const linea = (campo) => puntos.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p[campo]).toFixed(1)).join(" ");
+    const marcas = []; for (let v = lo; v <= hi + 1e-9; v += paso) marcas.push(v);
+    const etq = puntos.length <= 6 ? puntos.map((_, i) => i) : [0, Math.round((puntos.length - 1) / 2), puntos.length - 1];
+    const ultimo = puntos[puntos.length - 1], primero = puntos[0], dif = ultimo.kg - primero.kg;
+    const desc = titulo + ": de " + num(primero.kg) + " kg el " + fechaCortaIso(primero.fecha) + " a " + num(ultimo.kg) + " kg el " + fechaCortaIso(ultimo.fecha) + ".";
+    return `<svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(desc)}">
+      ${marcas.map((v) => `<line x1="${iz}" x2="${W - de}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="g-rejilla"/><text x="${iz - 8}" y="${(y(v) + 4).toFixed(1)}" class="g-eje" text-anchor="end">${num(Math.round(v * 10) / 10)}</text>`).join("")}
+      ${etq.map((i) => `<text x="${x(i).toFixed(1)}" y="${H - 8}" class="g-eje" text-anchor="${i === 0 ? "start" : i === puntos.length - 1 ? "end" : "middle"}">${esc(fechaCortaIso(puntos[i].fecha).replace(/ \d{4}$/, ""))}</text>`).join("")}
+      <path d="${linea("rm")}" class="g-linea g-rm"/><path d="${linea("kg")}" class="g-linea g-kg"/>
+      ${puntos.map((p, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p.kg).toFixed(1)}" r="3.5" class="g-punto"><title>${esc(fechaCortaIso(p.fecha))}: ${num(p.kg)} kg (1RM est. ${num(p.rm)} kg)</title></circle>`).join("")}
+    </svg>
+    <div class="g-leyenda"><span><i class="g-kg"></i>Peso máximo</span><span><i class="g-rm"></i>1RM estimado</span>
+      <span class="${dif > 0 ? "sube" : dif < 0 ? "baja" : "muted"}">${dif > 0 ? "▲ +" + num(dif) + " kg" : dif < 0 ? "▼ " + num(dif) + " kg" : "= mismo peso"} desde el ${esc(fechaCortaIso(primero.fecha))}</span></div>`;
+  },
+  barras(semanas, grupo) {
+    const W = 640, H = 220, iz = 52, de = 8, ar = 12, ab = 30, alto = Math.max(1, ...semanas.map((s) => s.kg));
+    const mag = 10 ** Math.floor(Math.log10(alto)), max = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((x) => x * mag).find((x) => x >= alto);
+    const ancho = (W - iz - de) / semanas.length, y = (v) => ar + (H - ar - ab) * (1 - v / max);
+    if (!semanas.some((s) => s.kg)) return `<p class="muted">Sin entrenamientos de ${esc(grupo)} en las últimas 12 semanas.</p>`;
+    const total = semanas.reduce((a, s) => a + s.kg, 0);
+    return `<svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc("Kg levantados de " + grupo + " por semana, últimas 12 semanas: " + miles(total) + " kg en total.")}">
+      ${[0, 0.5, 1].map((f) => `<line x1="${iz}" x2="${W - de}" y1="${y(max * f).toFixed(1)}" y2="${y(max * f).toFixed(1)}" class="g-rejilla"/><text x="${iz - 8}" y="${(y(max * f) + 4).toFixed(1)}" class="g-eje" text-anchor="end">${miles(max * f)}</text>`).join("")}
+      ${semanas.map((s, i) => `<rect x="${(iz + i * ancho + ancho * 0.18).toFixed(1)}" y="${y(s.kg).toFixed(1)}" width="${(ancho * 0.64).toFixed(1)}" height="${Math.max(0, H - ab - y(s.kg)).toFixed(1)}" rx="3" class="g-barra${i === semanas.length - 1 ? " actual" : ""}"><title>Semana del ${esc(fechaCortaIso(s.k))}: ${miles(s.kg)} kg, ${s.series} series</title></rect>`).join("")}
+      ${[0, 6, 11].map((i) => `<text x="${(iz + i * ancho + ancho / 2).toFixed(1)}" y="${H - 8}" class="g-eje" text-anchor="middle">${esc(fechaCortaIso(semanas[i].k).replace(/ \d{4}$/, ""))}</text>`).join("")}
+    </svg>
+    <div class="g-leyenda"><span><i class="g-kg"></i>Kg levantados por semana</span><span class="muted">${miles(total)} kg en 12 semanas</span></div>`;
+  },
+  html(h) {
+    const { ejercicios, grupos } = this.opciones(h);
+    if (!ejercicios.length) return "";
+    if (!Plus.activo()) return `<div class="card plus-teaser" id="graficos"><p class="eyebrow con-ic">${ic("chart")}Gráficos de progreso · Plus</p>
+      <h3>Mira cómo sube tu fuerza</h3><p class="muted">Con Mi Rutina Plus ves la evolución de cada ejercicio (peso máximo y 1RM estimado) y los kilos por grupo muscular, semana a semana.</p>
+      <div class="acciones"><button class="primario" data-action="ver-plus">${ic("check")}Ver Mi Rutina Plus</button></div></div>`;
+    const ej = ejercicios.includes(ui.grafEj) ? ui.grafEj : ejercicios[0], gr = grupos.includes(ui.grafGrupo) ? ui.grafGrupo : grupos[0];
+    return `<div class="card" id="graficos"><p class="eyebrow con-ic">${ic("chart")}Gráficos de progreso</p>
+      <div class="graf-bloque"><div class="campo"><label for="grafEj">Ejercicio</label><select id="grafEj">${ejercicios.map((n) => `<option ${n === ej ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
+      ${this.lineas(this.ejercicio(h, ej), ej)}</div>
+      ${grupos.length ? `<div class="graf-bloque"><div class="campo"><label for="grafGrupo">Grupo muscular</label><select id="grafGrupo">${grupos.map((g) => `<option ${g === gr ? "selected" : ""}>${esc(g)}</option>`).join("")}</select></div>
+      ${this.barras(this.grupo(h, gr), gr)}</div>` : ""}</div>`;
+  },
+};
+
+// ---------------------------------------------------------------------
+// EXPORTAR A PDF Y EXCEL (Plus): archivos hechos en el dispositivo, sin enviar datos a ningún servidor.
+// ---------------------------------------------------------------------
+const Exportar = (() => {
+  // --- PDF de texto (A4, Courier para que las tablas «||» queden alineadas; acentos en WinAnsi).
+  const ANSI = { "€": 128, "‚": 130, "„": 132, "…": 133, "‘": 145, "’": 146, "“": 147, "”": 148, "•": 149, "–": 150, "—": 151, "▲": 94, "▼": 118 };
+  const byte = (ch) => { const c = ch.charCodeAt(0); if (c < 128 || (c >= 160 && c <= 255)) return c; return ANSI[ch] || 63; };
+  const literal = (s) => [...s].map((ch) => { const b = byte(ch); return b === 40 || b === 41 || b === 92 ? "\\" + String.fromCharCode(b) : b > 126 ? "\\" + b.toString(8).padStart(3, "0") : String.fromCharCode(b); }).join("");
+  function partir(texto, ancho) {
+    const out = [];
+    for (const l of String(texto).replace(/\t/g, "    ").split(/\r?\n/)) {
+      if (l.length <= ancho) { out.push(l); continue; }
+      let resto = l;
+      while (resto.length > ancho) { let c = resto.lastIndexOf(" ", ancho); if (c < ancho * 0.6) c = ancho; out.push(resto.slice(0, c)); resto = "  " + resto.slice(c).replace(/^ /, ""); }
+      out.push(resto);
+    }
+    return out;
+  }
+  function pdf(titulo, texto) {
+    const T = 8.5, PASO = 11, M = 42, ANCHO = Math.floor((595 - 2 * M) / (T * 0.6)), POR = Math.floor((842 - 2 * M - 40) / PASO);
+    const lineas = partir(texto, ANCHO), paginas = [];
+    for (let i = 0; i < lineas.length || !paginas.length; i += POR) paginas.push(lineas.slice(i, i + POR));
+    const objs = [], add = (o) => (objs.push(o), objs.length);
+    add("<< /Type /Catalog /Pages 2 0 R >>"); add(""); // 2: páginas (se completa al final)
+    const fCour = add("<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>");
+    const fBold = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+    const fHelv = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+    const kids = [], fecha = new Date().toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" });
+    paginas.forEach((pag, n) => {
+      let c = `BT /F2 13 Tf ${M} ${842 - M} Td (${literal(titulo)}) Tj ET\n`;
+      c += `BT /F3 8 Tf ${M} ${842 - M - 14} Td (${literal("Mi Rutina · " + fecha + " · página " + (n + 1) + " de " + paginas.length)}) Tj ET\n`;
+      c += `BT /F1 ${T} Tf ${PASO} TL ${M} ${842 - M - 40} Td\n` + pag.map((l) => `(${literal(l)}) Tj T*`).join("\n") + "\nET";
+      const cont = add(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`);
+      kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents ${cont} 0 R /Resources << /Font << /F1 ${fCour} 0 R /F2 ${fBold} 0 R /F3 ${fHelv} 0 R >> >> >>`));
+    });
+    objs[1] = `<< /Type /Pages /Kids [${kids.map((k) => k + " 0 R").join(" ")}] /Count ${kids.length} >>`;
+    const info = add(`<< /Title (${literal(titulo)}) /Producer (Mi Rutina) /CreationDate (D:${new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14)}) >>`);
+    let out = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n"; const pos = [];
+    objs.forEach((o, i) => { pos.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+    const xref = out.length;
+    out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + pos.map((p) => String(p).padStart(10, "0") + " 00000 n \n").join("");
+    out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+    const bytes = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
+    return bytes;
+  }
+  // --- Excel (.xlsx): ZIP sin comprimir con las hojas en XML (Office Open XML).
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  function zip(archivos) {
+    const enc = new TextEncoder(), partes = [], central = []; let off = 0;
+    const u16 = (v) => [v & 255, (v >>> 8) & 255], u32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+    const d = new Date(), hora = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dia = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    for (const [nombre, texto] of archivos) {
+      const n = enc.encode(nombre), datos = enc.encode(texto), crc = crc32(datos);
+      const cab = [...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(hora), ...u16(dia), ...u32(crc), ...u32(datos.length), ...u32(datos.length), ...u16(n.length), ...u16(0)];
+      partes.push(new Uint8Array(cab), n, datos);
+      central.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(hora), ...u16(dia), ...u32(crc), ...u32(datos.length), ...u32(datos.length), ...u16(n.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), n);
+      off += cab.length + n.length + datos.length;
+    }
+    const tam = central.reduce((a, x) => a + x.length, 0);
+    const fin = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(archivos.length), ...u16(archivos.length), ...u32(tam), ...u32(off), ...u16(0)]);
+    const todo = [...partes, ...central, fin], out = new Uint8Array(todo.reduce((a, x) => a + x.length, 0)); let p = 0;
+    for (const x of todo) { out.set(x, p); p += x.length; }
+    return out;
+  }
+  const xml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+  const col = (i) => { let s = ""; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  function xlsx(hojas) {
+    const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+    const hoja = (filas, anchos) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet ${NS}><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
+      + `<cols>${anchos.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>`
+      + filas.map((f, r) => `<row r="${r + 1}">` + f.map((v, c) => {
+        const ref = col(c) + (r + 1), st = r === 0 ? ' s="1"' : "";
+        return typeof v === "number" && isFinite(v) ? `<c r="${ref}"${st}><v>${v}</v></c>` : v === "" || v == null ? "" : `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xml(v)}</t></is></c>`;
+      }).join("") + "</row>").join("") + `</sheetData>${filas.length > 1 ? `<autoFilter ref="A1:${col(filas[0].length - 1)}${filas.length}"/>` : ""}</worksheet>`;
+    const archivos = [
+      ["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${hojas.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`],
+      ["_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+      ["xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook ${NS}><sheets>${hojas.map((h, i) => `<sheet name="${xml(h.nombre.slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`],
+      ["xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${hojas.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${hojas.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+      ["xl/styles.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFD400"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs></styleSheet>`],
+      ...hojas.map((h, i) => [`xl/worksheets/sheet${i + 1}.xml`, hoja(h.filas, h.anchos || h.filas[0].map(() => 16))]),
+    ];
+    return zip(archivos);
+  }
+  // --- Contenido
+  function hojasHistorial(h) {
+    const det = [["Fecha", "Rutina", "Ejercicio", "Grupo muscular", "Series", "Repeticiones", "Kg por serie", "Total repeticiones", "Volumen (kg)", "Peso máximo (kg)", "Cardio (min)"]];
+    const res = [["Fecha", "Rutinas", "Ejercicios hechos", "Series", "Repeticiones", "Volumen (kg)", "Cardio (min)"]];
+    for (const s of ordenar(h)) {
+      for (const r of s.registros) det.push([s.fecha, nombreDe(s, r.rutina), r.ej.nombre, r.ej.grupo || "", r.series || 0, r.cardio ? "" : String(r.reps || "").replace(/,/g, " / "),
+        r.cardio ? "" : Reg.kgTexto(r, " / "), Reg.totalReps(r), Math.round(Reg.volumen(r) * 100) / 100, Reg.pesoMax(r) > 0 ? Reg.pesoMax(r) : "", r.cardio ? Number(r.cardio.min) || 0 : ""]);
+      res.push([s.fecha, [...Ses.porRutina(s).keys()].map((n) => nombreDe(s, n)).join(", "), Ses.hechos(s) + "/" + s.registros.length, Ses.series(s), Ses.reps(s), Math.round(Ses.vol(s) * 100) / 100, Ses.cardio(s)]);
+    }
+    const rec = [["Ejercicio", "Grupo muscular", "Mejor peso (kg)", "Repeticiones", "Fecha", "1RM estimado (kg)", "Sesiones"],
+      ...[...Records.calcular(h).values()].map((x) => [x.nombre, x.grupo || "", x.kg, x.reps, x.fecha, Math.round(x.rm * 10) / 10, x.veces])];
+    return [{ nombre: "Entrenamientos", filas: det, anchos: [12, 22, 26, 18, 8, 16, 18, 10, 12, 12, 10] },
+      { nombre: "Resumen por sesión", filas: res, anchos: [12, 34, 12, 8, 12, 12, 10] },
+      { nombre: "Récords", filas: rec, anchos: [26, 18, 14, 12, 12, 16, 10] }];
+  }
+  /** Entrega un archivo: en el celular se comparte, en el computador se descarga; en la app de escritorio va a Descargas. */
+  async function entregar(nombre, bytes, tipo) {
+    if (window.javaApp && window.javaApp.guardarArchivo) {
+      let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      const r = JSON.parse(String(window.javaApp.guardarArchivo(nombre, btoa(s))));
+      if (!r.ok) fallo(r.mensaje); return "Guardado en " + r.ruta;
+    }
+    try {
+      const archivo = new File([bytes], nombre, { type: tipo });
+      if (matchMedia("(pointer: coarse)").matches && navigator.canShare && navigator.canShare({ files: [archivo] })) { await navigator.share({ files: [archivo], title: "Mi Rutina" }); return "Listo: " + nombre; }
+    } catch (e) { if (e && e.name === "AbortError") return null; }
+    const url = URL.createObjectURL(new Blob([bytes], { type: tipo })), a = document.createElement("a");
+    a.href = url; a.download = nombre; a.hidden = true; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return "Descargado: " + nombre;
+  }
+  const PDF = "application/pdf", XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  return {
+    pdf, xlsx, hojasHistorial,
+    historialPdf: () => entregar("historial_mi_rutina_" + hoy() + ".pdf", pdf("Historial de entrenamientos", textoHistorialCompleto()), PDF),
+    historialExcel: () => entregar("historial_mi_rutina_" + hoy() + ".xlsx", xlsx(hojasHistorial(estado.historial)), XLSX),
+    informePdf: () => { const l = estado.reco.split("\n"); return entregar("informe_mi_rutina_" + hoy() + ".pdf", pdf(l[0], (estado.recoFecha ? "Generado: " + estado.recoFecha + "\n\n" : "") + l.slice(2).join("\n")), PDF); },
+  };
+})();
+
+/** Exportar es de Plus: sin Plus se invita a conocerlo. */
+async function exportarPlus(fn, que) {
+  if (!Plus.activo()) { aviso(que + " es parte de Mi Rutina Plus."); acciones["ver-plus"](); return; }
+  try { const r = await fn(); if (r) aviso(r); } catch (x) { aviso("No se pudo exportar: " + x.message); }
+}
+// ---------------------------------------------------------------------
+// CLAUDE EN LA WEB (Plus): el servidor consulta a Claude con su propia clave y lleva el límite por cuenta.
+// Solo viajan el peso, la altura, las rutinas y los historiales elegidos (nunca nombre, correo ni celular);
+// el servidor no los guarda.
+// ---------------------------------------------------------------------
+const IAWeb = (() => {
+  let info = null, pidiendo = null, pedidoEn = 0;
+  const puede = () => !(window.javaApp && window.javaApp.estadoIA) && Plus.iaServidor() && Nube.disponible() && Boolean(Plus.cuenta() && Plus.cuenta().token) && Plus.activo();
+  function revisar(forzar) {
+    if (!puede() || pidiendo || (!forzar && Date.now() - pedidoEn < 60000)) return;
+    pedidoEn = Date.now();
+    pidiendo = Plus.llamar("GET", "/api/ia").then((j) => { const antes = JSON.stringify(info); info = j; if (JSON.stringify(info) !== antes && estado && seccionActual() === "mejoras" && !ui.consultandoIA && !document.querySelector("#capaModal .velo")) render(); })
+      .catch(() => {}).then(() => { pidiendo = null; });
+  }
+  const limite = (j) => (j.dia >= j.limite_dia ? "Alcanzaste el límite de " + j.limite_dia + " consultas a Claude por día. Vuelve mañana."
+    : "Alcanzaste el límite de " + j.limite_mes + " consultas a Claude de este mes. Se renueva el día 1.");
+  return {
+    estado() {
+      if (!puede()) return null;
+      revisar();
+      if (!info) return { activa: true, modelo: "Haiku" };
+      return { activa: info.activa !== false, disponible: info.quedan > 0, mensajeLimite: info.quedan > 0 ? "" : limite(info) + " Mientras tanto, el informe lo hace Mi Coach.", modelo: "Haiku",
+        hoy: info.dia, limiteDia: info.limite_dia, mes: info.mes, limiteMes: info.limite_mes };
+    },
+    async consultar(tipo, datos) {
+      try { const j = await Plus.llamar("POST", "/api/ia", { tipo, datos }); info = { ...(info || {}), ...j, activa: true }; return j; }
+      catch (e) { if (e.status === 429) revisar(true); throw e; }
+    },
+    revisar,
+  };
+})();
+
+// ---------------------------------------------------------------------
 // MI RUTINA PLUS (suscripción con Mercado Pago): Mi Coach y Mejoras
 // El cobro aplica solo en la app web publicada. En la app de escritorio y al probar en este
 // computador (localhost) todo queda disponible. El servidor (functions/api) decide quién tiene acceso.
 // ---------------------------------------------------------------------
 const Plus = (() => {
-  const PRECIO = 1990, DIAS_PRUEBA = 7;
+  const PRECIO = 1990, PRECIO_ANUAL = 17990, DIAS_PRUEBA = 7;
   const local = () => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   const entorno = () => !window.javaApp && !Disco.escritorio && /^https?:$/.test(location.protocol) && !local();
   // Interruptor del servidor (/api/config): mientras Mercado Pago no esté configurado, todo sigue gratis.
   // Se recuerda la última respuesta para funcionar sin internet.
-  const CLAVE_ACTIVO = "mirutina-plus-activo";
+  const CLAVE_ACTIVO = "mirutina-plus-activo", CLAVE_IA = "mirutina-ia-web";
+  let iaServidor = (() => { try { return localStorage.getItem(CLAVE_IA) === "1"; } catch (e) { return false; } })();
   let activoServidor = (() => { try { return localStorage.getItem(CLAVE_ACTIVO) === "1"; } catch (e) { return false; } })(), configPedida = false;
   function pedirConfig() {
     if (configPedida || !entorno()) return; configPedida = true;
     fetch("/api/config", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => {
       if (!j) return;
-      const nuevo = j.plus === true;
-      try { localStorage.setItem(CLAVE_ACTIVO, nuevo ? "1" : "0"); } catch (e) { /* sin almacenamiento */ }
+      const nuevo = j.plus === true; iaServidor = j.ia === true;
+      try { localStorage.setItem(CLAVE_ACTIVO, nuevo ? "1" : "0"); localStorage.setItem(CLAVE_IA, iaServidor ? "1" : "0"); } catch (e) { /* sin almacenamiento */ }
       if (nuevo !== activoServidor) { activoServidor = nuevo; if (estado && !document.querySelector("#capaModal .velo")) render(); }
     }).catch(() => { /* sin internet: se usa lo último conocido */ });
   }
@@ -2481,7 +2820,7 @@ const Plus = (() => {
   /** Estado de la cuenta tal como lo informa el servidor. */
   const armar = (j, token) => ({ token: token || (d() && d().token) || null, correo: String(j.correo || ""), acceso: !!j.acceso, motivo: String(j.motivo || "sin"),
     hasta: Number(j.hasta) || 0, pruebaHasta: Number(j.prueba_hasta) || 0, suscripcion: j.suscripcion || null,
-    proximoCobro: Number(j.proximo_cobro) || null, pagos: j.pagos !== false, revisado: Date.now() });
+    proximoCobro: Number(j.proximo_cobro) || null, pagos: j.pagos !== false, plan: j.plan === "anual" ? "anual" : "mensual", revisado: Date.now() });
   /** Guarda lo que informa el servidor; devuelve true si cambió algo visible. */
   function guardarEstado(j, token) {
     const antes = JSON.stringify(d() ? { ...d(), revisado: 0 } : null);
@@ -2490,8 +2829,10 @@ const Plus = (() => {
     return JSON.stringify({ ...estado.plus, revisado: 0 }) !== antes;
   }
   return {
-    PRECIO, DIAS_PRUEBA, aplica,
-    precioTexto: () => "$" + miles(PRECIO),
+    PRECIO, PRECIO_ANUAL, DIAS_PRUEBA, aplica,
+    precioTexto: (plan) => "$" + miles(plan === "anual" ? PRECIO_ANUAL : PRECIO),
+    /** ¿El servidor tiene Claude para la web? (se pide junto con /api/config) */
+    iaServidor: () => { pedirConfig(); return iaServidor; },
     activo() { if (!aplica()) return true; const p = d(); return Boolean(p && p.token && Date.now() < p.hasta); },
     cuenta: d,
     /** Pregunta al servidor el estado (como máximo cada 10 minutos, salvo forzar). */
@@ -2507,7 +2848,7 @@ const Plus = (() => {
     },
     async registrar(correo, clave, acepta) { const j = await api("POST", "/api/registro", { correo, clave, acepta }); guardarEstado(j, j.token); return j; },
     async entrar(correo, clave) { const j = await api("POST", "/api/entrar", { correo, clave }); guardarEstado(j, j.token); return j; },
-    async suscribir() { const j = await api("POST", "/api/suscribir"); if (j.url) { location.href = j.url; return true; } guardarEstado(j); return false; },
+    async suscribir(plan) { const j = await api("POST", "/api/suscribir", { plan: plan === "anual" ? "anual" : "mensual" }); if (j.url) { location.href = j.url; return true; } guardarEstado(j); return false; },
     async cancelar() { guardarEstado(await api("POST", "/api/cancelar")); },
     async salir() { try { await api("POST", "/api/salir"); } catch (e) { /* igual se cierra aquí */ } estado.plus = null; delete estado.sync; guardar(); },
     async borrar(clave) { await api("POST", "/api/borrar", { clave }); estado.plus = null; delete estado.sync; guardar(); },
@@ -2899,36 +3240,44 @@ const fechaCorta = (ms) => new Date(ms).toLocaleDateString("es-CL", { day: "nume
 /** Tarjeta de Mi Rutina Plus: invita a probar, muestra la prueba, la suscripción o cómo reactivarla. */
 function htmlPlus(enMejoras) {
   if (!Plus.aplica()) return "";
-  const p = Plus.cuenta(), ahora = Date.now(), precio = Plus.precioTexto();
-  const que = `<p class="muted"><b>Mi Coach</b> te dice en cada ejercicio cuánto peso o repeticiones buscar según tu última vez, y <b>Mejoras</b> analiza tus rutinas e historiales para que progreses.</p>`;
+  const p = Plus.cuenta(), ahora = Date.now(), mensual = Plus.precioTexto("mensual"), anual = Plus.precioTexto("anual");
+  const planes = `${mensual} al mes o ${anual} al año (2 meses gratis)`;
+  const que = `<ul class="plus-lista">
+    <li><b>Mi Coach:</b> en cada ejercicio, cuánto peso o repeticiones buscar según tu última vez.</li>
+    <li><b>Mejoras con Claude:</b> informes y consejos escritos por IA sobre tus rutinas e historiales.</li>
+    <li><b>Gráficos de progreso:</b> la evolución de cada ejercicio y de cada grupo muscular.</li>
+    <li><b>Exportar:</b> tu historial y tus informes a PDF y Excel.</li></ul>`;
   if (!p || !p.token) return `<div class="card plus-card" id="tarjetaPlus"><p class="eyebrow con-ic">${ic("bulb")}Mi Rutina Plus</p>
-    <h3>${enMejoras ? "Mi Coach y Mejoras son parte de Mi Rutina Plus" : "Prueba Mi Coach y Mejoras"}</h3>${que}
-    <p class="muted">Al conectar tu cuenta de Mi Rutina tienes <b>${Plus.DIAS_PRUEBA} días gratis</b>, sin tarjeta. Después, <b>${precio} al mes</b> con Mercado Pago; cancelas cuando quieras.</p>
+    <h3>${enMejoras ? "Mejoras es parte de Mi Rutina Plus" : "Prueba Mi Rutina Plus"}</h3>${que}
+    <p class="muted">Al conectar tu cuenta de Mi Rutina tienes <b>${Plus.DIAS_PRUEBA} días gratis</b>, sin tarjeta. Después, <b>${planes}</b> con Mercado Pago; cancelas cuando quieras.</p>
     <div class="acciones"><button class="primario" data-action="nube-conectar">${ic("check")}Conectar mi cuenta</button></div></div>`;
   const dias = Math.max(0, Math.ceil((p.pruebaHasta - ahora) / 86400000));
-  const suscribir = p.pagos
-    ? `<button class="primario" data-action="plus-suscribir">${ic("check")}Suscribirme por ${precio} al mes</button>`
+  const suscribir = (prefijo) => p.pagos
+    ? `<button class="primario" data-action="plus-suscribir" data-plan="anual">${ic("check")}${prefijo}anual: ${anual}</button><button data-action="plus-suscribir" data-plan="mensual">${prefijo}mensual: ${mensual}</button>`
     : `<p class="ayuda">Los pagos se habilitarán muy pronto.</p>`;
-  let titulo, texto, botones;
+  const plan = p.plan === "anual" ? "anual" : "mensual", precio = Plus.precioTexto(plan);
+  let titulo, texto, botones, extra = "";
   if (p.motivo === "suscripcion" && p.suscripcion === "authorized") {
-    titulo = "Tu suscripción está activa";
-    texto = `Tienes Mi Coach y Mejoras. ${p.proximoCobro ? (p.proximoCobro > p.pruebaHasta && ahora < p.pruebaHasta ? "Tu prueba sigue hasta el " + fechaCorta(p.pruebaHasta) + "; el primer cobro de " + precio + " será el " : "Próximo cobro de " + precio + ": ") + fechaCorta(p.proximoCobro) + "." : ""}`;
-    botones = `<button class="peligro" data-action="plus-cancelar">Cancelar suscripción</button>`;
+    titulo = "Tu plan " + plan + " está activo";
+    texto = `Tienes todo Mi Rutina Plus. ${p.proximoCobro ? (p.proximoCobro > p.pruebaHasta && ahora < p.pruebaHasta ? "Tu prueba sigue hasta el " + fechaCorta(p.pruebaHasta) + "; el primer cobro de " + precio + " será el " : "Próximo cobro de " + precio + ": ") + fechaCorta(p.proximoCobro) + "." : ""}`;
+    botones = (plan === "mensual" && p.pagos ? `<button class="primario" data-action="plus-suscribir" data-plan="anual" data-cambio="1">${ic("check")}Cambiar a anual: ${anual}</button>` : "")
+      + `<button class="peligro" data-action="plus-cancelar">Cancelar suscripción</button>`;
+    if (plan === "mensual") extra = `<p class="ayuda">Con el plan anual pagas ${anual} al año: unos 2 meses gratis comparado con ${mensual} al mes.</p>`;
   } else if (p.acceso && (p.motivo === "suscripcion" || p.suscripcion === "cancelled")) {
     titulo = "Cancelaste tu suscripción";
-    texto = `Sigues con Mi Coach y Mejoras hasta el ${fechaCorta(p.hasta)}. No habrá más cobros.`;
-    botones = suscribir.replace("Suscribirme", "Volver a suscribirme");
+    texto = `Sigues con Mi Rutina Plus hasta el ${fechaCorta(p.hasta)}. No habrá más cobros.`;
+    botones = suscribir("Volver con el plan ");
   } else if (p.acceso) {
     titulo = `Prueba gratis: te ${dias === 1 ? "queda 1 día" : "quedan " + dias + " días"}`;
-    texto = `Hasta el ${fechaCorta(p.pruebaHasta)} tienes Mi Coach y Mejoras sin costo. Si te suscribes ahora, el primer cobro de ${precio} será ese día.`;
-    botones = suscribir;
+    texto = `Hasta el ${fechaCorta(p.pruebaHasta)} tienes Mi Rutina Plus sin costo. Si te suscribes ahora, el primer cobro será ese día: ${planes}.`;
+    botones = suscribir("Plan ");
   } else {
     titulo = p.suscripcion === "pending" ? "Tu suscripción aún no se confirma" : p.pruebaHasta && ahora >= p.pruebaHasta && !p.suscripcion ? "Tu prueba gratis terminó" : "Tu suscripción no está activa";
-    texto = p.suscripcion === "pending" ? "Si ya pagaste en Mercado Pago, toca «Revisar estado» en un momento." : `Suscríbete por ${precio} al mes para seguir usando Mi Coach y Mejoras.`;
-    botones = suscribir;
+    texto = p.suscripcion === "pending" ? "Si ya pagaste en Mercado Pago, toca «Revisar estado» en un momento." : `Suscríbete para seguir usando Mi Rutina Plus: ${planes}.`;
+    botones = suscribir("Plan ");
   }
   return `<div class="card plus-card${p.acceso ? " activo" : ""}" id="tarjetaPlus"><p class="eyebrow con-ic">${ic("bulb")}Mi Rutina Plus · ${esc(p.correo)}</p>
-    <h3>${titulo}</h3>${enMejoras && !p.acceso ? que : ""}<p class="muted">${texto}</p>
+    <h3>${titulo}</h3>${(enMejoras && !p.acceso) || (!p.acceso || p.motivo !== "suscripcion") ? que : ""}<p class="muted">${texto}</p>${extra}
     <div class="acciones">${botones}<button data-action="plus-revisar">${ic("undo")}Revisar estado</button></div>
     ${enMejoras ? "" : `<p class="ayuda">Los pagos los procesa Mercado Pago; Mi Rutina no ve ni guarda tu tarjeta. ¿Problemas con un cobro? ${enlaceSoporte("Mi Rutina Plus", "Escribe a soporte")}.</p>`}</div>`;
 }
@@ -3036,7 +3385,7 @@ function vistaMejoras() {
     <p class="ayuda">${ia.activa
       ? (ia.disponible === false
         ? esc(ia.mensajeLimite || "Alcanzaste el límite de consultas a Claude.")
-        : "Claude (" + esc(ia.modelo || "") + ") analizará tus datos junto a Mi Coach. Solo se envían tu peso, altura, rutinas e historiales elegidos; nunca tu nombre, correo ni celular.")
+        : "Claude (" + esc(ia.modelo || "") + ") analizará tus datos junto a Mi Coach." + (ia.web ? " Tus datos pasan por el servidor de Mi Rutina solo para esta consulta y no se guardan." : "") + " Solo se envían tu peso, altura, rutinas e historiales elegidos; nunca tu nombre, correo ni celular.")
         + (ia.limiteDia !== undefined ? " Consultas a Claude: " + ia.hoy + (ia.limiteDia ? " de " + ia.limiteDia : "") + " hoy · " + ia.mes + (ia.limiteMes ? " de " + ia.limiteMes : "") + " este mes." : "")
       : ia.escritorio
         ? "El análisis lo hace Mi Coach con tus datos. Para sumar a Claude, configura tu clave (README, sección «IA de Claude»)."
@@ -3044,7 +3393,7 @@ function vistaMejoras() {
   </form>
 
   ${estado.reco ? `<div class="card" id="informe"><div class="card-head"><div><p class="eyebrow">${ui.informeNuevo ? "Informe recién generado" : "Última recomendación"}</p><h3>${esc(estado.reco.split("\n")[0])}</h3></div>
-    <button class="chico" data-action="copiar-informe">${ic("copy")}Copiar</button></div>
+    <div class="acciones"><button class="chico" data-action="copiar-informe">${ic("copy")}Copiar</button><button class="chico" data-action="informe-pdf">${ic("descarga")}PDF</button></div></div>
     <pre class="informe">${esc(estado.reco.split("\n").slice(2).join("\n"))}</pre></div>` : ""}`;
 }
 
@@ -3610,7 +3959,10 @@ const acciones = {
       : { titulo: "¿Guardar y finalizar?", texto: "El entrenamiento pasará a tu historial con " + s.registros.length + " ejercicio(s).", ok: "Guardar en historial" };
     if (!(await confirmar(pregunta))) return;
     delete s.comoRutina;
+    const antes = Records.calcular(estado.historial);
     s.archivo = nombreArchivo(s); estado.historial.push(s); estado.borrador = null; ui.rutinaActiva = null; guardar();
+    const nuevos = Records.nuevos(s, antes);
+    if (nuevos.length) setTimeout(() => aviso("🏆 ¡Nuevo récord" + (nuevos.length > 1 ? "s" : "") + "! " + nuevos.slice(0, 3).map((x) => x.nombre + ": " + num(x.kg) + " kg × " + x.reps).join(" · ")), 2600);
     ui.abiertos.add(s.id); ui.filtroFecha = "";
     aviso("Entrenamiento guardado: " + s.archivo); ir("historial");
   },
@@ -3656,6 +4008,11 @@ const acciones = {
   "ver-mas-seleccion": () => { ui.verSeleccion += 60; render(); },
   "copiar-sesion": (b) => { const s = estado.historial.find((x) => x.id === b.dataset.id); copiar(textoArchivo(s), s.archivo); },
   "copiar-todo": () => copiar(textoHistorialCompleto(), "historial_completo_mis_entrenamientos"),
+  "exportar-pdf": () => exportarPlus(Exportar.historialPdf, "Exportar a PDF"),
+  "exportar-excel": () => exportarPlus(Exportar.historialExcel, "Exportar a Excel"),
+  "informe-pdf": () => exportarPlus(Exportar.informePdf, "Exportar a PDF"),
+  "ver-records": () => { ui.verRecords = !ui.verRecords; render(); $("#records")?.scrollIntoView({ block: "start" }); },
+  "ver-plus": () => { ir("perfil"); setTimeout(() => $("#tarjetaPlus")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50); },
   "editar-registro": (b) => editarRegistro(b.dataset.s, Number(b.dataset.i)),
   soporte: () => { location.href = "mailto:" + CORREO_SOPORTE + "?subject=" + encodeURIComponent("Soporte Mi Rutina"); },
   "copiar-soporte": () => copiar(CORREO_SOPORTE, "correo de soporte"),
@@ -3663,13 +4020,16 @@ const acciones = {
   "plus-entrar": () => ventanaPlus("entrar"),
   "plus-revisar": async (b) => { b.disabled = true; await Plus.revisar(true); render(); aviso(Plus.activo() ? "Mi Rutina Plus está activo." : "Revisamos tu cuenta Plus."); },
   "plus-suscribir": async (b) => {
-    const p = Plus.cuenta(), enPrueba = p && Date.now() < p.pruebaHasta;
-    if (!(await confirmar({ titulo: "Suscribirme a Mi Rutina Plus", texto: "Pagarás " + Plus.precioTexto() + " al mes con Mercado Pago, con renovación automática. " + (enPrueba ? "El primer cobro será el " + fechaCorta(p.pruebaHasta) + ", al terminar tu prueba. " : "") + "Usa en Mercado Pago el mismo correo de tu cuenta Plus (" + (p ? p.correo : "") + "). Puedes cancelar cuando quieras.", ok: "Ir a Mercado Pago" }))) return;
+    const p = Plus.cuenta(), enPrueba = p && Date.now() < p.pruebaHasta, plan = b.dataset.plan === "anual" ? "anual" : "mensual";
+    const cambio = b.dataset.cambio === "1", precio = Plus.precioTexto(plan), periodo = plan === "anual" ? "al año" : "al mes";
+    const cuando = cambio ? "Tu plan mensual sigue igual hasta que confirmes el anual en Mercado Pago; al confirmarlo se cancela el mensual y el primer cobro anual será al terminar el mes que ya pagaste. "
+      : enPrueba ? "El primer cobro será el " + fechaCorta(p.pruebaHasta) + ", al terminar tu prueba. " : "";
+    if (!(await confirmar({ titulo: cambio ? "Cambiar al plan anual" : "Plan " + plan + " de Mi Rutina Plus", texto: "Pagarás " + precio + " " + periodo + " con Mercado Pago, con renovación automática. " + cuando + "Usa en Mercado Pago el mismo correo de tu cuenta (" + (p ? p.correo : "") + "). Puedes cancelar cuando quieras.", ok: "Ir a Mercado Pago" }))) return;
     b.disabled = true;
-    try { if (!(await Plus.suscribir())) { render(); aviso("Tu suscripción ya está activa."); } } catch (x) { b.disabled = false; aviso(x.message); }
+    try { if (!(await Plus.suscribir(plan))) { render(); aviso("Tu suscripción ya está activa."); } } catch (x) { b.disabled = false; aviso(x.message); }
   },
   "plus-cancelar": async () => {
-    if (!(await confirmar({ titulo: "¿Cancelar tu suscripción?", texto: "No habrá más cobros. Mantienes Mi Coach y Mejoras hasta el final del período ya pagado.", ok: "Cancelar suscripción", peligro: true }))) return;
+    if (!(await confirmar({ titulo: "¿Cancelar tu suscripción?", texto: "No habrá más cobros. Mantienes Mi Rutina Plus hasta el final del período ya pagado.", ok: "Cancelar suscripción", peligro: true }))) return;
     try { await Plus.cancelar(); render(); aviso("Suscripción cancelada. No habrá más cobros."); } catch (x) { aviso(x.message); }
   },
   "plus-salir": async () => { await Plus.salir(); render(); aviso("Cerraste la sesión de Mi Rutina Plus en este teléfono."); },
@@ -4072,7 +4432,10 @@ const envios = {
       ui.consultaIA = { id, perfil: almacen.activo, titulo, local: informe };
       ui.consultandoIA = true; render();
       aviso("Consultando a Claude… puede tardar hasta 2 minutos. Puedes seguir usando la app.");
-      window.javaApp.consultarIA(id, tipo, textoParaIA(tipo, elegidos));
+      if (ia.web) IAWeb.consultar(tipo, textoParaIA(tipo, elegidos))
+        .then((j) => window.__respuestaIA(id, true, j.texto + (j.cortado ? "\n\n(La respuesta de Claude se cortó por largo.)" : "")))
+        .catch((x) => window.__respuestaIA(id, false, x.message));
+      else window.javaApp.consultarIA(id, tipo, textoParaIA(tipo, elegidos));
       return;
     }
     guardarInforme(titulo, informe, "");
@@ -4135,6 +4498,9 @@ document.addEventListener("change", (e) => {
     if (t.id === "porSerie") { ui.porSerie = t.checked; if (t.checked) ui.porRep = false; } else { ui.porRep = t.checked; if (t.checked) ui.porSerie = false; }
     $("#porSerie").checked = ui.porSerie; $("#porRep").checked = ui.porRep;
     $("#campoPesoUnico").hidden = ui.porSerie || ui.porRep; dibujarSeries(Number($("#seriesOut").textContent));
+  }
+  if (t.id === "grafEj" || t.id === "grafGrupo") {
+    ui[t.id] = t.value; render(); $("#" + t.id)?.focus({ preventScroll: true }); return;
   }
   if (t.id === "filtroFecha") {
     if (t.value === "") { ui.filtroFecha = ""; render(); return; }

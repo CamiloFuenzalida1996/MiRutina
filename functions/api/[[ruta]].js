@@ -11,14 +11,21 @@
 //   - Secreto MP_ACCESS_TOKEN: Access Token de producción de la aplicación de Mercado Pago.
 //   - Secreto MP_WEBHOOK_SECRET: «clave secreta» de Webhooks de esa aplicación (para validar los avisos).
 //   - Variable opcional MP_API: solo para pruebas (simulador de Mercado Pago).
+//   - Secreto ANTHROPIC_API_KEY: clave de la API de Claude para los informes de Mejoras en la web (solo Plus).
+//   - Variables opcionales ANTHROPIC_MODEL (por defecto claude-haiku-5-5) y ANTHROPIC_API (solo para pruebas).
 
 const PRECIO = 1990;            // CLP al mes
+const PRECIO_ANUAL = 17990;     // CLP al año (unos 2 meses gratis)
+const PLANES = { mensual: { meses: 1, precio: PRECIO }, anual: { meses: 12, precio: PRECIO_ANUAL } };
+// Claude en la web (informes de Mejoras, solo Plus): modelo económico y límite por cuenta.
+const MODELO_IA = "claude-haiku-5-5";
+const IA_POR_DIA = 3, IA_POR_MES = 30, IA_MAX_DATOS = 120000, IA_MAX_TOKENS = 4096;
 const DIAS_PRUEBA = 7;
 const DIAS_GRACIA = 3;          // margen si Mercado Pago se demora en cobrar
 const DIAS_SESION = 180;
 const REVISAR_CADA = 6 * 3600 * 1000;
 const DIA = 86400000;
-const MOTIVO_COBRO = "Mi Rutina Plus: Mi Coach y Mejoras";
+const MOTIVO_COBRO = { mensual: "Mi Rutina Plus mensual", anual: "Mi Rutina Plus anual" };
 const MAX_NUBE = 1900000;       // caracteres de la copia cifrada (D1 admite hasta 2 MB por fila)
 
 const ESQUEMA = [
@@ -30,13 +37,17 @@ const ESQUEMA = [
   `CREATE TABLE IF NOT EXISTS pruebas_usadas (huella TEXT PRIMARY KEY)`,
   // Copia cifrada de los datos de cada cuenta (sincronización). version sube en 1 con cada cambio.
   `CREATE TABLE IF NOT EXISTS nube (cuenta TEXT PRIMARY KEY, version INTEGER NOT NULL, datos TEXT NOT NULL, actualizado INTEGER NOT NULL)`,
+  // Consultas a Claude por cuenta y día (fecha de Chile), para el límite diario y mensual.
+  `CREATE TABLE IF NOT EXISTS ia_uso (cuenta TEXT NOT NULL, dia TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (cuenta, dia))`,
   `CREATE INDEX IF NOT EXISTS sesiones_cuenta ON sesiones(cuenta)`,
   `CREATE INDEX IF NOT EXISTS cuentas_sub ON cuentas(sub_id)`,
 ];
 // Columnas agregadas después (cuentas en la nube). ALTER falla si ya existen: se ignora.
 //   cred: JSON público de la cuenta {sal, it, salCod, itCod, llaveClave, llaveCodigo} (sales y llaves ENVUELTAS)
 //   cod_sal / cod_hash: verificador del código de recuperación, con PBKDF2 del servidor encima
-const COLUMNAS = ["ALTER TABLE cuentas ADD COLUMN cred TEXT", "ALTER TABLE cuentas ADD COLUMN cod_sal TEXT", "ALTER TABLE cuentas ADD COLUMN cod_hash TEXT"];
+//   plan: "mensual" o "anual" (de la suscripción vigente)
+const COLUMNAS = ["ALTER TABLE cuentas ADD COLUMN cred TEXT", "ALTER TABLE cuentas ADD COLUMN cod_sal TEXT", "ALTER TABLE cuentas ADD COLUMN cod_hash TEXT",
+  "ALTER TABLE cuentas ADD COLUMN plan TEXT"];
 let esquemaListo = false;
 
 // ---------------------------------------------------------------- utilidades
@@ -86,7 +97,8 @@ function estadoDe(c, env) {
     motivo: suscrito && c.sub_estado === "authorized" ? "suscripcion" : enPrueba ? "prueba" : suscrito ? "suscripcion" : "sin",
     hasta: Math.max(c.prueba_hasta, pagado), prueba_hasta: c.prueba_hasta,
     suscripcion: c.sub_estado || null, proximo_cobro: c.sub_estado === "authorized" ? c.proximo_cobro || null : null,
-    precio: PRECIO, dias_prueba: DIAS_PRUEBA, pagos: Boolean(env.MP_ACCESS_TOKEN),
+    precio: PRECIO, precio_anual: PRECIO_ANUAL, plan: c.plan || "mensual", dias_prueba: DIAS_PRUEBA, pagos: Boolean(env.MP_ACCESS_TOKEN),
+    ia: Boolean(env.ANTHROPIC_API_KEY),
   };
 }
 async function nuevaSesion(db, cuentaId) {
@@ -122,11 +134,16 @@ async function sincronizar(env, db, preId, cuentaEsperada) {
   if (!c) return null;
   // Una suscripción vieja (reemplazada por otra) no debe pisar a la vigente, salvo que esté autorizada.
   if (c.sub_id && c.sub_id !== preId && p.status !== "authorized") return c;
+  // Cambio de plan: la nueva quedó autorizada, así que la anterior se cancela (nunca se cobran dos).
+  if (c.sub_id && c.sub_id !== preId && p.status === "authorized" && c.sub_estado === "authorized") {
+    try { await mp(env, "PUT", "/preapproval/" + encodeURIComponent(c.sub_id), { status: "cancelled" }); } catch (e) { /* se reintenta en la próxima revisión */ }
+  }
+  const ar = p.auto_recurring || {}, plan = Number(ar.frequency) === 12 && ar.frequency_type === "months" ? "anual" : "mensual";
   const prox = p.next_payment_date ? Date.parse(p.next_payment_date) : null;
   let pagado = c.pagado_hasta || null;
   if (p.status === "authorized" && prox) pagado = Math.max(pagado || 0, prox);
-  await db.prepare("UPDATE cuentas SET sub_id = ?, sub_estado = ?, proximo_cobro = ?, pagado_hasta = ?, revisado = ? WHERE id = ?")
-    .bind(preId, String(p.status || ""), prox, pagado, Date.now(), id).run();
+  await db.prepare("UPDATE cuentas SET sub_id = ?, sub_estado = ?, proximo_cobro = ?, pagado_hasta = ?, revisado = ?, plan = ? WHERE id = ?")
+    .bind(preId, String(p.status || ""), prox, pagado, Date.now(), plan, id).run();
   return db.prepare("SELECT * FROM cuentas WHERE id = ?").bind(id).first();
 }
 async function firmaValida(request, env, url) {
@@ -252,26 +269,33 @@ async function suscribir(request, env, db) {
   const c = await autenticar(request, db);
   if (!c) return error(401, "Tu sesión de Mi Rutina expiró. Vuelve a entrar.");
   if (!env.MP_ACCESS_TOKEN) return error(503, "Los pagos aún no están activos. Vuelve a intentarlo pronto.");
-  if (c.sub_estado === "authorized") return json({ ya: true, ...estadoDe(c, env) });
+  const d = await cuerpo(request).catch(() => ({}));
+  const plan = PLANES[d.plan] ? d.plan : "mensual", { meses, precio } = PLANES[plan];
+  // Ya suscrito con este plan: nada que hacer. Con el otro plan: se crea la nueva y, al autorizarse, se cancela la anterior.
+  if (c.sub_estado === "authorized" && (c.plan || "mensual") === plan) return json({ ya: true, ...estadoDe(c, env) });
   const ahora = Date.now(), origen = new URL(request.url).origin;
-  // Si ya hay una suscripción pendiente (se abrió Mercado Pago pero no se confirmó), se reutiliza su enlace:
-  // Mercado Pago no permite dos suscripciones con el mismo correo.
+  // Si ya hay una suscripción pendiente (se abrió Mercado Pago pero no se confirmó), se reutiliza su enlace
+  // cuando es del mismo plan; si es del otro, se cancela y se crea la nueva.
   if (c.sub_id && c.sub_estado === "pending") {
     try {
       const prev = await mp(env, "GET", "/preapproval/" + encodeURIComponent(c.sub_id));
-      if (prev && prev.status === "pending" && prev.init_point) return json({ url: prev.init_point });
+      const prevPlan = Number((prev.auto_recurring || {}).frequency) === 12 ? "anual" : "mensual";
+      if (prev && prev.status === "pending" && prev.init_point && prevPlan === plan) return json({ url: prev.init_point });
+      if (prev && prev.status === "pending") await mp(env, "PUT", "/preapproval/" + encodeURIComponent(c.sub_id), { status: "cancelled" });
     } catch (e) { /* se crea una nueva */ }
   }
   // Si todavía está en su prueba (o en un mes ya pagado de una suscripción cancelada),
   // el primer cobro se programa para el día en que eso termina: nunca se cobra dos veces el mismo período.
   const inicio = new Date(Math.max(ahora + 60000, c.prueba_hasta, c.pagado_hasta || 0)).toISOString();
   const p = await mp(env, "POST", "/preapproval", {
-    reason: MOTIVO_COBRO, external_reference: c.id, payer_email: c.correo,
+    reason: MOTIVO_COBRO[plan], external_reference: c.id, payer_email: c.correo,
     back_url: origen + "/?plus=volver#perfil", status: "pending",
-    auto_recurring: { frequency: 1, frequency_type: "months", start_date: inicio, transaction_amount: PRECIO, currency_id: "CLP" },
+    auto_recurring: { frequency: meses, frequency_type: "months", start_date: inicio, transaction_amount: precio, currency_id: "CLP" },
   });
   if (!p.id || !p.init_point) return error(502, "Mercado Pago no entregó el enlace de pago. Intenta de nuevo.");
-  await db.prepare("UPDATE cuentas SET sub_id = ?, sub_estado = ?, revisado = ? WHERE id = ?").bind(p.id, p.status || "pending", ahora, c.id).run();
+  // Con una suscripción ya autorizada (cambio de plan) no se toca la vigente hasta que la nueva se autorice.
+  if (c.sub_estado !== "authorized")
+    await db.prepare("UPDATE cuentas SET sub_id = ?, sub_estado = ?, revisado = ? WHERE id = ?").bind(p.id, p.status || "pending", ahora, c.id).run();
   return json({ url: p.init_point });
 }
 async function cancelar(request, env, db) {
@@ -352,11 +376,108 @@ async function webhook(request, env, db, url) {
   return json({ ok: true });
 }
 
+// ---------------------------------------------------------------- Claude (informes de Mejoras en la web)
+const REGLAS_IA = `
+
+Reglas obligatorias:
+- Utiliza únicamente los datos proporcionados.
+- No inventes ejercicios, pesos, repeticiones ni resultados.
+- No asumas progreso si los datos no lo demuestran.
+- No realices diagnósticos médicos.
+- Responde en español, en texto plano (sin Markdown), de forma clara y organizada.`;
+const INSTRUCCIONES_IA = {
+  rutinas: { encabezado: "DATOS DE LAS RUTINAS DEL USUARIO:", texto: `Eres un asistente especializado en entrenamiento de fuerza, planificación y seguimiento del rendimiento físico.
+
+Analiza las rutinas creadas por el usuario considerando:
+1. El objetivo declarado.
+2. Los grupos musculares trabajados.
+3. Los ejercicios seleccionados.
+4. La cantidad de series.
+5. El objetivo de repeticiones de cada ejercicio.
+6. La coherencia entre la estructura de la rutina y su objetivo.
+
+Para cada rutina: aspectos positivos, desequilibrios o aspectos mejorables, coherencia con el objetivo y mejoras concretas. Si hay varias rutinas, analiza cada una y termina con una conclusión general.` },
+  historiales: { encabezado: "HISTORIAL DE SESIONES DEL USUARIO:", texto: `Eres un asistente especializado en entrenamiento de fuerza y análisis del rendimiento físico.
+
+Analiza los historiales de entrenamiento elegidos por el usuario:
+1. Evolución de las cargas utilizadas.
+2. Repeticiones realizadas y series completadas frente a lo planificado.
+3. Diferencias y tendencias entre sesiones.
+4. Señales de estancamiento.
+5. Ejercicios con progreso o con disminución del rendimiento.
+6. Relación entre repeticiones y pesos utilizados.
+
+Identifica progresos, estancamientos, ejercicios que merezcan atención y propone mejoras concretas para futuros entrenamientos. Si solamente existe una sesión, indícalo y analiza lo que sea posible.` },
+  completo: { encabezado: "DATOS DEL USUARIO:", texto: `Eres un asistente especializado en entrenamiento de fuerza y planificación del rendimiento físico.
+
+Con las rutinas actuales y los historiales elegidos, ayuda al usuario a mejorar sus próximos entrenamientos:
+1. Compara lo planificado con lo realizado (series, repeticiones y pesos).
+2. Identifica tendencias de progreso o estancamiento.
+3. Detecta ejercicios, grupos musculares o rutinas que necesiten ajustes.
+4. Entrega un plan concreto para la próxima sesión de cada rutina: por ejercicio, qué carga y repeticiones buscar según los datos.
+
+Las recomendaciones deben ser específicas para los datos del usuario, no genéricas.` },
+};
+/** Fecha de hoy en Chile (AAAA-MM-DD): el límite diario se reinicia a medianoche de Chile. */
+const diaChile = (t = Date.now()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
+async function usoIA(db, cuenta) {
+  const hoy = diaChile(), mes = hoy.slice(0, 7);
+  const d = await db.prepare("SELECT n FROM ia_uso WHERE cuenta = ? AND dia = ?").bind(cuenta, hoy).first();
+  const m = await db.prepare("SELECT COALESCE(SUM(n), 0) AS n FROM ia_uso WHERE cuenta = ? AND dia LIKE ?").bind(cuenta, mes + "-%").first();
+  const dia = d ? d.n : 0, enMes = m ? m.n : 0;
+  return { hoy, dia, mes: enMes, limite_dia: IA_POR_DIA, limite_mes: IA_POR_MES, quedan: Math.max(0, Math.min(IA_POR_DIA - dia, IA_POR_MES - enMes)) };
+}
+function mensajeLimite(u) {
+  if (u.dia >= IA_POR_DIA) return "Alcanzaste el límite de " + IA_POR_DIA + " consultas a Claude por día. Vuelve mañana; mientras tanto se guardó el informe sin IA.";
+  return "Alcanzaste el límite de " + IA_POR_MES + " consultas a Claude de este mes. Se renueva el día 1; mientras tanto se guardó el informe sin IA.";
+}
+async function iaEstado(request, env, db) {
+  const c = await autenticar(request, db);
+  if (!c) return error(401, "Tu sesión de Mi Rutina expiró. Vuelve a entrar.");
+  return json({ activa: Boolean(env.ANTHROPIC_API_KEY), acceso: estadoDe(c, env).acceso, ...(await usoIA(db, c.id)) });
+}
+async function iaConsultar(request, env, db) {
+  const c = await autenticar(request, db);
+  if (!c) return error(401, "Tu sesión de Mi Rutina expiró. Vuelve a entrar.");
+  if (!env.ANTHROPIC_API_KEY) return error(503, "Claude todavía no está disponible en la web.");
+  if (!estadoDe(c, env).acceso) return error(402, "Los informes con Claude son parte de Mi Rutina Plus.");
+  const t = await request.text();
+  if (t.length > IA_MAX_DATOS + 2000) return error(413, "Elige menos historiales: los datos superan el máximo para Claude.");
+  let d = {}; try { d = JSON.parse(t); } catch (e) { /* inválido */ }
+  const tipo = INSTRUCCIONES_IA[d.tipo] ? d.tipo : null, datos = typeof d.datos === "string" ? d.datos.trim() : "";
+  if (!tipo || !datos) return error(400, "No hay datos para analizar.");
+  if (datos.length > IA_MAX_DATOS) return error(413, "Elige menos historiales: los datos superan el máximo para Claude.");
+  const u = await usoIA(db, c.id);
+  if (u.quedan <= 0) return json({ error: mensajeLimite(u), limite: true, ...u }, 429);
+  // Se reserva la consulta antes de llamar (dos toques seguidos no pasan el límite); si Claude falla, se devuelve.
+  await db.prepare("INSERT INTO ia_uso (cuenta, dia, n) VALUES (?, ?, 1) ON CONFLICT(cuenta, dia) DO UPDATE SET n = n + 1").bind(c.id, u.hoy).run();
+  const devolver = () => db.prepare("UPDATE ia_uso SET n = MAX(0, n - 1) WHERE cuenta = ? AND dia = ?").bind(c.id, u.hoy).run();
+  let r, j = {};
+  try {
+    r = await fetch((env.ANTHROPIC_API || "https://api.anthropic.com") + "/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model: env.ANTHROPIC_MODEL || MODELO_IA, max_tokens: IA_MAX_TOKENS, system: INSTRUCCIONES_IA[tipo].texto + REGLAS_IA,
+        messages: [{ role: "user", content: INSTRUCCIONES_IA[tipo].encabezado + "\n\n" + datos }] }),
+    });
+    j = await r.json().catch(() => ({}));
+  } catch (e) { await devolver(); return error(502, "No se pudo conectar con Claude. Intenta de nuevo en un momento."); }
+  const texto = r.ok && Array.isArray(j.content) ? j.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").trim() : "";
+  if (!texto) {
+    await devolver();
+    console.error("Claude respondió " + (r && r.status) + ": " + JSON.stringify(j).slice(0, 300));
+    return error(502, r && (r.status === 429 || r.status === 529) ? "Claude está ocupado en este momento. Intenta de nuevo en unos minutos." : "Claude no pudo responder. Intenta de nuevo en un momento.");
+  }
+  const despues = await usoIA(db, c.id);
+  return json({ texto, cortado: j.stop_reason === "max_tokens", modelo: j.model || MODELO_IA, ...despues });
+}
+
 const RUTAS = {
   "POST /api/registro": registro, "POST /api/entrar": entrar, "GET /api/estado": estadoRuta,
   "POST /api/suscribir": suscribir, "POST /api/cancelar": cancelar, "POST /api/salir": salir, "POST /api/borrar": borrar,
   "POST /api/mp/webhook": webhook,
   "POST /api/cuenta/sal": cuentaSal, "POST /api/cuenta/cred": cuentaCred,
+  "GET /api/ia": iaEstado, "POST /api/ia": iaConsultar,
   "GET /api/sync": nubeLeer, "POST /api/sync": nubeGuardar, "POST /api/sync/borrar": nubeBorrar,
 };
 
@@ -364,7 +485,8 @@ export async function onRequest({ request, env }) {
   const url = new URL(request.url), ruta = RUTAS[request.method + " " + url.pathname.replace(/\/+$/, "")];
   // Interruptor: el cobro de Plus se activa en la app solo cuando el servidor tiene base de datos y Mercado Pago.
   if (request.method === "GET" && url.pathname === "/api/config")
-    return json({ plus: Boolean(env.DB && env.MP_ACCESS_TOKEN), nube: Boolean(env.DB), precio: PRECIO, dias_prueba: DIAS_PRUEBA });
+    return json({ plus: Boolean(env.DB && env.MP_ACCESS_TOKEN), nube: Boolean(env.DB), precio: PRECIO, precio_anual: PRECIO_ANUAL, dias_prueba: DIAS_PRUEBA,
+      ia: Boolean(env.DB && env.ANTHROPIC_API_KEY) });
   if (!ruta) return error(404, "No existe.");
   if (!env.DB) return error(503, "El servidor de Mi Rutina aún no está configurado.");
   if (request.method === "POST" && !url.pathname.startsWith("/api/mp/")) {

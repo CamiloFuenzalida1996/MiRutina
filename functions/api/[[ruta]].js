@@ -19,7 +19,10 @@ const PRECIO_ANUAL = 17990;     // CLP al año (unos 2 meses gratis)
 const PLANES = { mensual: { meses: 1, precio: PRECIO }, anual: { meses: 12, precio: PRECIO_ANUAL } };
 // Claude en la web (informes de Mejoras, solo Plus): modelo económico y límite por cuenta.
 const MODELO_IA = "claude-haiku-5-5";
-const IA_POR_DIA = 3, IA_POR_MES = 30, IA_MAX_DATOS = 120000, IA_MAX_TOKENS = 4096;
+const IA_POR_DIA = 3, IA_POR_MES = 30, IA_MAX_DATOS = 120000, IA_MAX_TOKENS = 4096, IA_MAX_TOKENS_PENSANDO = 16000;
+// Los errores de Claude se responden con 424 (no 502/503): así Cloudflare no los cambia por su página de error
+// y la app muestra el mensaje.
+const ERROR_IA = 424;
 const DIAS_PRUEBA = 7;
 const DIAS_GRACIA = 3;          // margen si Mercado Pago se demora en cobrar
 const DIAS_SESION = 180;
@@ -452,21 +455,27 @@ async function iaConsultar(request, env, db) {
   // Se reserva la consulta antes de llamar (dos toques seguidos no pasan el límite); si Claude falla, se devuelve.
   await db.prepare("INSERT INTO ia_uso (cuenta, dia, n) VALUES (?, ?, 1) ON CONFLICT(cuenta, dia) DO UPDATE SET n = n + 1").bind(c.id, u.hoy).run();
   const devolver = () => db.prepare("UPDATE ia_uso SET n = MAX(0, n - 1) WHERE cuenta = ? AND dia = ?").bind(c.id, u.hoy).run();
+  // Haiku 5.5 piensa por defecto y ese razonamiento cuenta dentro de max_tokens: para un informe en texto
+  // se pide sin razonamiento. Si la API no lo acepta (400), se reintenta con razonamiento y más espacio.
+  const llamar = (pensar) => fetch((env.ANTHROPIC_API || "https://api.anthropic.com") + "/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: env.ANTHROPIC_MODEL || MODELO_IA, max_tokens: pensar ? IA_MAX_TOKENS_PENSANDO : IA_MAX_TOKENS,
+      ...(pensar ? {} : { thinking: { type: "disabled" } }),
+      system: INSTRUCCIONES_IA[tipo].texto + REGLAS_IA,
+      messages: [{ role: "user", content: INSTRUCCIONES_IA[tipo].encabezado + "\n\n" + datos }] }),
+  }).then(async (x) => ({ r: x, j: await x.json().catch(() => ({})) }));
   let r, j = {};
   try {
-    r = await fetch((env.ANTHROPIC_API || "https://api.anthropic.com") + "/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: env.ANTHROPIC_MODEL || MODELO_IA, max_tokens: IA_MAX_TOKENS, system: INSTRUCCIONES_IA[tipo].texto + REGLAS_IA,
-        messages: [{ role: "user", content: INSTRUCCIONES_IA[tipo].encabezado + "\n\n" + datos }] }),
-    });
-    j = await r.json().catch(() => ({}));
-  } catch (e) { await devolver(); return error(502, "No se pudo conectar con Claude. Intenta de nuevo en un momento."); }
+    ({ r, j } = await llamar(false));
+    if (r.status === 400) ({ r, j } = await llamar(true));
+  } catch (e) { await devolver(); return error(ERROR_IA, "No se pudo conectar con Claude. Intenta de nuevo en un momento."); }
   const texto = r.ok && Array.isArray(j.content) ? j.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").trim() : "";
   if (!texto) {
     await devolver();
-    console.error("Claude respondió " + (r && r.status) + ": " + JSON.stringify(j).slice(0, 300));
-    return error(502, r && (r.status === 429 || r.status === 529) ? "Claude está ocupado en este momento. Intenta de nuevo en unos minutos." : "Claude no pudo responder. Intenta de nuevo en un momento.");
+    console.error("Claude sin texto: status " + (r && r.status) + ", stop_reason " + (j.stop_reason || "-") + ", tipos " + (Array.isArray(j.content) ? j.content.map((b) => b.type).join("+") : "-")
+      + ", error " + JSON.stringify(j.error || null).slice(0, 200));
+    return error(ERROR_IA, r && (r.status === 429 || r.status === 529) ? "Claude está ocupado en este momento. Intenta de nuevo en unos minutos." : "Claude no pudo responder. Intenta de nuevo en un momento.");
   }
   const despues = await usoIA(db, c.id);
   return json({ texto, cortado: j.stop_reason === "max_tokens", modelo: j.model || MODELO_IA, ...despues });

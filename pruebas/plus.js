@@ -37,6 +37,8 @@ function simuladorMP(puerto) {
       if (req.method === 'POST' && u.pathname === '/v1/messages') { // Claude de mentira
         claude.push({ clave: req.headers['x-api-key'], version: req.headers['anthropic-version'], ...d });
         if (/FALLAR/.test(JSON.stringify(d.messages))) return enviar(529, { type: 'error', error: { type: 'overloaded_error', message: 'ocupado' } });
+        // Como Haiku 5.5: sin «thinking: disabled» se gasta max_tokens pensando y no escribe texto
+        if (!(d.thinking && d.thinking.type === 'disabled')) return enviar(200, { model: d.model, stop_reason: 'max_tokens', content: [{ type: 'thinking', thinking: '', signature: 'x' }] });
         return enviar(200, { model: d.model, stop_reason: 'end_turn', content: [{ type: 'text', text: 'Sube 2,5 kg en press banca la próxima sesión.' }] });
       }
       if (u.pathname === '/autorizar') {
@@ -132,9 +134,9 @@ module.exports = async (_BASE, FOTOS) => {
     x = await api('POST', '/api/ia', { tipo: 'historiales', datos: 'PERFIL: peso 80 kg\nPRESS BANCA 3x8 40 kg' }, tApi);
     const c1 = mp.claude[mp.claude.length - 1];
     ok('Claude web: responde con el texto de Claude y descuenta una consulta', x.s === 200 && /Sube 2,5 kg/.test(x.j.texto) && x.j.quedan === 2, JSON.stringify(x.j).slice(0, 160));
-    ok('Claude web: usa Haiku, la clave secreta y las instrucciones del informe', c1 && c1.model === 'claude-haiku-5-5' && c1.clave === 'sk-ant-prueba' && c1.version === '2023-06-01' && /historiales de entrenamiento/.test(c1.system) && /No inventes/.test(c1.system) && /^HISTORIAL DE SESIONES/.test(c1.messages[0].content));
+    ok('Claude web: usa Haiku sin razonamiento, la clave secreta y las instrucciones del informe', c1 && c1.model === 'claude-haiku-5-5' && c1.thinking && c1.thinking.type === 'disabled' && c1.max_tokens === 4096 && c1.clave === 'sk-ant-prueba' && c1.version === '2023-06-01' && /historiales de entrenamiento/.test(c1.system) && /No inventes/.test(c1.system) && /^HISTORIAL DE SESIONES/.test(c1.messages[0].content));
     x = await api('POST', '/api/ia', { tipo: 'rutinas', datos: 'FALLAR' }, tApi);
-    ok('Claude web: si Claude falla, avisa y no gasta la consulta', x.s === 502 && /ocupado/.test(x.j.error) && (await api('GET', '/api/ia', null, tApi)).j.quedan === 2, JSON.stringify(x.j));
+    ok('Claude web: si Claude falla, avisa (424, no un 502 que Cloudflare tape) y no gasta la consulta', x.s === 424 && /ocupado/.test(x.j.error) && (await api('GET', '/api/ia', null, tApi)).j.quedan === 2, JSON.stringify(x.j));
     x = await api('POST', '/api/ia', { tipo: 'inventado', datos: 'x' }, tApi);
     ok('Claude web: rechaza tipos de informe desconocidos', x.s === 400);
     x = await api('POST', '/api/ia', { tipo: 'rutinas', datos: 'x'.repeat(130000) }, tApi);

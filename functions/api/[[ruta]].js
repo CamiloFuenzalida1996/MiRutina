@@ -38,6 +38,11 @@ const ESQUEMA = [
   `CREATE TABLE IF NOT EXISTS intentos (clave TEXT PRIMARY KEY, n INTEGER NOT NULL, desde INTEGER NOT NULL)`,
   // Correos (solo su huella, no el correo) que ya usaron la prueba gratis, aunque borren su cuenta.
   `CREATE TABLE IF NOT EXISTS pruebas_usadas (huella TEXT PRIMARY KEY)`,
+  // Prueba gratis de Plus, una sola vez por cuenta de Mercado Pago (no por cuenta de Mi Rutina):
+  // huella = HMAC-SHA256 del correo de Mercado Pago con una clave aleatoria guardada en meta («huella_clave»).
+  // No permite volver al correo y se conserva aunque se elimine la cuenta, para que la prueba no se repita.
+  `CREATE TABLE IF NOT EXISTS pruebas_mp (huella TEXT PRIMARY KEY, creado INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS meta (clave TEXT PRIMARY KEY, valor TEXT NOT NULL)`,
   // Copia cifrada de los datos de cada cuenta (sincronización). version sube en 1 con cada cambio.
   `CREATE TABLE IF NOT EXISTS nube (cuenta TEXT PRIMARY KEY, version INTEGER NOT NULL, datos TEXT NOT NULL, actualizado INTEGER NOT NULL)`,
   // Consultas a Claude por cuenta y día (fecha de Chile), para el límite diario y mensual.
@@ -50,14 +55,17 @@ const ESQUEMA = [
 //   cod_sal / cod_hash: verificador del código de recuperación, con PBKDF2 del servidor encima
 //   plan: "mensual" o "anual" (de la suscripción vigente)
 const COLUMNAS = ["ALTER TABLE cuentas ADD COLUMN cred TEXT", "ALTER TABLE cuentas ADD COLUMN cod_sal TEXT", "ALTER TABLE cuentas ADD COLUMN cod_hash TEXT",
-  "ALTER TABLE cuentas ADD COLUMN plan TEXT"];
+  "ALTER TABLE cuentas ADD COLUMN plan TEXT",
+  // sub_huella / sub_prueba: huella del correo de pago y si la suscripción en curso trae prueba gratis;
+  // prueba_mp_hasta: fin de la prueba gratis de Mercado Pago de esta cuenta (si la usó)
+  "ALTER TABLE cuentas ADD COLUMN sub_huella TEXT", "ALTER TABLE cuentas ADD COLUMN sub_prueba INTEGER", "ALTER TABLE cuentas ADD COLUMN prueba_mp_hasta INTEGER"];
 let esquemaListo = false;
 
 // ---------------------------------------------------------------- utilidades
 const enc = new TextEncoder();
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
   status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
-const error = (status, mensaje) => json({ error: mensaje }, status);
+const error = (status, mensaje, extra = {}) => json({ error: mensaje, ...extra }, status);
 const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const b64url = (buf) => b64(buf).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -103,16 +111,28 @@ async function limpiar(db) {
     db.prepare("DELETE FROM sesiones WHERE expira < ?").bind(ahora)]);
 }
 
+/** Huella del correo de Mercado Pago: HMAC-SHA256 con una clave aleatoria propia de la base (se crea sola). */
+async function huellaCorreoPago(db, correo) {
+  await db.prepare("INSERT OR IGNORE INTO meta (clave, valor) VALUES ('huella_clave', ?)").bind(b64(aleatorio(32))).run();
+  const { valor } = await db.prepare("SELECT valor FROM meta WHERE clave = 'huella_clave'").first();
+  return hmacHex(valor, "prueba:" + String(correo).trim().toLowerCase());
+}
+const CORREO_PAGO = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
+
 // ---------------------------------------------------------------- estado de una cuenta
 function estadoDe(c, env) {
   const ahora = Date.now(), pagado = (c.pagado_hasta || 0) + (c.pagado_hasta ? DIAS_GRACIA * DIA : 0);
   const enPrueba = ahora < c.prueba_hasta, suscrito = ahora < pagado;
+  // Prueba gratis disponible: la cuenta nunca tuvo prueba (ni la antigua sin tarjeta ni la de Mercado Pago) ni pagó.
+  // Al suscribirse se revisa además que esa cuenta de Mercado Pago no la haya usado.
+  const pruebaDisponible = !(c.prueba_hasta > c.creado) && !c.prueba_mp_hasta && !c.pagado_hasta && c.sub_estado !== "authorized";
   return {
     correo: c.correo, acceso: enPrueba || suscrito,
     motivo: suscrito && c.sub_estado === "authorized" ? "suscripcion" : enPrueba ? "prueba" : suscrito ? "suscripcion" : "sin",
     hasta: Math.max(c.prueba_hasta, pagado), prueba_hasta: c.prueba_hasta,
     suscripcion: c.sub_estado || null, proximo_cobro: c.sub_estado === "authorized" ? c.proximo_cobro || null : null,
     precio: PRECIO, precio_anual: PRECIO_ANUAL, plan: c.plan || "mensual", dias_prueba: DIAS_PRUEBA, pagos: Boolean(env.MP_ACCESS_TOKEN),
+    prueba_disponible: pruebaDisponible, prueba_mp_hasta: c.prueba_mp_hasta || null,
     ia: Boolean(env.ANTHROPIC_API_KEY),
   };
 }
@@ -157,8 +177,14 @@ async function sincronizar(env, db, preId, cuentaEsperada) {
   const prox = p.next_payment_date ? Date.parse(p.next_payment_date) : null;
   let pagado = c.pagado_hasta || null;
   if (p.status === "authorized" && prox) pagado = Math.max(pagado || 0, prox);
-  await db.prepare("UPDATE cuentas SET sub_id = ?, sub_estado = ?, proximo_cobro = ?, pagado_hasta = ?, revisado = ?, plan = ? WHERE id = ?")
-    .bind(preId, String(p.status || ""), prox, pagado, Date.now(), plan, id).run();
+  // La prueba gratis queda usada por esa cuenta de Mercado Pago en cuanto Mercado Pago la autoriza.
+  let pruebaHasta = c.prueba_mp_hasta || null;
+  if (p.status === "authorized" && preId === c.sub_id && c.sub_prueba && c.sub_huella && !pruebaHasta) {
+    await db.prepare("INSERT OR IGNORE INTO pruebas_mp (huella, creado) VALUES (?, ?)").bind(c.sub_huella, Date.now()).run();
+    pruebaHasta = prox || Date.now() + DIAS_PRUEBA * DIA;
+  }
+  await db.prepare("UPDATE cuentas SET sub_id = ?, sub_estado = ?, proximo_cobro = ?, pagado_hasta = ?, revisado = ?, plan = ?, prueba_mp_hasta = ? WHERE id = ?")
+    .bind(preId, String(p.status || ""), prox, pagado, Date.now(), plan, pruebaHasta, id).run();
   return db.prepare("SELECT * FROM cuentas WHERE id = ?").bind(id).first();
 }
 async function firmaValida(request, env, url) {
@@ -251,7 +277,8 @@ async function registro(request, env, db) {
   const sal = b64(aleatorio(16)), id = crypto.randomUUID();
   const codSal = cred && d.hashCod ? b64(aleatorio(16)) : null;
   await db.prepare("INSERT INTO cuentas (id, correo, sal, hash, creado, prueba_hasta, cred, cod_sal, cod_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(id, correo, sal, await hashClave(clave, sal), ahora, usada ? ahora : ahora + DIAS_PRUEBA * DIA,
+    // La prueba gratis ya no parte sola al crear la cuenta: se inicia en Mercado Pago, una por cuenta de Mercado Pago.
+    .bind(id, correo, sal, await hashClave(clave, sal), ahora, ahora,
       cred, codSal, codSal ? await hashClave(d.hashCod, codSal) : null).run();
   await db.prepare("INSERT OR IGNORE INTO pruebas_usadas (huella) VALUES (?)").bind(huella).run();
   const c = await db.prepare("SELECT * FROM cuentas WHERE id = ?").bind(id).first();
@@ -287,32 +314,46 @@ async function suscribir(request, env, db) {
   if (await limitar(db, "suscribir:" + c.id, 10, 3600 * 1000)) return error(429, "Demasiados intentos de suscripción seguidos. Espera un rato.");
   const d = await cuerpo(request).catch(() => ({}));
   const plan = PLANES[d.plan] ? d.plan : "mensual", { meses, precio } = PLANES[plan];
+  // Correo de la cuenta de Mercado Pago (Mercado Pago exige pagar con ese mismo correo). Si la cuenta de Mi Rutina
+  // es un correo, se usa ese por defecto; si es un celular, hay que escribirlo.
+  const correoPago = normalizar(d.correo || (/@/.test(c.correo) ? c.correo : ""));
+  if (!CORREO_PAGO.test(correoPago)) return error(400, "Escribe el correo de tu cuenta de Mercado Pago.", { campo: "correo" });
   // Ya suscrito con este plan: nada que hacer. Con el otro plan: se crea la nueva y, al autorizarse, se cancela la anterior.
   if (c.sub_estado === "authorized" && (c.plan || "mensual") === plan) return json({ ya: true, ...estadoDe(c, env) });
   const ahora = Date.now(), origen = new URL(request.url).origin;
   // Si ya hay una suscripción pendiente (se abrió Mercado Pago pero no se confirmó), se reutiliza su enlace
   // cuando es del mismo plan; si es del otro, se cancela y se crea la nueva.
+  // La prueba gratis es una por cuenta de Mercado Pago: si ese correo ya la usó (aunque sea con otra cuenta de
+  // Mi Rutina), se avisa antes de crear nada y solo se sigue si la persona acepta pagar desde hoy.
+  const huella = await huellaCorreoPago(db, correoPago);
+  const conPrueba = estadoDe(c, env).prueba_disponible && !(await db.prepare("SELECT 1 FROM pruebas_mp WHERE huella = ?").bind(huella).first());
+  if (!conPrueba && estadoDe(c, env).prueba_disponible && d.esperaPrueba === true)
+    return error(409, "Esta cuenta de Mercado Pago ya usó la prueba gratis de Mi Rutina Plus. Si continúas, el primer cobro se hace hoy.", { sinPrueba: true });
   if (c.sub_id && c.sub_estado === "pending") {
     try {
       const prev = await mp(env, "GET", "/preapproval/" + encodeURIComponent(c.sub_id));
       const prevPlan = Number((prev.auto_recurring || {}).frequency) === 12 ? "anual" : "mensual";
-      if (prev && prev.status === "pending" && prev.init_point && prevPlan === plan) return json({ url: prev.init_point });
+      if (prev && prev.status === "pending" && prev.init_point && prevPlan === plan && c.sub_huella === huella && Boolean(c.sub_prueba) === conPrueba)
+        return json({ url: prev.init_point, prueba: conPrueba });
       if (prev && prev.status === "pending") await mp(env, "PUT", "/preapproval/" + encodeURIComponent(c.sub_id), { status: "cancelled" });
     } catch (e) { /* se crea una nueva */ }
   }
   // Si todavía está en su prueba (o en un mes ya pagado de una suscripción cancelada),
   // el primer cobro se programa para el día en que eso termina: nunca se cobra dos veces el mismo período.
   const inicio = new Date(Math.max(ahora + 60000, c.prueba_hasta, c.pagado_hasta || 0)).toISOString();
+  const auto = { frequency: meses, frequency_type: "months", start_date: inicio, transaction_amount: precio, currency_id: "CLP" };
+  // Con prueba: Mercado Pago registra la tarjeta y hace el primer cobro al terminar los días gratis.
+  if (conPrueba) auto.free_trial = { frequency: DIAS_PRUEBA, frequency_type: "days" };
   const p = await mp(env, "POST", "/preapproval", {
-    reason: MOTIVO_COBRO[plan], external_reference: c.id, payer_email: c.correo,
-    back_url: origen + "/?plus=volver#perfil", status: "pending",
-    auto_recurring: { frequency: meses, frequency_type: "months", start_date: inicio, transaction_amount: precio, currency_id: "CLP" },
+    reason: MOTIVO_COBRO[plan], external_reference: c.id, payer_email: correoPago,
+    back_url: origen + "/?plus=volver#perfil", status: "pending", auto_recurring: auto,
   });
   if (!p.id || !p.init_point) return error(502, "Mercado Pago no entregó el enlace de pago. Intenta de nuevo.");
   // Con una suscripción ya autorizada (cambio de plan) no se toca la vigente hasta que la nueva se autorice.
   if (c.sub_estado !== "authorized")
-    await db.prepare("UPDATE cuentas SET sub_id = ?, sub_estado = ?, revisado = ? WHERE id = ?").bind(p.id, p.status || "pending", ahora, c.id).run();
-  return json({ url: p.init_point });
+    await db.prepare("UPDATE cuentas SET sub_id = ?, sub_estado = ?, revisado = ?, sub_huella = ?, sub_prueba = ? WHERE id = ?")
+      .bind(p.id, p.status || "pending", ahora, huella, conPrueba ? 1 : 0, c.id).run();
+  return json({ url: p.init_point, prueba: conPrueba });
 }
 async function cancelar(request, env, db) {
   const c = await autenticar(request, db);

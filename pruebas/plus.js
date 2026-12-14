@@ -31,7 +31,7 @@ function simuladorMP(puerto) {
       if (u.pathname === '/pagar') { // página de pago: al pagar autoriza y vuelve a la app
         const s = subs.get(u.searchParams.get('id'));
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        return res.end(`<!doctype html><title>Mercado Pago</title><p id="monto">${s.auto_recurring.transaction_amount} ${s.auto_recurring.currency_id} · ${s.payer_email}</p>
+        return res.end(`<!doctype html><title>Mercado Pago</title><p id="monto">${s.auto_recurring.transaction_amount} ${s.auto_recurring.currency_id} · ${s.payer_email}${s.auto_recurring.free_trial ? ' · prueba ' + s.auto_recurring.free_trial.frequency + ' ' + s.auto_recurring.free_trial.frequency_type : ''}</p>
           <a id="pagar" href="/autorizar?id=${s.id}">Pagar</a>`);
       }
       if (req.method === 'POST' && u.pathname === '/v1/messages') { // Claude de mentira
@@ -43,7 +43,8 @@ function simuladorMP(puerto) {
       }
       if (u.pathname === '/autorizar') {
         const s = subs.get(u.searchParams.get('id'));
-        s.status = 'authorized'; s.next_payment_date = s.auto_recurring.start_date;
+        const ft = s.auto_recurring.free_trial; // con prueba gratis, el primer cobro es al terminarla
+        s.status = 'authorized'; s.next_payment_date = new Date(Date.parse(s.auto_recurring.start_date) + (ft ? ft.frequency * 86400000 : 0)).toISOString();
         res.writeHead(302, { Location: s.back_url }); return res.end();
       }
       enviar(404, { message: 'ruta' });
@@ -58,6 +59,11 @@ module.exports = async (_BASE, FOTOS) => {
   const pMP = await libre(), pApp = await libre(), SECRETO = 'secreto-webhook-prueba';
   const mp = simuladorMP(pMP); await new Promise((ok) => mp.srv.listen(pMP, '127.0.0.1', ok));
   const datos = fs.mkdtempSync(path.join(os.tmpdir(), 'mirutina-d1-'));
+  // Lee la base D1 local (SQLite de Wrangler) para revisar qué se guarda realmente
+  const d1Sql = async (sql) => {
+    const buscar = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? buscar(path.join(d, e.name)) : /\.sqlite$/.test(e.name) ? [path.join(d, e.name)] : []);
+    return buscar(datos).map((f) => { try { return require('child_process').execFileSync('python3', ['-I', '-c', 'import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); print(c.execute(sys.argv[2]).fetchall())', f, sql]).toString(); } catch (e) { return ''; } }).join('\n');
+  };
   const wr = spawn('npx', ['-y', 'wrangler@4.173.1', 'pages', 'dev', '.', '--port', String(pApp), '--ip', '0.0.0.0', '--d1', 'DB', '--persist-to', datos,
     '--binding', 'MP_ACCESS_TOKEN=APP_USR-prueba', 'MP_API=http://127.0.0.1:' + pMP, 'MP_WEBHOOK_SECRET=' + SECRETO,
     'ANTHROPIC_API_KEY=sk-ant-prueba', 'ANTHROPIC_API=http://127.0.0.1:' + pMP, '--show-interactive-dev-session=false'],
@@ -84,7 +90,7 @@ module.exports = async (_BASE, FOTOS) => {
     ok('Registro exige aceptar los términos', x.s === 400 && /términos/.test(x.j.error));
     x = await api('POST', '/api/registro', { correo: 'Api@Correo.cl', clave: 'ClaveSegura2026', acepta: true });
     const tApi = x.j.token;
-    ok('Registro crea la cuenta con 7 días gratis', x.s === 201 && tApi && x.j.acceso === true && x.j.motivo === 'prueba' && Math.round((x.j.prueba_hasta - Date.now()) / 86400000) === 7, JSON.stringify(x.j).slice(0, 120));
+    ok('Registro crea la cuenta sin prueba automática: la prueba se ofrece al suscribirse', x.s === 201 && tApi && x.j.acceso === false && x.j.prueba_disponible === true && x.j.prueba_hasta <= Date.now(), JSON.stringify(x.j).slice(0, 160));
     x = await api('POST', '/api/registro', { correo: 'api@correo.cl', clave: 'OtraClave2026x', acepta: true });
     ok('No permite dos cuentas con el mismo correo', x.s === 409);
     x = await api('POST', '/api/entrar', { correo: 'api@correo.cl', clave: 'Equivocada123' });
@@ -95,17 +101,18 @@ module.exports = async (_BASE, FOTOS) => {
     ok('Rechaza llamadas desde otro sitio', x.s === 403);
     x = await api('POST', '/api/suscribir', null, tApi);
     const pre = [...mp.subs.values()].find((s) => s.payer_email === 'api@correo.cl');
-    ok('Suscribir crea el cobro en Mercado Pago: $1.990 CLP mensual al mismo correo', x.s === 200 && /\/pagar\?id=/.test(x.j.url) && pre.auto_recurring.transaction_amount === 1990
+    ok('Suscribir crea el cobro en Mercado Pago: $1.990 CLP mensual al correo de la cuenta', x.s === 200 && /\/pagar\?id=/.test(x.j.url) && pre.auto_recurring.transaction_amount === 1990
       && pre.auto_recurring.currency_id === 'CLP' && pre.auto_recurring.frequency === 1 && pre.auto_recurring.frequency_type === 'months', JSON.stringify(pre && pre.auto_recurring));
-    ok('Durante la prueba, el primer cobro queda para el día en que termina', Math.abs(Date.parse(pre.auto_recurring.start_date) - (Date.now() + 7 * 86400000)) < 120000, pre.auto_recurring.start_date);
+    ok('La prueba gratis va en Mercado Pago: 7 días con tarjeta registrada', x.j.prueba === true && pre.auto_recurring.free_trial && pre.auto_recurring.free_trial.frequency === 7 && pre.auto_recurring.free_trial.frequency_type === 'days'
+      && Math.abs(Date.parse(pre.auto_recurring.start_date) - Date.now()) < 180000, JSON.stringify(pre.auto_recurring));
     const xRe = await api('POST', '/api/suscribir', null, tApi);
     ok('Si se vuelve a tocar Suscribirme con un pago pendiente, reutiliza el mismo enlace (no crea otra suscripción)',
       xRe.s === 200 && xRe.j.url === x.j.url && [...mp.subs.values()].filter((s) => s.payer_email === 'api@correo.cl').length === 1);
     // Plan anual: con un pago mensual pendiente, se cancela ese y se crea el anual
     const xA = await api('POST', '/api/suscribir', { plan: 'anual' }, tApi);
     const preA = [...mp.subs.values()].find((s) => s.payer_email === 'api@correo.cl' && s.auto_recurring.frequency === 12);
-    ok('Plan anual: $17.990 CLP cada 12 meses, con el mismo inicio tras la prueba', xA.s === 200 && preA && preA.auto_recurring.transaction_amount === 17990 && preA.auto_recurring.frequency_type === 'months'
-      && Math.abs(Date.parse(preA.auto_recurring.start_date) - (Date.now() + 7 * 86400000)) < 120000 && /anual/.test(preA.reason), JSON.stringify(preA && preA.auto_recurring));
+    ok('Plan anual: $17.990 CLP cada 12 meses, también con la prueba de 7 días', xA.s === 200 && preA && preA.auto_recurring.transaction_amount === 17990 && preA.auto_recurring.frequency_type === 'months'
+      && preA.auto_recurring.free_trial && preA.auto_recurring.free_trial.frequency === 7 && /anual/.test(preA.reason), JSON.stringify(preA && preA.auto_recurring));
     ok('Al elegir el anual, el pago mensual pendiente se cancela (nunca quedan dos)', pre.status === 'cancelled');
     x = await api('POST', '/api/suscribir', { plan: 'mensual' }, tApi);
     const pre2 = [...mp.subs.values()].find((s) => s.payer_email === 'api@correo.cl' && s.status === 'pending' && s.auto_recurring.frequency === 1);
@@ -119,6 +126,23 @@ module.exports = async (_BASE, FOTOS) => {
     x = await fetch(LOCAL + '/api/mp/webhook?data.id=' + pre2.id + '&type=subscription_preapproval', { method: 'POST', headers: { 'x-signature': firma(pre2.id, 'r2', ts), 'x-request-id': 'r2' }, body: '{}' });
     x = await api('GET', '/api/estado', null, tApi);
     ok('Webhook con firma válida activa la suscripción', x.s === 200 && x.j.suscripcion === 'authorized' && x.j.motivo === 'suscripcion' && x.j.plan === 'mensual' && x.j.proximo_cobro > Date.now(), JSON.stringify(x.j).slice(0, 160));
+    ok('Al autorizarse, la prueba queda usada: acceso hasta el primer cobro y no se ofrece otra', x.j.acceso === true && x.j.prueba_disponible === false && Math.round((x.j.prueba_mp_hasta - Date.now()) / 86400000) === 7, JSON.stringify(x.j).slice(0, 200));
+    // La prueba gratis es una por cuenta de Mercado Pago: otra cuenta de Mi Rutina con el mismo correo de pago no la repite
+    x = await api('POST', '/api/registro', { correo: 'otra.cuenta@correo.cl', clave: 'ClaveSegura2026', acepta: true });
+    const tOtra = x.j.token, subsAntes = mp.subs.size;
+    x = await api('POST', '/api/suscribir', { plan: 'mensual', correo: 'API@correo.cl', esperaPrueba: true }, tOtra);
+    ok('Otra cuenta de Mi Rutina con la misma cuenta de Mercado Pago: avisa antes y no crea nada', x.s === 409 && x.j.sinPrueba === true && /ya usó la prueba gratis/.test(x.j.error) && mp.subs.size === subsAntes, JSON.stringify(x.j));
+    x = await api('POST', '/api/suscribir', { plan: 'mensual', correo: 'api@correo.cl', esperaPrueba: false }, tOtra);
+    let ultima = [...mp.subs.values()].pop();
+    ok('Si acepta, se suscribe sin prueba y el primer cobro es hoy', x.s === 200 && x.j.prueba === false && !ultima.auto_recurring.free_trial && Math.abs(Date.parse(ultima.auto_recurring.start_date) - Date.now()) < 180000, JSON.stringify(ultima.auto_recurring));
+    x = await api('POST', '/api/suscribir', { plan: 'mensual', correo: 'carla@correo.cl', esperaPrueba: true }, tOtra);
+    ultima = [...mp.subs.values()].pop();
+    ok('Otro correo de Mercado Pago sí tiene su prueba', x.s === 200 && x.j.prueba === true && ultima.payer_email === 'carla@correo.cl' && ultima.auto_recurring.free_trial);
+    ok('Solo se guarda la huella del correo de pago, nunca el correo', await d1Sql("SELECT * FROM pruebas_mp").then((t) => /[0-9a-f]{64}/.test(t) && !/correo\.cl/.test(t)));
+    x = await api('POST', '/api/registro', { correo: '+56912345678', clave: 'ClaveSegura2026', acepta: true });
+    const tCel = x.j.token;
+    x = await api('POST', '/api/suscribir', { plan: 'mensual' }, tCel);
+    ok('Una cuenta con celular debe escribir el correo de Mercado Pago', x.s === 400 && x.j.campo === 'correo');
     // Cambio de mensual (autorizado) a anual: la mensual sigue hasta que la anual se autoriza; entonces se cancela
     x = await api('POST', '/api/suscribir', { plan: 'anual' }, tApi);
     const preB = [...mp.subs.values()].find((s) => s.payer_email === 'api@correo.cl' && s.status === 'pending' && s.auto_recurring.frequency === 12);
@@ -155,7 +179,8 @@ module.exports = async (_BASE, FOTOS) => {
     const x2 = await api('GET', '/api/estado', null, tApi);
     ok('Borrar elimina la cuenta y su sesión', x.s === 200 && x2.s === 401);
     x = await api('POST', '/api/registro', { correo: 'api@correo.cl', clave: 'ClaveSegura2026', acepta: true });
-    ok('Un correo que ya usó la prueba no recibe otra', x.s === 201 && x.j.acceso === false && x.j.prueba_usada === true);
+    const xPrueba = await api('POST', '/api/suscribir', { plan: 'mensual', esperaPrueba: true }, x.j.token);
+    ok('Borrar la cuenta y crearla de nuevo no da otra prueba (la huella se conserva)', x.s === 201 && x.j.acceso === false && xPrueba.s === 409 && xPrueba.j.sinPrueba === true, JSON.stringify(xPrueba.j));
     const sinPlus = await api('POST', '/api/ia', { tipo: 'rutinas', datos: 'x' }, x.j.token);
     ok('Claude web: sin Plus no se puede consultar', sinPlus.s === 402 && /Plus/.test(sinPlus.j.error));
     let bloqueado = false;
@@ -174,11 +199,34 @@ module.exports = async (_BASE, FOTOS) => {
     await p.waitForSelector('#codigoMostrado', { timeout: 8000 }).catch(async () => { throw new Error('No se creó la cuenta: ' + (await p.evaluate(() => [...document.querySelectorAll('.error')].map((x) => x.textContent).join(' ') + ' / ' + location.href + ' / ' + window.isSecureContext)) + ' / ' + errores.join(' | ')); });
     await p.click('[data-action=codigo-listo]'); await p.locator('.aviso-sesion #mSi').click({ timeout: 4000 }).catch(() => {});
     await p.locator('[data-tour=saltar]').click({ timeout: 4000 }).catch(() => {});
-    // Al crear el perfil, la cuenta de Mi Rutina se crea sola en la nube y empieza la prueba de Plus.
+    // Al crear el perfil, la cuenta de Mi Rutina se crea sola en la nube; la prueba de Plus se inicia en Mercado Pago.
     await p.waitForFunction(() => estado && estado.plus && estado.plus.token && Nube.vinculado(), null, { timeout: 20000 });
+    await p.evaluate(() => { location.hash = 'perfil'; render(); });
+    await p.waitForSelector('#tarjetaPlus');
+    ok('Al crear la cuenta no hay prueba automática: Perfil ofrece probar gratis', await p.evaluate(() => !Plus.activo() && estado.plus.pruebaDisponible
+      && /Prueba Mi Rutina Plus 7 días gratis/i.test(document.querySelector('#tarjetaPlus').innerText) && /registra tu tarjeta/.test(document.querySelector('#tarjetaPlus').innerText)));
+    ok('La tarjeta ofrece los dos planes', await p.locator('[data-action=plus-suscribir][data-plan=anual]').count() === 1 && /\$17\.990/.test(await p.textContent('#tarjetaPlus')));
+    await p.screenshot({ path: FOTOS + '/plus-2-prueba.png' });
+    // Con una cuenta de Mercado Pago que ya usó la prueba: avisa antes de crear nada
+    await p.click('[data-action=plus-suscribir][data-plan=mensual]');
+    ok('La ventana explica la prueba con tarjeta y pide el correo de Mercado Pago', /7 días gratis/.test(await p.textContent('#capaModal')) && /registra tu tarjeta/.test(await p.textContent('#capaModal'))
+      && await p.inputValue('#mCorreoPago') === 'atleta@correo.cl');
+    await p.fill('#mCorreoPago', 'api@correo.cl'); await p.click('#mSi');
+    await p.waitForFunction(() => /ya usó la prueba gratis/.test(document.querySelector('#mErrPago').textContent), null, { timeout: 10000 });
+    ok('Si esa cuenta de Mercado Pago ya usó la prueba, avisa y deja seguir sin prueba', await p.evaluate(() => /Continuar sin prueba gratis/.test(document.querySelector('#mSi').textContent) && /primer cobro se hace hoy/.test(document.querySelector('#plusPrueba').textContent)));
+    await p.screenshot({ path: FOTOS + '/plus-2b-prueba-usada.png' });
+    await p.click('#mNo');
+    // Suscribirse con la prueba: ventana → Mercado Pago (simulado) → pagar → volver
+    await p.click('[data-action=plus-suscribir][data-plan=mensual]');
+    await Promise.all([p.waitForURL(/\/pagar\?id=/), p.click('#mSi')]);
+    ok('Lleva a Mercado Pago con el monto, el correo y la prueba de 7 días', /1990 CLP · atleta@correo\.cl · prueba 7 days/.test(await p.textContent('#monto')));
+    await Promise.all([p.waitForURL(/127\.0\.0\.2.*#perfil/), p.click('#pagar')]);
+    await p.waitForFunction(() => estado && estado.plus && estado.plus.suscripcion === 'authorized', null, { timeout: 15000 });
+    ok('Al volver, la app muestra la prueba en curso y la fecha del primer cobro', await p.evaluate(() => !location.search && Plus.activo()
+      && /Prueba gratis del plan mensual/i.test(document.querySelector('#tarjetaPlus').innerText) && /primer cobro de \$1\.990/.test(document.querySelector('#tarjetaPlus').innerText)));
+    await p.screenshot({ path: FOTOS + '/plus-3-activa.png' });
     await p.evaluate(() => { location.hash = 'mejoras'; render(); });
     await p.waitForSelector('#formInforme');
-    ok('Al crear la cuenta empieza la prueba y Mejoras se abre', await p.evaluate(() => Plus.activo() && estado.plus.motivo === 'prueba' && estado.plus.correo === 'atleta@correo.cl'));
     // Claude en la web (con la prueba de Plus)
     await p.evaluate(() => { estado.rutinas.push({ nombre: 'PECHO', objetivo: 'FUERZA', ejercicios: [{ grupo: 'PECHO', nombre: 'PRESS BANCA', series: 3, objetivo: '8' }] }); ui.tipoInforme = 'rutinas'; guardar(); render(); });
     await p.waitForFunction(() => /Claude \(Haiku\)/.test(document.querySelector('#formInforme').innerText), null, { timeout: 10000 });
@@ -209,19 +257,8 @@ module.exports = async (_BASE, FOTOS) => {
     await p.evaluate(() => { estado.plus = window.__plus; guardar(); });
     ok('El token de la cuenta no queda en los respaldos', await p.evaluate(async () => !(await Respaldo.crear('Pesas2026Fuerte', estado)).includes(estado.plus.token)));
     await p.evaluate(() => { location.hash = 'perfil'; render(); });
-    ok('Perfil muestra los días que quedan de prueba', /quedan 7 días/.test(await p.textContent('#tarjetaPlus')));
     ok('Perfil muestra la cuenta en la nube conectada', /Tus datos están en tu cuenta/.test(await p.textContent('#tarjetaNube')));
-    await p.screenshot({ path: FOTOS + '/plus-2-prueba.png' });
-    // Suscribirse: confirmar → Mercado Pago (simulado) → pagar → volver
-    ok('La tarjeta ofrece los dos planes', await p.locator('[data-action=plus-suscribir][data-plan=anual]').count() === 1 && /\$17\.990/.test(await p.textContent('#tarjetaPlus')));
-    await p.click('[data-action=plus-suscribir][data-plan=mensual]');
-    ok('Antes de ir a pagar explica el cobro y la fecha', /1\.990 al mes/.test(await p.textContent('#capaModal')) && /primer cobro/.test(await p.textContent('#capaModal')));
-    await Promise.all([p.waitForURL(/\/pagar\?id=/), p.click('#mSi')]);
-    ok('Lleva a Mercado Pago con el monto y el correo correctos', /1990 CLP · atleta@correo\.cl/.test(await p.textContent('#monto')));
-    await Promise.all([p.waitForURL(/127\.0\.0\.2.*#perfil/), p.click('#pagar')]);
-    await p.waitForFunction(() => estado && estado.plus && estado.plus.suscripcion === 'authorized', null, { timeout: 15000 });
-    ok('Al volver, la app confirma la suscripción y limpia la dirección', await p.evaluate(() => !location.search && /plan mensual está activo/i.test(document.querySelector('#tarjetaPlus').innerText)));
-    await p.screenshot({ path: FOTOS + '/plus-3-activa.png' });
+    ok('Con el plan mensual, ofrece cambiar al anual', await p.locator('[data-action=plus-suscribir][data-cambio="1"]').count() === 1);
     // Cancelar
     await p.click('[data-action=plus-cancelar]'); await p.click('#mSi');
     await p.waitForFunction(() => estado.plus.suscripcion === 'cancelled');

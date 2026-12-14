@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-vZkXG1TpqIq9Wny/ql1EmJW8Fi6viwJqJmmD3b3K9sE=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-8g4pgpXDexxTUEBeRnIP2SyHKlCdUuQkSpmtep3sCZw=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -390,6 +390,9 @@ tr.total td{font-weight:700;background:var(--bg);color:var(--accent)}
 .lista-check label:hover{background:var(--surface-2)}
 .segmentado{display:flex;gap:6px;flex-wrap:wrap}
 /* ---------- progreso por periodo (Historial) ---------- */
+.aviso-prueba{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:var(--accent-soft);color:var(--ink);font-size:.92rem;margin:4px 0 12px}
+.aviso-prueba .ic{color:var(--accent);flex-shrink:0;margin-top:2px}
+#formSuscribir .error-campo{color:var(--err);min-height:1.2em;margin:0 0 8px;font-size:.9rem}
 .plus-lista{margin:4px 0 10px;padding-left:20px;display:grid;gap:6px;color:var(--muted)}
 .plus-lista b{color:var(--ink)}
 .records-lista{list-style:none;margin:6px 0 0;padding:0}
@@ -1026,7 +1029,7 @@ function nombreMostrar(u) {
 // hash PBKDF2, bloqueo tras 5 intentos y código de recuperación) y Java lleva
 // la sesión. Abierta en un navegador (versión de prueba) se usa WebCrypto.
 // ---------------------------------------------------------------------
-const TERMINOS_VERSION = "1.4";
+const TERMINOS_VERSION = "1.5";
 const CONTACTO_PRIVACIDAD = "mirutina344@gmail.com"; // soporte, privacidad y consultas de Mi Rutina
 const CORREO_SOPORTE = CONTACTO_PRIVACIDAD;
 /** Enlace mailto al soporte con un asunto prellenado (sin datos personales en la dirección). */
@@ -1365,7 +1368,7 @@ const LEGAL = {
       <li>Nombre, apellido, peso y altura (opcionales).</li>
       <li>Rutinas, entrenamientos, series, repeticiones y cargas.</li>
       <li>Fecha y versión de los términos que aceptaste, y cuántas consultas a Claude haces por día y mes.</li>
-      <li>Tu cuenta de Mi Rutina: tu correo o celular (para entrar), un verificador de tu contraseña y otro de tu código de recuperación (nunca la contraseña ni el código: se calculan en tu dispositivo y el servidor los vuelve a proteger con PBKDF2), la llave de tus datos <b>envuelta</b> (cifrada con tu contraseña y con tu código), la fecha de tu prueba gratis de Plus y, si te suscribes, el estado de tu suscripción (identificador de la suscripción en Mercado Pago, estado y fecha del próximo cobro).</li>
+      <li>Tu cuenta de Mi Rutina: tu correo o celular (para entrar), un verificador de tu contraseña y otro de tu código de recuperación (nunca la contraseña ni el código: se calculan en tu dispositivo y el servidor los vuelve a proteger con PBKDF2), la llave de tus datos <b>envuelta</b> (cifrada con tu contraseña y con tu código), la fecha de tu prueba gratis de Plus y, si te suscribes, una huella cifrada (HMAC-SHA256) del correo de tu cuenta de Mercado Pago (no se puede obtener el correo desde ella; sirve solo para que la prueba gratis se use una vez por cuenta de Mercado Pago), el estado de tu suscripción (identificador de la suscripción en Mercado Pago, estado y fecha del próximo cobro).</li>
       <li>Una copia <b>cifrada</b> de tus rutinas, historial, resúmenes, informe de Mi Coach y datos de perfil (nombre, apellido, peso, altura), con la fecha de su último cambio, para que aparezcan en todos tus dispositivos. Se cifra en tu dispositivo antes de enviarse y el servidor nunca recibe la llave: no podemos leerla. Tu contraseña, tu código de recuperación y el entrenamiento en curso no se envían.</li>
     <p>El peso, la altura y los entrenamientos pueden considerarse datos relativos a la salud (datos sensibles). Por eso pedimos tu consentimiento expreso y separado.</p>
     <h4>3. Para qué</h4><p>Registrar tus rutinas e historial, mostrar estadísticas, generar informes de mejoras, proteger tu perfil, mantener tu cuenta para que entres desde cualquier dispositivo con tus mismos datos y, si te suscribes, gestionar tu prueba gratis y tu suscripción a Mi Rutina Plus. No usamos tus datos para publicidad, no los vendemos y no creamos perfiles comerciales. Base legal: tu consentimiento y la prestación del servicio que solicitas.</p>
@@ -1376,7 +1379,7 @@ const LEGAL = {
       <li>Claude (Anthropic, Estados Unidos): solo cuando tú pides un informe con Claude en Mejoras (Mi Rutina Plus). Se envían tu peso, altura, rutinas e historiales elegidos; nunca tu nombre, correo ni celular. En la web y en el celular la consulta pasa por el servidor de Mi Rutina (Cloudflare), que la reenvía a Claude y no guarda su contenido: solo cuenta cuántas consultas haces por día. Es una transferencia internacional que ocurre solo con tu acción en cada consulta.</li>
       <li>Estadísticas de visitas (solo en la versión web): Cloudflare Web Analytics cuenta las visitas de forma anónima (páginas vistas, país, tipo de dispositivo y navegador), sin cookies ni identificadores. Nunca recibe tu nombre, correo, celular ni tus entrenamientos.</li>
       <li>Nadie más, salvo obligación legal o requerimiento de una autoridad competente. No vendemos ni compartimos tus datos con terceros, y la app no muestra publicidad.</li></ul>
-    <h4>5. Conservación</h4><p>Mientras mantengas tu perfil. Si lo eliminas, se borran de inmediato tus datos y tu contraseña de este dispositivo. Tu cuenta de Mi Rutina y su copia cifrada se conservan mientras mantengas tu perfil; si lo eliminas (Perfil → Eliminar mi perfil) se cancela tu suscripción a Plus, si la tienes, y se borran del servidor tu cuenta, sus verificadores, tu suscripción y la copia de tus datos. En tus otros dispositivos queda solo lo que ya tengan guardado, hasta que también lo elimines ahí. Solo guardamos un código irreversible (hash) de tu correo para que la prueba gratis se use una vez por persona. Los pasos están en la página «Eliminar mis datos» del sitio (eliminar-datos.html).</p>
+    <h4>5. Conservación</h4><p>Mientras mantengas tu perfil. Si lo eliminas, se borran de inmediato tus datos y tu contraseña de este dispositivo. Tu cuenta de Mi Rutina y su copia cifrada se conservan mientras mantengas tu perfil; si lo eliminas (Perfil → Eliminar mi perfil) se cancela tu suscripción a Plus, si la tienes, y se borran del servidor tu cuenta, sus verificadores, tu suscripción y la copia de tus datos. En tus otros dispositivos queda solo lo que ya tengan guardado, hasta que también lo elimines ahí. Solo conservamos, si usaste la prueba gratis de Plus, una huella cifrada (HMAC-SHA256) del correo de tu cuenta de Mercado Pago, de la que no se puede obtener el correo, para que la prueba no se repita; y, de las cuentas anteriores a este cambio, un código irreversible (hash) del correo o celular con el que se usó la prueba antigua. Los pasos están en la página «Eliminar mis datos» del sitio (eliminar-datos.html).</p>
     <h4>6. Seguridad</h4><ul>
       <li>Tus datos se guardan <b>cifrados (AES-256)</b> con una llave propia de tu perfil, que solo se abre con tu contraseña o tu código de recuperación. Ni otras personas que usen el mismo dispositivo ni quien copie los archivos pueden leerlos.</li>
       <li>Tu correo o celular no queda escrito a la vista: el perfil se identifica con un código irreversible (hash).</li>
@@ -1401,8 +1404,8 @@ const LEGAL = {
     <h4>8. Responsabilidad</h4><p>En la medida que la ley lo permita, no respondemos por lesiones derivadas de aplicar sugerencias sin supervisión profesional ni por pérdidas de datos causadas por fallas de tu dispositivo. Nada de esto limita tus derechos como consumidor bajo la Ley 19.496.</p>
     <h4 id="plus">9. Mi Rutina Plus (suscripción)</h4><ul>
       <li><b>Qué incluye:</b> Mi Coach (sugerencias al entrenar), Mejoras (informes sobre tus rutinas e historiales, con Claude dentro del límite de consultas), gráficos de progreso por ejercicio y por grupo muscular, y exportar tu historial e informes a PDF y Excel.</li>
-      <li><b>Prueba gratis:</b> 7 días desde que se crea tu cuenta de Mi Rutina, sin tarjeta. Una prueba por correo o celular.</li>
-      <li><b>Planes y cobro:</b> plan mensual de $1.990 al mes o plan anual de $17.990 al año, cobrados por Mercado Pago con renovación automática (cada mes o cada año) hasta que canceles. Si te suscribes durante la prueba, el primer cobro se hace el día en que termina.</li>
+      <li><b>Prueba gratis:</b> 7 días, que se inician al suscribirte en Mercado Pago: Mercado Pago registra tu tarjeta y el primer cobro se hace al terminar la prueba; si cancelas antes, no pagas nada. La prueba gratis es una sola por cuenta de Mercado Pago, aunque crees otra cuenta de Mi Rutina; si esa cuenta de Mercado Pago ya la usó, la app te avisa antes de suscribirte. Quienes ya tenían la prueba anterior (sin tarjeta) la conservan hasta que termine.</li>
+      <li><b>Planes y cobro:</b> plan mensual de $1.990 al mes o plan anual de $17.990 al año, cobrados por Mercado Pago con renovación automática (cada mes o cada año) hasta que canceles. Si te suscribes durante una prueba, el primer cobro se hace el día en que termina.</li>
       <li><b>Cambiar al plan anual:</b> tu plan mensual sigue hasta que confirmes el anual en Mercado Pago; entonces se cancela el mensual y el primer cobro anual se hace al terminar el mes ya pagado. Nunca se cobran los dos por el mismo período.</li>
       <li><b>Cancelar:</b> cuando quieras, en Perfil → Mi Rutina Plus → Cancelar suscripción (o desde Mercado Pago). No habrá más cobros y mantienes el acceso hasta el final del período ya pagado (mes o año). Los períodos ya cobrados no se reembolsan por partes, salvo lo que disponga la ley.</li>
       <li><b>Pagos rechazados:</b> si Mercado Pago no logra cobrar, el acceso a Plus se suspende tres días después de la fecha de cobro, hasta que el pago se regularice.</li>
@@ -1586,6 +1589,53 @@ const Respaldo = (() => {
   const resumen = (e) => e.rutinas.length + " rutina(s) y " + e.historial.length + " entrenamiento(s)";
   return { crear, descifrar, leer, sanear, resumen, textoDe };
 })();
+/**
+ * Suscribirse a Plus: pide el correo de la cuenta de Mercado Pago (Mercado Pago exige pagar con ese correo) y explica
+ * la prueba gratis, que se inicia en Mercado Pago con tarjeta y es una sola por cuenta de Mercado Pago. Si ese correo
+ * ya la usó, el servidor avisa antes de crear nada y la persona decide si sigue pagando desde hoy.
+ */
+function ventanaSuscribir(plan, cambio) {
+  const p = Plus.cuenta(); if (!p) return;
+  const precio = Plus.precioTexto(plan), periodo = plan === "anual" ? "al año" : "al mes", ahora = Date.now();
+  let conPrueba = p.pruebaDisponible && !cambio, enviando = false;
+  const enPruebaAntigua = ahora < p.pruebaHasta;
+  const explicacion = () => cambio ? "Tu plan mensual sigue igual hasta que confirmes el anual en Mercado Pago; al confirmarlo se cancela el mensual y el primer cobro anual será al terminar el mes que ya pagaste."
+    : conPrueba ? `Tienes ${Plus.DIAS_PRUEBA} días gratis: Mercado Pago registra tu tarjeta y no cobra nada hasta que terminen. Si cancelas antes, no pagas nada. La prueba es una sola por cuenta de Mercado Pago.`
+    : enPruebaAntigua ? "El primer cobro será el " + fechaCorta(p.pruebaHasta) + ", al terminar tu prueba."
+    : "El primer cobro se hace hoy.";
+  const capa = $("#capaModal");
+  capa.innerHTML = `<div class="velo" role="dialog" aria-modal="true" aria-labelledby="modalTit"><form class="modal" id="formSuscribir" novalidate>
+    <h3 id="modalTit">${cambio ? "Cambiar al plan anual" : "Plan " + plan + " de Mi Rutina Plus"}</h3>
+    <p class="muted">Pagarás <b>${precio} ${periodo}</b> con Mercado Pago, con renovación automática. Cancelas cuando quieras.</p>
+    <p class="aviso-prueba" id="plusPrueba">${conPrueba ? ic("check") : ""}${esc(explicacion())}</p>
+    <div class="campo"><label for="mCorreoPago">Correo de tu cuenta de Mercado Pago</label>
+      <input id="mCorreoPago" type="email" autocomplete="email" maxlength="254" value="${esc(/@/.test(p.correo || "") ? p.correo : "")}" required aria-describedby="mCorreoAyuda">
+      <span class="ayuda" id="mCorreoAyuda">Mercado Pago exige pagar con el mismo correo de tu cuenta de Mercado Pago.</span></div>
+    <p class="error-campo" id="mErrPago" role="alert"></p>
+    <div class="acciones" style="justify-content:flex-end"><button type="button" id="mNo">Cancelar</button>
+    <button type="submit" id="mSi" class="primario">${ic("check")}Ir a Mercado Pago</button></div></form></div>`;
+  const cerrar = () => { capa.innerHTML = ""; document.removeEventListener("keydown", tecla); };
+  const tecla = (e) => { if (e.key === "Escape" && !enviando) cerrar(); };
+  document.addEventListener("keydown", tecla);
+  $("#mNo").onclick = cerrar;
+  const correo = $("#mCorreoPago"); (correo.value ? $("#mSi") : correo).focus();
+  $("#formSuscribir").onsubmit = async (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const err = $("#mErrPago"), boton = $("#mSi"), valor = correo.value.trim();
+    err.textContent = ""; correo.removeAttribute("aria-invalid");
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(valor)) { err.textContent = "Escribe el correo de tu cuenta de Mercado Pago."; correo.setAttribute("aria-invalid", "true"); correo.focus(); return; }
+    enviando = true; boton.disabled = true;
+    try {
+      if (!(await Plus.suscribir(plan, valor, conPrueba))) { cerrar(); render(); aviso("Tu suscripción ya está activa."); }
+    } catch (x) {
+      if (x.sinPrueba) { // esa cuenta de Mercado Pago ya usó la prueba: se avisa y la persona decide
+        conPrueba = false; const t = explicacion(); $("#plusPrueba").textContent = "Sin prueba gratis: " + t.charAt(0).toLowerCase() + t.slice(1);
+        boton.innerHTML = ic("check") + "Continuar sin prueba gratis";
+      }
+      err.textContent = x.message; if (x.campo === "correo") { correo.setAttribute("aria-invalid", "true"); correo.focus(); }
+    } finally { enviando = false; boton.disabled = false; }
+  };
+}
 function pedirClave({ titulo, texto, ok, etiqueta = "Tu contraseña", peligro = true, max = 64 }) {
   return new Promise((resolve) => {
     const capa = $("#capaModal");
@@ -1780,7 +1830,8 @@ function render() {
       aviso("Volviste de Mercado Pago. Estamos confirmando tu suscripción…");
       // Mercado Pago puede tardar unos segundos en confirmar: se revisa varias veces.
       const intentar = (n) => Plus.revisar(true).then(() => {
-        if (Plus.cuenta()?.suscripcion === "authorized") aviso("¡Tu suscripción a Mi Rutina Plus está activa!");
+        const pc = Plus.cuenta();
+        if (pc?.suscripcion === "authorized") aviso(Date.now() < pc.pruebaMpHasta ? "¡Empezó tu prueba gratis de Mi Rutina Plus! El primer cobro será el " + fechaCorta(pc.pruebaMpHasta) + "." : "¡Tu suscripción a Mi Rutina Plus está activa!");
         else if (n > 0) setTimeout(() => intentar(n - 1), 6000);
       });
       setTimeout(() => intentar(4), 1500);
@@ -2834,6 +2885,7 @@ const Plus = (() => {
   /** Estado de la cuenta tal como lo informa el servidor. */
   const armar = (j, token) => ({ token: token || (d() && d().token) || null, correo: String(j.correo || ""), acceso: !!j.acceso, motivo: String(j.motivo || "sin"),
     hasta: Number(j.hasta) || 0, pruebaHasta: Number(j.prueba_hasta) || 0, suscripcion: j.suscripcion || null,
+    pruebaDisponible: j.prueba_disponible === true, pruebaMpHasta: Number(j.prueba_mp_hasta) || 0,
     proximoCobro: Number(j.proximo_cobro) || null, pagos: j.pagos !== false, plan: j.plan === "anual" ? "anual" : "mensual", revisado: Date.now() });
   /** Guarda lo que informa el servidor; devuelve true si cambió algo visible. */
   function guardarEstado(j, token) {
@@ -2862,7 +2914,7 @@ const Plus = (() => {
     },
     async registrar(correo, clave, acepta) { const j = await api("POST", "/api/registro", { correo, clave, acepta }); guardarEstado(j, j.token); return j; },
     async entrar(correo, clave) { const j = await api("POST", "/api/entrar", { correo, clave }); guardarEstado(j, j.token); return j; },
-    async suscribir(plan) { const j = await api("POST", "/api/suscribir", { plan: plan === "anual" ? "anual" : "mensual" }); if (j.url) { location.href = j.url; return true; } guardarEstado(j); return false; },
+    async suscribir(plan, correo, esperaPrueba) { const j = await api("POST", "/api/suscribir", { plan: plan === "anual" ? "anual" : "mensual", correo, esperaPrueba }); if (j.url) { location.href = j.url; return true; } guardarEstado(j); return false; },
     async cancelar() { guardarEstado(await api("POST", "/api/cancelar")); },
     async salir() { try { await api("POST", "/api/salir"); } catch (e) { /* igual se cierra aquí */ } estado.plus = null; delete estado.sync; guardar(); },
     async borrar(clave) { await api("POST", "/api/borrar", { clave }); estado.plus = null; delete estado.sync; guardar(); },
@@ -2901,7 +2953,7 @@ const Nube = (() => {
       status = r.status; texto = await r.text();
     }
     let j = {}; try { j = texto ? JSON.parse(texto) : {}; } catch (e) { /* sin cuerpo */ }
-    if (status < 200 || status >= 300) { const e = new Error(j.error || "Mi Rutina no respondió (" + status + "). Intenta de nuevo."); e.status = status; throw e; }
+    if (status < 200 || status >= 300) { const e = new Error(j.error || "Mi Rutina no respondió (" + status + "). Intenta de nuevo."); e.status = status; e.sinPrueba = Boolean(j.sinPrueba); e.campo = j.campo || null; throw e; }
     return j;
   }
   function pedirConfig() {
@@ -3263,7 +3315,7 @@ function htmlPlus(enMejoras) {
     <li><b>Exportar:</b> tu historial y tus informes a PDF y Excel.</li></ul>`;
   if (!p || !p.token) return `<div class="card plus-card" id="tarjetaPlus"><p class="eyebrow con-ic">${ic("bulb")}Mi Rutina Plus</p>
     <h3>${enMejoras ? "Mejoras es parte de Mi Rutina Plus" : "Prueba Mi Rutina Plus"}</h3>${que}
-    <p class="muted">Al conectar tu cuenta de Mi Rutina tienes <b>${Plus.DIAS_PRUEBA} días gratis</b>, sin tarjeta. Después, <b>${planes}</b> con Mercado Pago; cancelas cuando quieras.</p>
+    <p class="muted">Conecta tu cuenta de Mi Rutina y suscríbete con Mercado Pago: <b>${planes}</b>, con <b>${Plus.DIAS_PRUEBA} días gratis</b> la primera vez (una prueba por cuenta de Mercado Pago). Cancelas cuando quieras.</p>
     <div class="acciones"><button class="primario" data-action="nube-conectar">${ic("check")}Conectar mi cuenta</button></div></div>`;
   const dias = Math.max(0, Math.ceil((p.pruebaHasta - ahora) / 86400000));
   const suscribir = (prefijo) => p.pagos
@@ -3273,7 +3325,9 @@ function htmlPlus(enMejoras) {
   let titulo, texto, botones, extra = "";
   if (p.motivo === "suscripcion" && p.suscripcion === "authorized") {
     titulo = "Tu plan " + plan + " está activo";
-    texto = `Tienes todo Mi Rutina Plus. ${p.proximoCobro ? (p.proximoCobro > p.pruebaHasta && ahora < p.pruebaHasta ? "Tu prueba sigue hasta el " + fechaCorta(p.pruebaHasta) + "; el primer cobro de " + precio + " será el " : "Próximo cobro de " + precio + ": ") + fechaCorta(p.proximoCobro) + "." : ""}`;
+    const finPrueba = ahora < p.pruebaMpHasta ? p.pruebaMpHasta : ahora < p.pruebaHasta ? p.pruebaHasta : 0;
+    if (finPrueba) titulo = "Prueba gratis del plan " + plan;
+    texto = `Tienes todo Mi Rutina Plus. ${p.proximoCobro ? (finPrueba && p.proximoCobro >= finPrueba - 86400000 ? "Tu prueba gratis sigue hasta el " + fechaCorta(finPrueba) + "; el primer cobro de " + precio + " será el " : "Próximo cobro de " + precio + ": ") + fechaCorta(p.proximoCobro) + "." : ""}${finPrueba ? " Si cancelas antes, no pagas nada." : ""}`;
     botones = (plan === "mensual" && p.pagos ? `<button class="primario" data-action="plus-suscribir" data-plan="anual" data-cambio="1">${ic("check")}Cambiar a anual: ${anual}</button>` : "")
       + `<button class="peligro" data-action="plus-cancelar">Cancelar suscripción</button>`;
     if (plan === "mensual") extra = `<p class="ayuda">Con el plan anual pagas ${anual} al año: unos 2 meses gratis comparado con ${mensual} al mes.</p>`;
@@ -3285,9 +3339,13 @@ function htmlPlus(enMejoras) {
     titulo = `Prueba gratis: te ${dias === 1 ? "queda 1 día" : "quedan " + dias + " días"}`;
     texto = `Hasta el ${fechaCorta(p.pruebaHasta)} tienes Mi Rutina Plus sin costo. Si te suscribes ahora, el primer cobro será ese día: ${planes}.`;
     botones = suscribir("Plan ");
+  } else if (p.pruebaDisponible && p.suscripcion !== "pending") {
+    titulo = `Prueba Mi Rutina Plus ${Plus.DIAS_PRUEBA} días gratis`;
+    texto = `Elige tu plan (${planes}). Mercado Pago registra tu tarjeta y no cobra nada hasta que terminen los ${Plus.DIAS_PRUEBA} días; si cancelas antes, no pagas nada. La prueba es una sola por cuenta de Mercado Pago.`;
+    botones = suscribir("Probar gratis el plan ");
   } else {
-    titulo = p.suscripcion === "pending" ? "Tu suscripción aún no se confirma" : p.pruebaHasta && ahora >= p.pruebaHasta && !p.suscripcion ? "Tu prueba gratis terminó" : "Tu suscripción no está activa";
-    texto = p.suscripcion === "pending" ? "Si ya pagaste en Mercado Pago, toca «Revisar estado» en un momento." : `Suscríbete para seguir usando Mi Rutina Plus: ${planes}.`;
+    titulo = p.suscripcion === "pending" ? "Tu suscripción aún no se confirma" : !p.suscripcion ? "Tu prueba gratis terminó" : "Tu suscripción no está activa";
+    texto = p.suscripcion === "pending" ? "Si ya pagaste en Mercado Pago, toca «Revisar estado» en un momento." : `Suscríbete para usar Mi Rutina Plus: ${planes}.`;
     botones = suscribir("Plan ");
   }
   return `<div class="card plus-card${p.acceso ? " activo" : ""}" id="tarjetaPlus"><p class="eyebrow con-ic">${ic("bulb")}Mi Rutina Plus · ${esc(p.correo)}</p>
@@ -3338,7 +3396,7 @@ function ventanaPlus(modo) {
   const capa = $("#capaModal"), registro = modo === "registro", correo = (estado.usuario && estado.usuario.correo) || "";
   capa.innerHTML = `<div class="velo" role="dialog" aria-modal="true" aria-labelledby="modalTit"><form class="modal" id="formPlus" novalidate>
     <h3 id="modalTit">${registro ? "Prueba gratis de Mi Rutina Plus" : "Entrar a Mi Rutina Plus"}</h3>
-    <p class="muted">${registro ? `Crea tu cuenta Plus: ${Plus.DIAS_PRUEBA} días gratis de Mi Coach y Mejoras, sin tarjeta. Tus entrenamientos siguen en este teléfono; solo suben a la nube si activas la sincronización, y van cifrados con tu contraseña de Plus.` : "Usa el correo y la contraseña de tu cuenta Plus."}</p>
+    <p class="muted">${registro ? `Crea tu cuenta Plus: ${Plus.DIAS_PRUEBA} días gratis al suscribirte con Mercado Pago (una prueba por cuenta de Mercado Pago). Tus entrenamientos siguen en este teléfono; solo suben a la nube si activas la sincronización, y van cifrados con tu contraseña de Plus.` : "Usa el correo y la contraseña de tu cuenta Plus."}</p>
     <div class="campo"><label for="plCorreo">Correo</label><input id="plCorreo" type="email" inputmode="email" autocomplete="username" maxlength="120" value="${esc(correo)}"></div>
     ${campoClave("plClave", registro ? "Crea una contraseña para Plus" : "Contraseña de Plus", registro ? "new-password" : "current-password", registro ? "Mínimo 10 caracteres. Puede ser la misma de Mi Rutina." : "")}
     ${registro ? `<label class="check arriba"><input type="checkbox" id="plAcepta"><span>Acepto los <a href="terminos.html#plus" target="_blank" rel="noopener">términos de Mi Rutina Plus</a>: prueba gratis de ${Plus.DIAS_PRUEBA} días; si me suscribo, ${Plus.precioTexto()} al mes con renovación automática en Mercado Pago, y puedo cancelar cuando quiera.</span></label>` : ""}
@@ -3362,7 +3420,7 @@ function ventanaPlus(modo) {
     try {
       const j = registro ? await Plus.registrar(c, k, true) : await Plus.entrar(c, k);
       cerrar(); render();
-      aviso(registro ? (j.prueba_usada ? "Cuenta creada. Este correo ya usó su prueba gratis: suscríbete para usar Mi Coach y Mejoras." : "¡Listo! Tienes " + Plus.DIAS_PRUEBA + " días gratis de Mi Coach y Mejoras.") : "Entraste a Mi Rutina Plus.");
+      aviso(registro ? "Cuenta creada. Elige un plan para empezar tus " + Plus.DIAS_PRUEBA + " días gratis." : "Entraste a Mi Rutina Plus.");
     } catch (x) { $("#errPlus").textContent = x.message; boton.disabled = false; }
   };
   ($("#plCorreo").value ? $("#plClave") : $("#plCorreo")).focus();
@@ -4033,15 +4091,7 @@ const acciones = {
   "plus-registro": () => ventanaPlus("registro"),
   "plus-entrar": () => ventanaPlus("entrar"),
   "plus-revisar": async (b) => { b.disabled = true; await Plus.revisar(true); render(); aviso(Plus.activo() ? "Mi Rutina Plus está activo." : "Revisamos tu cuenta Plus."); },
-  "plus-suscribir": async (b) => {
-    const p = Plus.cuenta(), enPrueba = p && Date.now() < p.pruebaHasta, plan = b.dataset.plan === "anual" ? "anual" : "mensual";
-    const cambio = b.dataset.cambio === "1", precio = Plus.precioTexto(plan), periodo = plan === "anual" ? "al año" : "al mes";
-    const cuando = cambio ? "Tu plan mensual sigue igual hasta que confirmes el anual en Mercado Pago; al confirmarlo se cancela el mensual y el primer cobro anual será al terminar el mes que ya pagaste. "
-      : enPrueba ? "El primer cobro será el " + fechaCorta(p.pruebaHasta) + ", al terminar tu prueba. " : "";
-    if (!(await confirmar({ titulo: cambio ? "Cambiar al plan anual" : "Plan " + plan + " de Mi Rutina Plus", texto: "Pagarás " + precio + " " + periodo + " con Mercado Pago, con renovación automática. " + cuando + "Usa en Mercado Pago el mismo correo de tu cuenta (" + (p ? p.correo : "") + "). Puedes cancelar cuando quieras.", ok: "Ir a Mercado Pago" }))) return;
-    b.disabled = true;
-    try { if (!(await Plus.suscribir(plan))) { render(); aviso("Tu suscripción ya está activa."); } } catch (x) { b.disabled = false; aviso(x.message); }
-  },
+  "plus-suscribir": (b) => ventanaSuscribir(b.dataset.plan === "anual" ? "anual" : "mensual", b.dataset.cambio === "1"),
   "plus-cancelar": async () => {
     if (!(await confirmar({ titulo: "¿Cancelar tu suscripción?", texto: "No habrá más cobros. Mantienes Mi Rutina Plus hasta el final del período ya pagado.", ok: "Cancelar suscripción", peligro: true }))) return;
     try { await Plus.cancelar(); render(); aviso("Suscripción cancelada. No habrá más cobros."); } catch (x) { aviso(x.message); }

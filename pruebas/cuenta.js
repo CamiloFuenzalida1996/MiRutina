@@ -44,7 +44,7 @@ module.exports = async (_BASE, FOTOS) => {
     ok('Rechaza una credencial con formato inválido', x.s === 400, x.s);
     x = await api('POST', '/api/registro', { correo: 'api@correo.cl', clave: c1.clave, acepta: true, hashCod: c1.hashCod, cred: c1.cred });
     const t = x.j.token;
-    ok('Crea la cuenta en la nube (con la prueba de Plus)', x.s === 201 && t && x.j.acceso === true, x.s);
+    ok('Crea la cuenta en la nube (la prueba de Plus se ofrece al suscribirse)', x.s === 201 && t && x.j.acceso === false && x.j.prueba_disponible === true, x.s);
     x = await api('POST', '/api/cuenta/sal', { correo: 'api@correo.cl' });
     ok('Entrega las sales (no secretas) para calcular el verificador', x.j.existe && x.j.nube && x.j.sal === c1.cred.sal && x.j.it === 100000 && x.j.salCod === c1.cred.salCod && !('llaveClave' in x.j));
     x = await api('POST', '/api/entrar', { correo: 'api@correo.cl', clave: verif('Clave2026api', c1.cred.sal, 100000) });

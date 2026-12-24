@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-4pGxAkgCfQk4iP6ZoidWAfha/sRY6rk3kuhl2Nf4oy4=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-RhSpBlHA97aqneSdHdlyf9826EnLKNJbWLYQlnPK+fw=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a0a0a">
-<meta name="description" content="Crea tus rutinas, registra tus entrenamientos y recibe mejoras. Nunca es tarde para empezar un nuevo entrenamiento.">
+<meta name="description" content="Crea tus rutinas, registra tus entrenamientos y recibe mejoras. Nunca es tarde para comenzar a entrenar. ¡Tú puedes!">
 <link rel="icon" href="iconos/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="iconos/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
@@ -1802,7 +1802,7 @@ const IC = {
   ojoNo: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
 };
 const ic = (k) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
-const MARCA_TXT = '<span class="marca-txt"><span class="marca-nombre">Mi <b>Rutina</b></span><small class="lema">Nunca es tarde para empezar un nuevo entrenamiento</small></span>';
+const MARCA_TXT = '<span class="marca-txt"><span class="marca-nombre">Mi <b>Rutina</b></span><small class="lema">Nunca es tarde para comenzar a entrenar. ¡Tú puedes!</small></span>';
 const pesa = (cls) => `<span class="pesa ${cls}" aria-hidden="true">${LOGO}</span>`;
 const SECCIONES = [["inicio", "Inicio"], ["entrenar", "Entrenar"], ["rutinas", "Rutinas"], ["historial", "Historial"], ["mejoras", "Mejoras"], ["perfil", "Perfil"]];
 const icono = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS[k]}</svg>`;
@@ -3673,7 +3673,7 @@ const Portada = (() => {
   <section class="row g-4 g-lg-5 align-items-center" aria-labelledby="tituloPortada">
     <div class="col-lg-7 d-flex flex-column gap-4">
       <div class="acceso-marca">${pesa("")}<div><strong>Mi <b>Rutina</b></strong><small>Tu cuaderno de entrenamiento, en el bolsillo</small></div></div>
-      <h1 id="tituloPortada">Nunca es tarde para empezar <span class="acento">un nuevo entrenamiento</span></h1>
+      <h1 id="tituloPortada">Nunca es tarde para comenzar a entrenar. <span class="acento">¡Tú puedes!</span></h1>
       <p class="bajada">Mi Rutina es la app inteligente para gestionar tus entrenamientos con total autonomía. Nadie te dice qué hacer ni qué no: tú sigues tus propios objetivos. Crea tus rutinas, anota cada serie con sus repeticiones, anota tus pesos y revisa tu progreso mensual, semanal o diario según tu preferencia. Y si quieres un empujón extra, activa <b>Mi Coach</b>, el agente que analiza tus registros y te sugiere cómo potenciar tus ganancias.</p>
       <div class="d-flex flex-wrap gap-2">
         <span class="sello">${emo("🔒")}Datos cifrados</span><span class="sello">${emo("📶")}Funciona sin internet</span>
@@ -3885,7 +3885,7 @@ const Tour = (() => {
 })();
 function vistaAcceso() {
   const a = ui.acceso;
-  const marca = `<div class="acceso-marca">${pesa("")}<div><strong>Mi <b>Rutina</b></strong><small>Nunca es tarde para empezar un nuevo entrenamiento</small></div></div>`;
+  const marca = `<div class="acceso-marca">${pesa("")}<div><strong>Mi <b>Rutina</b></strong><small>Nunca es tarde para comenzar a entrenar. ¡Tú puedes!</small></div></div>`;
   const contacto = a ? esc(a.ident.valor ? (a.ident.tipo === "correo" ? a.ident.valor : formatoCelular(a.ident.valor)) : (a.ident.mascara || "")) : "";
   const usuarioOculto = a && a.ident.valor ? `<input type="text" autocomplete="username" value="${esc(a.ident.valor)}" hidden>` : "";
   const error = `<p class="error" id="errAcceso" role="alert">${esc(a?.error || "")}</p>`;

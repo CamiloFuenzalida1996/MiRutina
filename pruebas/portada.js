@@ -11,7 +11,8 @@ module.exports = async (BASE, FOTOS) => {
   p.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
   await p.goto(BASE + '/'); await p.waitForSelector('#vista > *');
 
-  ok('La portada presenta la app', (await p.textContent('#tituloPortada')).includes('Nunca es tarde'));
+  ok('La portada presenta la app con el lema nuevo', (await p.textContent('#tituloPortada')).trim() === 'Nunca es tarde para comenzar a entrenar. ¡Tú puedes!');
+  ok('El lema antiguo ya no aparece', !(await p.content()).includes('nuevo entrenamiento'));
   ok('La presentación habla de autonomía y de Mi Coach', await p.evaluate(() => { const t = document.querySelector('.bajada').textContent; return t.includes('total autonomía') && t.includes('Mi Coach') && !t.includes('libreta'); }));
   ok('El formulario de acceso está junto a la presentación', await p.isVisible('#formAcceso'));
   ok('Solo se ofrece la descarga para Android (no hay versión para Windows)', await p.locator('a[href*="Windows"], a[href$=".zip"]').count() === 0 && (await p.textContent('body')).includes('Android'));

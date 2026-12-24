@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-8g4pgpXDexxTUEBeRnIP2SyHKlCdUuQkSpmtep3sCZw=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-4pGxAkgCfQk4iP6ZoidWAfha/sRY6rk3kuhl2Nf4oy4=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -1824,6 +1824,7 @@ function render() {
   $("#app").classList.toggle("sin-sesion", !estado);
   if (!estado) { Tour.cerrar(); $("#nav").innerHTML = ""; $("#descargaMovil").hidden = true; v.innerHTML = Mudanza.html() + vistaAcceso(); $(".acceso form input:not([type=checkbox]):not([hidden])")?.focus({ preventScroll: true }); return; }
   renderNav();
+  if (Resumen.autoGuardar()) guardar(); // al empezar una semana o un mes nuevo, guarda el resumen del que terminó
   if (Plus.aplica()) {
     if (/[?&]plus=volver/.test(location.search)) {
       history.replaceState(null, "", location.pathname + location.hash);
@@ -1943,7 +1944,7 @@ const Resumen = {
       ${hayCardio ? `<div id="resumenCardio"><p class="eyebrow" style="margin-top:6px">Cardio · ${esc(periodo)}</p>
         ${d.cardio.ejercicios.length ? `<p class="muted" style="margin:4px 0 8px"><b>${miles(d.cardio.sesiones)}</b> entrenamiento(s) con cardio · <b>${num(d.cardio.min)}</b> min${d.cardio.km ? ` · <b>${num(d.cardio.km)}</b> km` : ""}</p>${this.filasCardio(d.cardio)}` : `<p class="muted" style="margin:4px 0 0">Sin cardio registrado ${periodo}.</p>`}</div>` : ""}
       ${estado.historial.length ? `<div class="acciones"><button data-action="guardar-resumen" data-p="semana">${ic("check")}Guardar mi semana</button><button data-action="guardar-resumen" data-p="mes">${ic("check")}Guardar mi mes</button></div>
-      <p class="ayuda">Guarda la semana o el mes en curso en tu Historial como «Resumen de mis entrenamientos».</p>` : ""}</div>`;
+      <p class="ayuda">Guarda la semana o el mes en curso en tu Historial como «Resumen de mis entrenamientos». Si no lo haces, se guarda solo al terminar la semana o el mes.</p>` : ""}</div>`;
   },
   /** Deja solo los campos conocidos de un resumen guardado (también al restaurar un respaldo). */
   limpio(r) {
@@ -1952,20 +1953,56 @@ const Resumen = {
     if (!r || typeof r !== "object" || !["semana", "mes"].includes(r.tipo) || !f(r.desde) || !f(r.hasta)) return null;
     const c = r.cardio && typeof r.cardio === "object" ? r.cardio : {};
     return { id: typeof r.id === "string" && /^[\w-]{1,48}$/.test(r.id) ? r.id : nuevoId(), tipo: r.tipo, clave: r.tipo === "mes" ? r.desde.slice(0, 7) : r.desde, desde: r.desde, hasta: r.hasta, creado: f(r.creado) || hoy(),
-      entrenamientos: Math.round(n(r.entrenamientos, 100000)), mas: t(r.mas, 40) || null, menos: t(r.menos, 40) || null,
+      entrenamientos: Math.round(n(r.entrenamientos, 100000)), mas: t(r.mas, 40) || null, menos: t(r.menos, 40) || null, auto: r.auto === true,
       grupos: (Array.isArray(r.grupos) ? r.grupos.slice(0, 100) : []).filter((g) => g && typeof g === "object" && t(g.grupo, 40)).map((g) => ({ grupo: t(g.grupo, 40), series: Math.round(n(g.series, 1e6)), reps: Math.round(n(g.reps, 1e7)), prom: n(g.prom, 2000), ejercicios: Math.round(n(g.ejercicios, 1000)) })),
       cardio: { sesiones: Math.round(n(c.sesiones, 100000)), min: n(c.min, 1e7), km: n(c.km, 1e6), ejercicios: (Array.isArray(c.ejercicios) ? c.ejercicios.slice(0, 100) : []).filter((e) => e && typeof e === "object" && t(e.nombre, 60)).map((e) => ({ nombre: t(e.nombre, 60), veces: Math.round(n(e.veces, 100000)), min: n(e.min, 1e7), km: n(e.km, 1e6) })) } };
   },
+  /**
+   * Guardado automático: al empezar una semana o un mes nuevo, guarda el resumen del periodo que terminó si tuvo
+   * entrenamientos y no lo guardaste tú. Recorre los periodos desde el último revisado (si la app estuvo cerrada
+   * varias semanas, guarda cada una). Los guardados automáticos tienen un identificador fijo por periodo, así que
+   * dos dispositivos no lo duplican; si eliminas uno, no se vuelve a crear. Devuelve true si cambió algo.
+   */
+  autoGuardar(ahora = new Date()) {
+    if (!estado || !estado.historial.length) return false;
+    const marca = estado.autoResumen && typeof estado.autoResumen === "object" ? estado.autoResumen : (estado.autoResumen = {});
+    let cambio = false;
+    for (const tipo of ["semana", "mes"]) {
+      const inicioActual = new Date(this.rango(tipo, ahora).desde + "T12:00:00");
+      const anterior = this.rango(tipo, new Date(inicioActual.getTime() - 86400000));
+      if (marca[tipo] === anterior.clave) continue;
+      // primera vez: solo el periodo recién terminado; después, todos los que pasaron desde la última revisión
+      let base = marca[tipo] ? new Date(this.rango(tipo, new Date(marca[tipo] + (tipo === "mes" ? "-01" : "") + "T12:00:00")).hasta + "T12:00:00") : new Date(anterior.desde + "T12:00:00");
+      if (marca[tipo]) base.setDate(base.getDate() + 1);
+      for (let i = 0; i < 120; i++) {
+        const r = this.rango(tipo, base);
+        if (r.clave > anterior.clave) break;
+        const i = estado.resumenes.findIndex((x) => x.tipo === tipo && x.clave === r.clave), d = this.calcular(tipo, base);
+        if (i < 0) {
+          if (d.entrenamientos) { estado.resumenes.push(this.limpio({ ...d, id: "auto-" + tipo + "-" + r.clave, creado: hoy(), auto: true })); cambio = true; }
+        } else if (estado.resumenes[i].entrenamientos !== d.entrenamientos && d.entrenamientos) {
+          // lo guardaste a mitad de periodo y entrenaste después: se completa con las cifras finales
+          const viejo = estado.resumenes[i];
+          estado.resumenes[i] = this.limpio({ ...d, id: viejo.id, creado: hoy(), auto: viejo.auto }); cambio = true;
+        }
+        base = new Date(r.hasta + "T12:00:00"); base.setDate(base.getDate() + 1);
+      }
+      marca[tipo] = anterior.clave; cambio = true;
+    }
+    return cambio;
+  },
   /** Tarjetas de los resúmenes guardados (Historial). */
   guardados() {
-    const lista = [...estado.resumenes].sort((a, b) => (a.desde < b.desde ? 1 : a.desde > b.desde ? -1 : a.tipo < b.tipo ? 1 : -1));
+    // si dos dispositivos guardaron el mismo periodo (uno a mano y otro automático), se muestra uno solo: el tuyo
+    const vistos = new Map(); for (const r of estado.resumenes) { const k = r.tipo + r.clave, v = vistos.get(k); if (!v || (v.auto && !r.auto)) vistos.set(k, r); }
+    const lista = [...vistos.values()].sort((a, b) => (a.desde < b.desde ? 1 : a.desde > b.desde ? -1 : a.tipo < b.tipo ? 1 : -1));
     if (!lista.length) return "";
     return `<div class="card" id="resumenesGuardados"><div class="card-head"><div><p class="eyebrow">${lista.length} guardado(s)</p><h3>Resumen de mis entrenamientos</h3></div></div>
       ${lista.map((r) => { const abierto = ui.abiertos.has(r.id), titulo = Progreso.etiqueta(r.tipo === "mes" ? "mensual" : "semanal", r.clave).t;
         return `<div class="sesion-item resumen-guardado" id="r-${esc(r.id)}"><button class="sesion-cab" data-action="alternar" data-id="${esc(r.id)}" aria-expanded="${abierto}">
           <span class="fecha-bloque"><b>${r.tipo === "mes" ? "MES" : "SEM"}</b><span>${esc(r.desde.slice(0, 4))}</span></span>
           <span class="sesion-info"><span class="chips"><span class="chip">${esc(titulo)}</span></span>
-            <span class="sesion-datos">${miles(r.entrenamientos)} entrenamiento(s)${r.mas ? " · más trabajado: " + esc(r.mas) : ""}${r.cardio.min ? " · " + num(r.cardio.min) + " min de cardio" : ""} · guardado el ${esc(r.creado)}</span></span>
+            <span class="sesion-datos">${miles(r.entrenamientos)} entrenamiento(s)${r.mas ? " · más trabajado: " + esc(r.mas) : ""}${r.cardio.min ? " · " + num(r.cardio.min) + " min de cardio" : ""} · ${r.auto ? "guardado automáticamente" : "guardado"} el ${esc(r.creado)}</span></span>
           <svg class="chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
           ${abierto ? `<div class="sesion-detalle">${r.grupos.length ? this.filas(r) : `<p class="muted">Sin ejercicios de pesas en este periodo.</p>`}
             ${r.cardio.ejercicios.length ? `<p class="eyebrow" style="margin:12px 0 8px">Cardio · ${miles(r.cardio.sesiones)} entrenamiento(s) · ${num(r.cardio.min)} min${r.cardio.km ? " · " + num(r.cardio.km) + " km" : ""}</p>${this.filasCardio(r.cardio)}` : ""}

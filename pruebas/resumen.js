@@ -41,7 +41,10 @@ module.exports = async (BASE) => {
       { id: 'c', fecha: f(viejo), archivo: 'x', registros: [
         { rutina: 'TORSO', ej: E[1], series: 5, reps: '10,10,10,10,10', pesos: '20' },
         { rutina: 'TORSO', ej: E[3], series: 0, reps: '-', pesos: '-', cardio: { min: 30, km: 5 } }] }];
-    estado.periodoResumen = 'semana'; return guardar();
+    estado.periodoResumen = 'semana';
+    // los periodos ya terminados se dan por revisados, para probar aparte el guardado automático
+    const d = (t) => { const x = new Date(Resumen.rango(t).desde + 'T12:00:00'); x.setDate(x.getDate() - 1); return Resumen.rango(t, x).clave; };
+    estado.autoResumen = { semana: d('semana'), mes: d('mes') }; return guardar();
   });
   await inicio();
   const sem = await filas();
@@ -86,6 +89,35 @@ module.exports = async (BASE) => {
   await p.waitForFunction(() => /Aún no tienes entrenamientos esta semana/.test(document.body.innerText));
   ok('Una semana sin entrenamientos no se guarda', await p.evaluate(() => estado.resumenes.length === 1));
   ok('En celular el resumen no desborda la pantalla', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+
+  // Guardado automático al terminar la semana o el mes (si no lo guardaste)
+  const auto = await p.evaluate(() => {
+    const D = (t) => new Date(t + 'T12:00:00'), ses = (id, fecha) => ({ id, fecha, archivo: 'x', registros: [{ rutina: 'TORSO', ej: estado.rutinas[0].ejercicios[1], series: 3, reps: '10,10,10', pesos: '20' }] });
+    const res = {}, vista = () => estado.resumenes.map((x) => x.tipo + ':' + x.clave + ':' + x.entrenamientos + (x.auto ? ':auto' : '')).sort().join(' ');
+    estado.resumenes = []; estado.autoResumen = {};
+    estado.historial = [ses('m1', '2026-03-03'), ses('m2', '2026-03-10'), ses('m3', '2026-03-25')];
+    Resumen.autoGuardar(D('2026-04-08')); res.primera = vista();
+    estado.historial.push(ses('a1', '2026-04-14'));
+    Resumen.autoGuardar(D('2026-04-22')); res.semanas = vista();
+    res.repetir = Resumen.autoGuardar(D('2026-04-23')) || vista() !== res.semanas;
+    estado.resumenes = estado.resumenes.filter((x) => x.tipo !== 'mes'); Resumen.autoGuardar(D('2026-04-24')); res.borrado = vista();
+    estado.historial.push(ses('a2', '2026-04-20'));
+    estado.resumenes.push(Resumen.limpio({ ...Resumen.calcular('semana', D('2026-04-21')), id: 'manual1', creado: '2026-04-21' }));
+    estado.historial.push(ses('a3', '2026-04-25'));
+    Resumen.autoGuardar(D('2026-04-28')); const m = estado.resumenes.find((x) => x.id === 'manual1'); res.manual = m && m.entrenamientos + ':' + m.auto;
+    res.nManual = estado.resumenes.filter((x) => x.tipo === 'semana' && x.clave === '2026-04-20').length;
+    Resumen.autoGuardar(D('2026-05-02')); res.abril = (estado.resumenes.find((x) => x.tipo === 'mes' && x.clave === '2026-04') || {}).entrenamientos;
+    return res;
+  });
+  ok('Al empezar el mes guarda solo el mes que terminó (con entrenamientos)', auto.primera === 'mes:2026-03:3:auto', auto.primera);
+  ok('Si la app estuvo cerrada, guarda cada semana pasada que tuvo entrenamientos', auto.semanas === 'mes:2026-03:3:auto semana:2026-04-13:1:auto', auto.semanas);
+  ok('Revisar de nuevo no duplica nada', !auto.repetir);
+  ok('Un resumen automático que eliminas no se vuelve a crear', auto.borrado === 'semana:2026-04-13:1:auto', auto.borrado);
+  ok('Lo que guardaste a mitad de semana se completa al cerrarla, sin duplicarlo', auto.manual === '2:false' && auto.nManual === 1, auto.manual + ' / ' + auto.nManual);
+  ok('El mes siguiente también se guarda solo', auto.abril === 3, auto.abril);
+  await p.evaluate(() => { location.hash = 'historial'; render(); });
+  ok('El Historial indica qué resúmenes se guardaron automáticamente', await p.evaluate(() => /guardado automáticamente/.test(document.querySelector('#resumenesGuardados').innerText)));
+  ok('La ayuda del inicio avisa que se guarda solo', await p.evaluate(() => { location.hash = 'inicio'; render(); return /se guarda solo al terminar/.test(document.querySelector('#resumenInicio').innerText); }));
 
   // Nombres con código no se ejecutan
   await p.evaluate(() => { estado.rutinas[0].ejercicios[0].grupo = '<img src=x onerror=window.__xss=1>'; estado.periodoResumen = 'todo'; return guardar(); });

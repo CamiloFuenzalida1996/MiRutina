@@ -153,7 +153,7 @@ async function autenticar(request, db) {
 async function mp(env, metodo, ruta, datos) {
   const r = await fetch((env.MP_API || "https://api.mercadopago.com") + ruta, {
     method: metodo,
-    headers: { Authorization: "Bearer " + env.MP_ACCESS_TOKEN, "Content-Type": "application/json", ...(metodo === "POST" ? { "X-Idempotency-Key": crypto.randomUUID() } : {}) },
+    headers: { Authorization: "Bearer " + String(env.MP_ACCESS_TOKEN).trim(), "Content-Type": "application/json", ...(metodo === "POST" ? { "X-Idempotency-Key": crypto.randomUUID() } : {}) },
     body: datos ? JSON.stringify(datos) : undefined,
   });
   const t = await r.text(); let j = {}; try { j = JSON.parse(t); } catch (e) { /* respuesta no JSON */ }
@@ -187,6 +187,29 @@ async function sincronizar(env, db, preId, cuentaEsperada) {
     .bind(preId, String(p.status || ""), prox, pagado, Date.now(), plan, pruebaHasta, id).run();
   return db.prepare("SELECT * FROM cuentas WHERE id = ?").bind(id).first();
 }
+/**
+ * Claves a probar para validar la firma. Al pegar la «clave secreta» en Cloudflare es fácil que
+ * se cuelen espacios, saltos de línea o texto de más: se prueba la clave completa sin espacios en
+ * los extremos, cada palabra por separado y cada bloque de 64 caracteres hexadecimales.
+ */
+function clavesCandidatas(secreto) {
+  const s = String(secreto || "").trim(), lista = [];
+  const sumar = (x) => { if (x && !lista.includes(x)) lista.push(x); };
+  sumar(s);
+  s.split(/\s+/).forEach(sumar);
+  (s.match(/[0-9a-f]{64}/gi) || []).forEach(sumar);
+  return lista.slice(0, 50);
+}
+/** Describe la forma de la clave guardada sin revelarla (para los registros de Cloudflare). */
+function formaDeClave(secreto) {
+  const s = String(secreto || "");
+  return {
+    largo: s.length, largoSinEspacios: s.trim().length, palabras: s.trim() ? s.trim().split(/\s+/).length : 0,
+    bloquesHex64: (s.match(/[0-9a-f]{64}/gi) || []).length, pareceAccessToken: /^\s*(APP_USR|TEST)-/.test(s),
+    soloHex: /^[0-9a-f]+$/i.test(s.trim()), soloAlfanumerica: /^[0-9a-z]+$/i.test(s.trim()),
+    puntosDeOcultar: (s.match(/[•●*·]/g) || []).length, distintos: new Set(s).size,
+  };
+}
 async function firmaValida(request, env, url) {
   if (!env.MP_WEBHOOK_SECRET) return true; // sin secreto configurado igual se consulta a Mercado Pago antes de cambiar nada
   const firma = request.headers.get("x-signature") || "", reqId = request.headers.get("x-request-id") || "";
@@ -198,7 +221,13 @@ async function firmaValida(request, env, url) {
   if (dataId) manifiesto += "id:" + dataId + ";";
   if (reqId) manifiesto += "request-id:" + reqId + ";";
   manifiesto += "ts:" + partes.ts + ";";
-  return igual(await hmacHex(env.MP_WEBHOOK_SECRET, manifiesto), partes.v1);
+  const v1 = String(partes.v1).toLowerCase();
+  for (const clave of clavesCandidatas(env.MP_WEBHOOK_SECRET)) {
+    if (igual(await hmacHex(clave, manifiesto), v1)) return true;
+  }
+  // Diagnóstico sin datos sensibles: ayuda a ver si la clave pegada en Cloudflare es la correcta.
+  console.log("Webhook de Mercado Pago: firma no válida", JSON.stringify({ conRequestId: Boolean(reqId), conDataId: Boolean(dataId), clave: formaDeClave(env.MP_WEBHOOK_SECRET) }));
+  return false;
 }
 
 // ---------------------------------------------------------------- credencial de la nube

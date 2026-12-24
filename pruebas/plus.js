@@ -65,7 +65,7 @@ module.exports = async (_BASE, FOTOS) => {
     return buscar(datos).map((f) => { try { return require('child_process').execFileSync('python3', ['-I', '-c', 'import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); print(c.execute(sys.argv[2]).fetchall())', f, sql]).toString(); } catch (e) { return ''; } }).join('\n');
   };
   const wr = spawn('npx', ['-y', 'wrangler@4.173.1', 'pages', 'dev', '.', '--port', String(pApp), '--ip', '0.0.0.0', '--d1', 'DB', '--persist-to', datos,
-    '--binding', 'MP_ACCESS_TOKEN=APP_USR-prueba', 'MP_API=http://127.0.0.1:' + pMP, 'MP_WEBHOOK_SECRET=' + SECRETO,
+    '--binding', 'MP_ACCESS_TOKEN=APP_USR-prueba', 'MP_API=http://127.0.0.1:' + pMP, 'MP_WEBHOOK_SECRET=  ' + SECRETO + ' \n', // con espacios y salto de línea, como al pegarla mal
     'ANTHROPIC_API_KEY=sk-ant-prueba', 'ANTHROPIC_API=http://127.0.0.1:' + pMP, '--show-interactive-dev-session=false'],
   { cwd: RAIZ, detached: true, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } }); // grupo propio: se cierra entero al final
   let salida = ''; wr.stdout.on('data', (x) => { salida += x; }); wr.stderr.on('data', (x) => { salida += x; });
@@ -122,10 +122,12 @@ module.exports = async (_BASE, FOTOS) => {
     pre2.status = 'authorized'; pre2.next_payment_date = new Date(Date.now() + 7 * 86400000).toISOString();
     x = await fetch(LOCAL + '/api/mp/webhook?data.id=' + pre2.id + '&type=subscription_preapproval', { method: 'POST', headers: { 'x-signature': 'ts=1,v1=00', 'x-request-id': 'r1' }, body: '{}' });
     ok('Webhook con firma falsa se rechaza', x.status === 401);
+    await new Promise((ok) => setTimeout(ok, 500));
+    ok('Firma rechazada: deja un diagnóstico en el registro sin revelar la clave', /firma no válida/.test(salida) && /"largoSinEspacios":22/.test(salida) && !salida.includes(SECRETO), salida.split('\n').filter((l) => /firma no válida/.test(l)).pop());
     const ts = String(Date.now());
     x = await fetch(LOCAL + '/api/mp/webhook?data.id=' + pre2.id + '&type=subscription_preapproval', { method: 'POST', headers: { 'x-signature': firma(pre2.id, 'r2', ts), 'x-request-id': 'r2' }, body: '{}' });
     x = await api('GET', '/api/estado', null, tApi);
-    ok('Webhook con firma válida activa la suscripción', x.s === 200 && x.j.suscripcion === 'authorized' && x.j.motivo === 'suscripcion' && x.j.plan === 'mensual' && x.j.proximo_cobro > Date.now(), JSON.stringify(x.j).slice(0, 160));
+    ok('Webhook con firma válida activa la suscripción (aunque la clave se haya pegado con espacios)', x.s === 200 && x.j.suscripcion === 'authorized' && x.j.motivo === 'suscripcion' && x.j.plan === 'mensual' && x.j.proximo_cobro > Date.now(), JSON.stringify(x.j).slice(0, 160));
     ok('Al autorizarse, la prueba queda usada: acceso hasta el primer cobro y no se ofrece otra', x.j.acceso === true && x.j.prueba_disponible === false && Math.round((x.j.prueba_mp_hasta - Date.now()) / 86400000) === 7, JSON.stringify(x.j).slice(0, 200));
     // La prueba gratis es una por cuenta de Mercado Pago: otra cuenta de Mi Rutina con el mismo correo de pago no la repite
     x = await api('POST', '/api/registro', { correo: 'otra.cuenta@correo.cl', clave: 'ClaveSegura2026', acepta: true });

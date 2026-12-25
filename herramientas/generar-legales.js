@@ -66,7 +66,7 @@ const ELIMINAR = `
 <h4>Qué datos se eliminan</h4>
 <ul>
   <li>Tu correo o celular, y el verificador de tu contraseña y de tu código de recuperación.</li>
-  <li>Tu nombre, apellido, peso y altura.</li>
+  <li>Tu nombre, apellido, foto de perfil, peso y altura.</li>
   <li>Tus rutinas, entrenamientos, series, repeticiones, cargas y registros de cardio.</li>
   <li>El registro de tu aceptación de los términos.</li>
 </ul>

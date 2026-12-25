@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-5TUb260U4HBJEn9fkXfzhrejW4Su92dOlweYU0xDDZU=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-x+aGEBbt3O+a5QRmKsHLRI9bEQjcJndT5PAmmZzynlY=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -63,6 +63,24 @@ body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);font-varia
 .nav .logo span b{color:var(--accent);font-weight:700}
 .nav a{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:8px;color:var(--muted);text-decoration:none;font-weight:600;font-size:.92rem;letter-spacing:.01em;transition:background .15s,color .15s}
 .nav a svg{width:21px;height:21px;flex:none}
+/* Foto de perfil en círculo, como en Instagram o Facebook; sin foto, tus iniciales */
+.avatar{display:inline-grid;place-items:center;border-radius:50%;object-fit:cover;flex:none;width:36px;height:36px;font:700 .95rem/1 var(--display);letter-spacing:.02em;color:var(--accent-ink);background:var(--accent);box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--line)}
+.avatar.nav-av{width:22px;height:22px;font-size:.62rem;box-shadow:0 0 0 1px var(--line)}
+.nav a[aria-current="page"] .avatar.nav-av{box-shadow:0 0 0 2px var(--accent)}
+.avatar.medio{width:52px;height:52px;font-size:1.2rem}
+.avatar.grande{width:104px;height:104px;font-size:2.2rem}
+.saludo{flex-direction:row!important;align-items:center;gap:14px!important}
+.saludo>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.avatar-enlace{border-radius:50%;line-height:0}
+.avatar-enlace:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.perfil-foto{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:6px}
+.perfil-foto .botones{display:flex;flex-direction:column;gap:8px;flex:1;min-width:200px}
+.perfil-foto .botones .acciones{margin:0}
+.recorte{display:grid;place-items:center;padding:4px 0}
+.recorte canvas{width:260px;height:260px;max-width:100%;border-radius:50%;touch-action:none;cursor:grab;box-shadow:0 0 0 4px var(--line);background:#fff}
+.recorte canvas:active{cursor:grabbing}
+.recorte canvas:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+#fotoZoom{width:100%;accent-color:var(--accent)}
 .nav a:hover{background:var(--surface-2);color:var(--ink)}
 .nav a[aria-current="page"]{background:var(--surface);color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
 .nav .punto{width:8px;height:8px;border-radius:50%;background:var(--agent);margin-left:auto}
@@ -915,6 +933,7 @@ function EJEMPLO(usuario) {
 function normalizar(d) {
   const e = Object.assign({ usuario: null, rutinas: [], historial: [], reco: null, recoFecha: null, agente: false, borrador: null, resumenes: [] }, d);
   if (!Array.isArray(e.resumenes)) e.resumenes = [];
+  if (e.usuario && "foto" in e.usuario && !fotoValida(e.usuario.foto)) delete e.usuario.foto;
   e.historial.forEach((s) => { s.id = s.id || nuevoId(); });
   if (e.borrador) e.borrador.id = e.borrador.id || nuevoId();
   return e;
@@ -1022,6 +1041,17 @@ const contactoDe = (u) => (u.correo ? u.correo : formatoCelular(u.celular || "")
 function nombreMostrar(u) {
   const n = [u.nombre, u.apellido].filter(Boolean).join(" ");
   return n || (u.correo ? u.correo.split("@")[0] : formatoCelular(u.celular || ""));
+}
+/** Foto de perfil: JPEG cuadrado y pequeño (256×256), guardado cifrado con el resto de tus datos. */
+const fotoValida = (v) => typeof v === "string" && v.length <= 200000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v);
+/** Tu foto en círculo; sin foto, las iniciales de tu nombre (o de tu correo) en el círculo amarillo de la marca. */
+function avatarHTML(u, clase = "") {
+  u = u || {};
+  const nombre = nombreMostrar(u);
+  if (fotoValida(u.foto)) return `<img class="avatar ${clase}" src="${esc(u.foto)}" alt="Foto de perfil de ${esc(nombre)}">`;
+  const base = [u.nombre, u.apellido].filter(Boolean).join(" ") || nombre;
+  const ini = base.split(/[\s._@-]+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).slice(0, 2).map((x) => [...x.replace(/^[^\p{L}\p{N}]+/u, "")][0] || "").join("").toUpperCase() || "?";
+  return `<span class="avatar iniciales ${clase}" role="img" aria-label="Iniciales de ${esc(nombre)}">${esc(ini)}</span>`;
 }
 // ---------------------------------------------------------------------
 // INICIO DE SESIÓN
@@ -1365,11 +1395,11 @@ const LEGAL = {
     <h4>1. Responsable</h4><p>Camilo Fuenzalida. Contacto para privacidad y soporte: <a href="mailto:${CONTACTO_PRIVACIDAD}">${CONTACTO_PRIVACIDAD}</a>.</p>
     <h4>2. Datos que tratamos</h4><ul>
       <li>Correo o celular (para identificar tu perfil, guardado de forma cifrada o como código irreversible) y tu contraseña, de la que solo se guarda un verificador, nunca la contraseña.</li>
-      <li>Nombre, apellido, peso y altura (opcionales).</li>
+      <li>Nombre, apellido, foto de perfil, peso y altura (opcionales). La foto la eliges tú; se guarda pequeña (256×256) y cifrada junto con tus datos, y la imagen original nunca sale de tu dispositivo.</li>
       <li>Rutinas, entrenamientos, series, repeticiones y cargas.</li>
       <li>Fecha y versión de los términos que aceptaste, y cuántas consultas a Claude haces por día y mes.</li>
       <li>Tu cuenta de Mi Rutina: tu correo o celular (para entrar), un verificador de tu contraseña y otro de tu código de recuperación (nunca la contraseña ni el código: se calculan en tu dispositivo y el servidor los vuelve a proteger con PBKDF2), la llave de tus datos <b>envuelta</b> (cifrada con tu contraseña y con tu código), la fecha de tu prueba gratis de Plus y, si te suscribes, una huella cifrada (HMAC-SHA256) del correo de tu cuenta de Mercado Pago (no se puede obtener el correo desde ella; sirve solo para que la prueba gratis se use una vez por cuenta de Mercado Pago), el estado de tu suscripción (identificador de la suscripción en Mercado Pago, estado y fecha del próximo cobro).</li>
-      <li>Una copia <b>cifrada</b> de tus rutinas, historial, resúmenes, informe de Mi Coach y datos de perfil (nombre, apellido, peso, altura), con la fecha de su último cambio, para que aparezcan en todos tus dispositivos. Se cifra en tu dispositivo antes de enviarse y el servidor nunca recibe la llave: no podemos leerla. Tu contraseña, tu código de recuperación y el entrenamiento en curso no se envían.</li>
+      <li>Una copia <b>cifrada</b> de tus rutinas, historial, resúmenes, informe de Mi Coach y datos de perfil (nombre, apellido, foto de perfil, peso, altura), con la fecha de su último cambio, para que aparezcan en todos tus dispositivos. Se cifra en tu dispositivo antes de enviarse y el servidor nunca recibe la llave: no podemos leerla. Tu contraseña, tu código de recuperación y el entrenamiento en curso no se envían.</li>
     <p>El peso, la altura y los entrenamientos pueden considerarse datos relativos a la salud (datos sensibles). Por eso pedimos tu consentimiento expreso y separado.</p>
     <h4>3. Para qué</h4><p>Registrar tus rutinas e historial, mostrar estadísticas, generar informes de mejoras, proteger tu perfil, mantener tu cuenta para que entres desde cualquier dispositivo con tus mismos datos y, si te suscribes, gestionar tu prueba gratis y tu suscripción a Mi Rutina Plus. No usamos tus datos para publicidad, no los vendemos y no creamos perfiles comerciales. Base legal: tu consentimiento y la prestación del servicio que solicitas.</p>
     <h4>4. Dónde se guardan y quién los recibe</h4><ul>
@@ -1574,7 +1604,7 @@ const Respaldo = (() => {
     const historial = lista(d.historial, 20000).map((s) => sesion(s, usados)).filter(Boolean);
     const borrador = d.borrador && typeof d.borrador === "object" ? sesion(d.borrador, usados) : null; if (borrador) borrador.archivo = null;
     const reco = typeof d.reco === "string" ? d.reco.replace(/[\u0000-\u0008\u000b-\u001f]/g, " ").slice(0, 40000) : null;
-    return { usuario: { nombre: texto(u.nombre, 40), apellido: texto(u.apellido, 40), peso: numero(u.peso, 20, 400), altura: numero(u.altura, 80, 260) },
+    return { usuario: { nombre: texto(u.nombre, 40), apellido: texto(u.apellido, 40), peso: numero(u.peso, 20, 400), altura: numero(u.altura, 80, 260), foto: fotoValida(u.foto) ? u.foto : null },
       rutinas, historial, reco: reco || null, recoFecha: reco ? texto(d.recoFecha, 30) || null : null, agente: !!reco && d.agente === true, borrador,
       resumenes: lista(d.resumenes, 600).map((r) => Resumen.limpio(r)).filter(Boolean) };
   }
@@ -1731,6 +1761,59 @@ const ui = {
 // ---------------------------------------------------------------------
 // MODAL Y AVISOS (sin alert/confirm del navegador)
 // ---------------------------------------------------------------------
+/* Foto de perfil: eliges una imagen, la encuadras en el círculo (arrastrar para mover, barra o rueda para acercar)
+   y se guarda un JPEG de 256×256 dentro de tus datos cifrados. La foto original nunca sale de tu dispositivo. */
+function leerImagen(archivo) {
+  return new Promise((resolve, reject) => {
+    const lector = new FileReader();
+    lector.onerror = () => reject(new Error("leer"));
+    lector.onload = () => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(new Error("formato")); img.src = lector.result; };
+    lector.readAsDataURL(archivo);
+  });
+}
+async function ventanaFoto(archivo) {
+  if (!/^image\//.test(archivo.type || "") && !/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(archivo.name || "")) { aviso("Elige una imagen (JPG, PNG o WebP)."); return; }
+  if (archivo.size > 25e6) { aviso("La imagen pesa demasiado. Usa una de menos de 25 MB."); return; }
+  let img;
+  try { img = await leerImagen(archivo); } catch (x) { aviso("No se pudo abrir esa imagen. Prueba con una foto JPG o PNG."); return; }
+  const ancho = img.naturalWidth || img.width, alto = img.naturalHeight || img.height;
+  if (!ancho || !alto) { aviso("No se pudo abrir esa imagen. Prueba con una foto JPG o PNG."); return; }
+  const LADO = 260, SALIDA = 256, base = Math.max(LADO / ancho, LADO / alto); // con zoom 1 la foto cubre todo el círculo
+  let zoom = 1, cx = 0, cy = 0; // desplazamiento del centro, en píxeles del visor
+  const limitar = () => { const mx = (ancho * base * zoom - LADO) / 2, my = (alto * base * zoom - LADO) / 2; cx = Math.max(-mx, Math.min(mx, cx)); cy = Math.max(-my, Math.min(my, cy)); };
+  const dibujar = (ctx, tam) => { const k = tam / LADO, w = ancho * base * zoom * k, h = alto * base * zoom * k;
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, tam, tam); ctx.drawImage(img, (tam - w) / 2 + cx * k, (tam - h) / 2 + cy * k, w, h); };
+  const capa = $("#capaModal");
+  capa.innerHTML = `<div class="velo" role="dialog" aria-modal="true" aria-labelledby="modalTit"><div class="modal">
+    <h3 id="modalTit">Tu foto de perfil</h3><p class="muted" style="margin:0">Arrastra la foto para encuadrarla y usa la barra para acercar o alejar.</p>
+    <div class="recorte"><canvas id="lienzoFoto" width="${LADO * 2}" height="${LADO * 2}" tabindex="0" role="img" aria-label="Vista previa de tu foto de perfil. Usa las flechas para moverla."></canvas></div>
+    <div class="campo"><label for="fotoZoom">Acercar</label><input type="range" id="fotoZoom" min="1" max="4" step="0.01" value="1"></div>
+    <div class="acciones" style="justify-content:flex-end"><button type="button" id="mNo">Cancelar</button><button type="button" id="mSi" class="primario">${ic("check")}Guardar foto</button></div></div></div>`;
+  const lienzo = $("#lienzoFoto"), ctx = lienzo.getContext("2d"), barra = $("#fotoZoom");
+  const pintar = () => { limitar(); dibujar(ctx, lienzo.width); };
+  const cerrar = () => { capa.innerHTML = ""; document.removeEventListener("keydown", tecla); };
+  const tecla = (e) => { if (e.key === "Escape") cerrar(); };
+  document.addEventListener("keydown", tecla);
+  barra.addEventListener("input", () => { zoom = Number(barra.value); pintar(); });
+  let arrastre = null;
+  lienzo.addEventListener("pointerdown", (e) => { arrastre = { x: e.clientX, y: e.clientY, cx, cy }; try { lienzo.setPointerCapture(e.pointerId); } catch (x) { /* sin captura */ } });
+  lienzo.addEventListener("pointermove", (e) => { if (!arrastre) return; const k = LADO / (lienzo.getBoundingClientRect().width || LADO);
+    cx = arrastre.cx + (e.clientX - arrastre.x) * k; cy = arrastre.cy + (e.clientY - arrastre.y) * k; pintar(); });
+  const soltar = () => { arrastre = null; };
+  lienzo.addEventListener("pointerup", soltar); lienzo.addEventListener("pointercancel", soltar);
+  lienzo.addEventListener("wheel", (e) => { e.preventDefault(); zoom = Math.max(1, Math.min(4, zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08))); barra.value = zoom; pintar(); }, { passive: false });
+  lienzo.addEventListener("keydown", (e) => { const paso = { ArrowLeft: [8, 0], ArrowRight: [-8, 0], ArrowUp: [0, 8], ArrowDown: [0, -8] }[e.key]; if (!paso) return; e.preventDefault(); cx += paso[0]; cy += paso[1]; pintar(); });
+  $("#mNo").onclick = cerrar;
+  $(".velo").onclick = (e) => { if (e.target.classList.contains("velo")) cerrar(); };
+  $("#mSi").onclick = async () => {
+    const c = document.createElement("canvas"); c.width = c.height = SALIDA; dibujar(c.getContext("2d"), SALIDA);
+    let foto = c.toDataURL("image/jpeg", 0.85);
+    if (!fotoValida(foto)) foto = c.toDataURL("image/jpeg", 0.6);
+    if (!fotoValida(foto)) { aviso("No se pudo preparar la foto. Prueba con otra imagen."); return; }
+    estado.usuario = { ...estado.usuario, foto }; cerrar(); await guardar(); render(); aviso("¡Listo! Tu foto de perfil se ve genial.");
+  };
+  pintar(); lienzo.focus({ preventScroll: true });
+}
 function confirmar({ titulo, texto, ok = "Confirmar", peligro = false }) {
   return new Promise((resolve) => {
     const capa = $("#capaModal");
@@ -1789,6 +1872,7 @@ const LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true">
 // Íconos de acciones (trazo, heredan el color del botón)
 const IC = {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   play: '<path d="M7 5v14l11-7z"/>', plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="M5 12l5 5L20 7"/>',
   pause: '<path d="M9 5v14M15 5v14"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -1815,7 +1899,7 @@ function renderNav() {
   const dm = $("#descargaMovil"); dm.hidden = !Instalar.visible(); dm.innerHTML = ic("arrow") + "Descargar";
   $("#marcaMovil").classList.toggle("con-descarga", !dm.hidden);
   $("#nav").innerHTML = `<a class="logo" href="#inicio" aria-label="Mi Rutina, ir al inicio">${LOGO}${MARCA_TXT}</a>` + SECCIONES.map(([k, t]) =>
-    `<a href="#${k}" ${k === actual ? 'aria-current="page"' : ""}>${icono(k)}<span>${t}</span>${(k === "entrenar" && estado.borrador) ? '<i class="punto" title="Entrenamiento en curso"></i>' : ""}</a>`).join("")
+    `<a href="#${k}" ${k === actual ? 'aria-current="page"' : ""}>${k === "perfil" ? avatarHTML(estado.usuario, "nav-av") : icono(k)}<span>${t}</span>${(k === "entrenar" && estado.borrador) ? '<i class="punto" title="Entrenamiento en curso"></i>' : ""}</a>`).join("")
     + (Instalar.visible() ? `<a href="#" class="descargar" data-action="instalar-app">${ic("arrow")}<span>Descargar app</span></a>` : "")
     + `<a href="#" class="salir" data-action="salir">${ic("power")}<span>Cerrar sesión</span></a>`;
 }
@@ -2012,7 +2096,8 @@ const Resumen = {
 function vistaInicio() {
   const h = estado.historial, u = estado.usuario, b = estado.borrador, ultimo = ordenar(h).slice(-1)[0];
   return `
-  <div class="encabezado"><div><p class="eyebrow">${esc(fechaLarga(hoy()))}</p><h1>Hola, ${esc(nombreMostrar(u))}</h1></div></div>
+  <div class="encabezado"><div class="saludo"><a href="#perfil" class="avatar-enlace" aria-label="Ir a mi perfil">${avatarHTML(u, "medio")}</a>
+    <div><p class="eyebrow">${esc(fechaLarga(hoy()))}</p><h1>Hola, ${esc(nombreMostrar(u))}</h1></div></div></div>
   ${b ? `<div class="card destacada"><div class="card-head"><div><p class="eyebrow">Entrenamiento sin finalizar</p><h2>${esc(fechaLarga(b.fecha))}</h2></div>
       <button class="primario" data-action="ir" data-a="entrenar">${ic("play")}Retomar</button></div>
       <p class="muted">${b.registros.length} ejercicio(s) registrados. Tu avance está guardado.</p></div>`
@@ -3970,9 +4055,14 @@ function vistaPerfil() {
   ${htmlNube()}
   ${htmlPlus(false)}
   <form class="card" id="formPerfil" novalidate><h3>Mis datos</h3>
+    <div class="perfil-foto" id="perfilFoto">${avatarHTML(u, "grande")}<div class="botones">
+      <div class="acciones"><button type="button" data-action="elegir-foto">${ic("camera")}${fotoValida(u.foto) ? "Cambiar foto" : "Agregar foto de perfil"}</button>
+      ${fotoValida(u.foto) ? `<button type="button" class="texto" data-action="quitar-foto">${ic("trash")}Quitar</button>` : ""}</div>
+      <p class="ayuda" style="margin:0">Tu foto se ve en círculo, como en Instagram o Facebook. Se guarda cifrada con tus datos y aparece en todos tus dispositivos.</p></div>
+      <input type="file" id="archivoFoto" accept="image/*" hidden></div>
     <div class="campo"><label for="pContacto">${u.correo ? "Correo" : "Celular"} de acceso</label><input id="pContacto" value="${esc(contactoDe(u))}" readonly aria-readonly="true"></div>
     <div class="rejilla">
-      <div class="campo"><label for="pNombre">Nombre <span class="muted">(opcional)</span></label><input id="pNombre" value="${esc(u.nombre || "")}" maxlength="50" autocomplete="given-name"></div>
+      <div class="campo"><label for="pNombre">Tu nombre <span class="muted">(opcional)</span></label><input id="pNombre" value="${esc(u.nombre || "")}" maxlength="50" autocomplete="given-name"></div>
       <div class="campo"><label for="pApellido">Apellido <span class="muted">(opcional)</span></label><input id="pApellido" value="${esc(u.apellido || "")}" maxlength="50" autocomplete="family-name"></div>
       <div class="campo"><label for="pPeso">Peso en kg <span class="muted">(opcional)</span></label><input id="pPeso" value="${esc(u.peso || "")}" inputmode="decimal" placeholder="20 a 300"></div>
       <div class="campo"><label for="pAltura">Altura en cm <span class="muted">(opcional)</span></label><input id="pAltura" value="${esc(u.altura || "")}" inputmode="decimal" placeholder="100 a 250"></div>
@@ -4261,6 +4351,11 @@ const acciones = {
       estado.ultimoRespaldo = hoy(); await guardar(); render();
       aviso(r.ruta ? "Respaldo guardado en " + r.ruta : r.modo === "compartido" ? "Respaldo listo. Guárdalo fuera de este teléfono." : "Respaldo descargado: " + nombre);
     } catch (x) { aviso("No se pudo crear el respaldo. Intenta de nuevo."); }
+  },
+  "elegir-foto": () => { const i = $("#archivoFoto"); if (i) { i.value = ""; i.click(); } },
+  "quitar-foto": async () => {
+    if (!(await confirmar({ titulo: "¿Quitar tu foto de perfil?", texto: "Se quitará en todos tus dispositivos. En su lugar se mostrarán tus iniciales.", ok: "Quitar foto", peligro: true }))) return;
+    const u = { ...estado.usuario }; delete u.foto; estado.usuario = u; await guardar(); render(); aviso("Quitaste tu foto de perfil.");
   },
   "elegir-respaldo": () => { const i = $("#archivoRespaldo"); if (i) { i.value = ""; i.click(); } },
   "deshacer-restauracion": async () => {
@@ -4585,7 +4680,7 @@ async function restaurarRespaldo(archivo) {
       texto: "El respaldo" + (leido.creado ? " del " + leido.creado : "") + " trae " + Respaldo.resumen(datos) + ". Reemplazará lo que tienes ahora en este perfil: " + Respaldo.resumen(estado) + ". Tu correo o celular y tu contraseña no cambian." }))) return;
     const antes = JSON.stringify(estado), u = estado.usuario || {};
     const usuario = { ...u }; // el contacto del perfil se conserva; del respaldo solo vienen los datos personales
-    for (const k of ["nombre", "apellido", "peso", "altura"]) if (datos.usuario[k] !== null && datos.usuario[k] !== "") usuario[k] = datos.usuario[k];
+    for (const k of ["nombre", "apellido", "peso", "altura", "foto"]) if (datos.usuario[k] !== null && datos.usuario[k] !== "") usuario[k] = datos.usuario[k];
     estado = normalizar({ ...datos, usuario, tour: estado.tour, periodoProgreso: estado.periodoProgreso, ultimoRespaldo: estado.ultimoRespaldo, plus: estado.plus || null, sync: estado.sync });
     if (!(await guardar())) { estado = normalizar(JSON.parse(antes)); await guardar(); fallo("No hay espacio suficiente en este dispositivo para restaurar el respaldo. Tus datos quedaron como estaban."); }
     ui.antesDeRestaurar = antes; ui.rutinaActiva = null; render();
@@ -4595,6 +4690,7 @@ async function restaurarRespaldo(archivo) {
 document.addEventListener("change", (e) => {
   const t = e.target;
   if (t.id === "archivoRespaldo") { restaurarRespaldo(t.files && t.files[0]); return; }
+  if (t.id === "archivoFoto") { const f = t.files && t.files[0]; t.value = ""; if (f) ventanaFoto(f); return; }
   if (t.id === "porSerie" || t.id === "porRep") { // son excluyentes: por serie o por repetición
     if (t.id === "porSerie") { ui.porSerie = t.checked; if (t.checked) ui.porRep = false; } else { ui.porRep = t.checked; if (t.checked) ui.porSerie = false; }
     $("#porSerie").checked = ui.porSerie; $("#porRep").checked = ui.porRep;

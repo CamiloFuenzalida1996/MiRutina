@@ -91,17 +91,23 @@ const normalizar = (c) => String(c || "").trim().toLowerCase();
 async function cuerpo(request) {
   const t = await request.text();
   if (t.length > 4096) throw new Error("grande");
-  try { return t ? JSON.parse(t) : {}; } catch (e) { return {}; }
+  return objeto(t);
+}
+/** Texto JSON → objeto. Cualquier otra cosa («null», una lista, texto dañado) cuenta como vacío. */
+function objeto(t) {
+  try { const d = JSON.parse(t); return d && typeof d === "object" && !Array.isArray(d) ? d : {}; } catch (e) { return {}; }
 }
 /**
  * Límite de intentos por clave (correo o IP) en una ventana de tiempo. Devuelve true si se superó.
  * La clave se guarda como huella SHA-256: la tabla no conserva correos ni direcciones IP en claro.
  */
 async function limitar(db, claveClara, max, ventana) {
-  const clave = await huellaLimite(claveClara), ahora = Date.now(), f = await db.prepare("SELECT n, desde FROM intentos WHERE clave = ?").bind(clave).first();
-  if (!f || ahora - f.desde > ventana) { await db.prepare("INSERT OR REPLACE INTO intentos (clave, n, desde) VALUES (?, 1, ?)").bind(clave, ahora).run(); return false; }
-  if (f.n >= max) return true;
-  await db.prepare("UPDATE intentos SET n = n + 1 WHERE clave = ?").bind(clave).run(); return false;
+  // Se suma y se lee en una sola consulta: aunque lleguen muchos pedidos a la vez, ninguno se salta el límite.
+  const clave = await huellaLimite(claveClara), ahora = Date.now(), corte = ahora - ventana;
+  const f = await db.prepare(`INSERT INTO intentos (clave, n, desde) VALUES (?, 1, ?)
+      ON CONFLICT(clave) DO UPDATE SET n = CASE WHEN desde < ? THEN 1 ELSE n + 1 END, desde = CASE WHEN desde < ? THEN excluded.desde ELSE desde END
+      RETURNING n`).bind(clave, ahora, corte, corte).first();
+  return Number((f && f.n) || 0) > max;
 }
 
 const huellaLimite = async (c) => "h:" + (await sha256("limite:" + c)).slice(0, 40);
@@ -172,8 +178,11 @@ async function sincronizar(env, db, preId, cuentaEsperada) {
   // Una suscripción vieja (reemplazada por otra) no debe pisar a la vigente, salvo que esté autorizada.
   if (c.sub_id && c.sub_id !== preId && p.status !== "authorized") return c;
   // Cambio de plan: la nueva quedó autorizada, así que la anterior se cancela (nunca se cobran dos).
+  // Si no se pudo cancelar, no se sigue: el aviso responde error y Mercado Pago lo repite hasta que resulte.
   if (c.sub_id && c.sub_id !== preId && p.status === "authorized" && c.sub_estado === "authorized") {
-    try { await mp(env, "PUT", "/preapproval/" + encodeURIComponent(c.sub_id), { status: "cancelled" }); } catch (e) { /* se reintenta en la próxima revisión */ }
+    const vieja = "/preapproval/" + encodeURIComponent(c.sub_id);
+    try { await mp(env, "PUT", vieja, { status: "cancelled" }); }
+    catch (e) { if ((await mp(env, "GET", vieja)).status !== "cancelled") throw e; }
   }
   const ar = p.auto_recurring || {}, plan = Number(ar.frequency) === 12 && ar.frequency_type === "months" ? "anual" : "mensual";
   const prox = p.next_payment_date ? Date.parse(p.next_payment_date) : null;
@@ -198,7 +207,7 @@ function clavesCandidatas(secreto) {
   const s = String(secreto || "").trim(), lista = [];
   const sumar = (x) => { if (x && !lista.includes(x)) lista.push(x); };
   sumar(s);
-  s.split(/\s+/).forEach(sumar);
+  s.split(/\s+/).filter((x) => x.length >= 16).forEach(sumar); // las palabras sueltas («Clave», «secreta») no son claves
   (s.match(/[0-9a-f]{64}/gi) || []).forEach(sumar);
   return lista.slice(0, 50);
 }
@@ -270,6 +279,14 @@ async function cuentaCred(request, env, db) {
   if (await limitar(db, "cred:" + c.id, 20, 3600 * 1000)) return error(429, "Demasiados cambios seguidos. Espera un rato.");
   const d = await cuerpo(request), cred = credPublica(d.cred);
   if (!cred || !verificadorValido(d.clave)) return error(400, "La credencial no tiene el formato esperado.");
+  // La sesión no basta: hay que probar que se conoce la contraseña o el código vigentes («actual»), para que con una sesión
+  // robada no se pueda dejar a la persona fuera de su cuenta. No aplica a las cuentas antiguas que recién pasan a la nube.
+  if (c.cred) {
+    const prueba = async (v) => typeof v === "string" && v.length <= 200 && (igual(await hashClave(v, c.sal), c.hash)
+      || Boolean(c.cod_sal && c.cod_hash && igual(await hashClave(v, c.cod_sal), c.cod_hash)));
+    if (!(await prueba(d.actual)) && !igual(await hashClave(d.clave, c.sal), c.hash))
+      return error(403, "Para cambiar la contraseña necesitamos confirmar la actual. Actualiza Mi Rutina e intenta de nuevo.");
+  }
   const sal = b64(aleatorio(16));
   let nueva = JSON.parse(cred), codSal = c.cod_sal, codHash = c.cod_hash;
   if (d.hashCod) {
@@ -307,10 +324,11 @@ async function registro(request, env, db) {
   const usada = await db.prepare("SELECT 1 FROM pruebas_usadas WHERE huella = ?").bind(huella).first();
   const sal = b64(aleatorio(16)), id = crypto.randomUUID();
   const codSal = cred && d.hashCod ? b64(aleatorio(16)) : null;
-  await db.prepare("INSERT INTO cuentas (id, correo, sal, hash, creado, prueba_hasta, cred, cod_sal, cod_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+  const nueva = await db.prepare("INSERT OR IGNORE INTO cuentas (id, correo, sal, hash, creado, prueba_hasta, cred, cod_sal, cod_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
     // La prueba gratis ya no parte sola al crear la cuenta: se inicia en Mercado Pago, una por cuenta de Mercado Pago.
     .bind(id, correo, sal, await hashClave(clave, sal), ahora, ahora,
       cred, codSal, codSal ? await hashClave(d.hashCod, codSal) : null).run();
+  if (!nueva.meta || !nueva.meta.changes) return error(409, "Ya existe una cuenta de Mi Rutina con ese correo o celular: entra con tu contraseña."); // dos registros a la vez
   await db.prepare("INSERT OR IGNORE INTO pruebas_usadas (huella) VALUES (?)").bind(huella).run();
   const c = await db.prepare("SELECT * FROM cuentas WHERE id = ?").bind(id).first();
   return json({ token: await nuevaSesion(db, id), ...estadoDe(c, env), prueba_usada: Boolean(usada) }, 201);
@@ -333,7 +351,7 @@ async function estadoRuta(request, env, db) {
   if (!c) return error(401, "Tu sesión de Mi Rutina expiró. Vuelve a entrar.");
   // Se consulta a Mercado Pago si pasaron 6 horas, o al tiro si la suscripción recién se inició (vuelve del pago).
   const reciente = c.sub_estado && !["authorized", "cancelled"].includes(c.sub_estado);
-  if (c.sub_id && env.MP_ACCESS_TOKEN && (reciente || Date.now() - (c.revisado || 0) > REVISAR_CADA)) {
+  if (c.sub_id && env.MP_ACCESS_TOKEN && (reciente || Date.now() - (c.revisado || 0) > REVISAR_CADA) && !(await limitar(db, "estado:" + c.id, 120, 3600 * 1000))) {
     try { c = (await sincronizar(env, db, c.sub_id, c.id)) || c; } catch (e) { /* si Mercado Pago no responde, se usa lo guardado */ }
   }
   return json(estadoDe(c, env));
@@ -344,7 +362,7 @@ async function suscribir(request, env, db) {
   if (!env.MP_ACCESS_TOKEN) return error(503, "Los pagos aún no están activos. Vuelve a intentarlo pronto.");
   if (await limitar(db, "suscribir:" + c.id, 10, 3600 * 1000)) return error(429, "Demasiados intentos de suscripción seguidos. Espera un rato.");
   const d = await cuerpo(request).catch(() => ({}));
-  const plan = PLANES[d.plan] ? d.plan : "mensual", { meses, precio } = PLANES[plan];
+  const plan = Object.hasOwn(PLANES, String(d.plan)) ? d.plan : "mensual", { meses, precio } = PLANES[plan];
   // Correo de la cuenta de Mercado Pago (Mercado Pago exige pagar con ese mismo correo). Si la cuenta de Mi Rutina
   // es un correo, se usa ese por defecto; si es un celular, hay que escribirlo.
   const correoPago = normalizar(d.correo || (/@/.test(c.correo) ? c.correo : ""));
@@ -357,6 +375,20 @@ async function suscribir(request, env, db) {
   // La prueba gratis es una por cuenta de Mercado Pago: si ese correo ya la usó (aunque sea con otra cuenta de
   // Mi Rutina), se avisa antes de crear nada y solo se sigue si la persona acepta pagar desde hoy.
   const huella = await huellaCorreoPago(db, correoPago);
+  // Si con ese mismo correo hay otra prueba a medio contratar (en otra cuenta), se mira cómo está: si ya se autorizó, la
+  // prueba quedó usada; si sigue sin pagar, se cancela. Así no se pueden abrir dos pruebas a la vez.
+  if (estadoDe(c, env).prueba_disponible) {
+    const { results: otras = [] } = await db.prepare("SELECT id, sub_id FROM cuentas WHERE sub_huella = ? AND sub_prueba = 1 AND sub_estado = 'pending' AND sub_id IS NOT NULL AND id != ? LIMIT 5").bind(huella, c.id).all();
+    for (const o of otras) {
+      try {
+        const x = await sincronizar(env, db, o.sub_id, o.id);
+        if (x && x.sub_estado === "pending") {
+          await mp(env, "PUT", "/preapproval/" + encodeURIComponent(o.sub_id), { status: "cancelled" });
+          await db.prepare("UPDATE cuentas SET sub_estado = 'cancelled', revisado = ? WHERE id = ? AND sub_id = ?").bind(ahora, o.id, o.sub_id).run();
+        }
+      } catch (e) { if (!(e.status >= 400 && e.status < 500)) return error(502, "Mercado Pago no responde. Intenta de nuevo en un momento."); } // 4xx: ya no existe
+    }
+  }
   const conPrueba = estadoDe(c, env).prueba_disponible && !(await db.prepare("SELECT 1 FROM pruebas_mp WHERE huella = ?").bind(huella).first());
   if (!conPrueba && estadoDe(c, env).prueba_disponible && d.esperaPrueba === true)
     return error(409, "Esta cuenta de Mercado Pago ya usó la prueba gratis de Mi Rutina Plus. Si continúas, el primer cobro se hace hoy.", { sinPrueba: true });
@@ -403,6 +435,7 @@ async function salir(request, env, db) {
 async function borrar(request, env, db) {
   const c = await autenticar(request, db);
   if (!c) return error(401, "Tu sesión de Mi Rutina expiró. Vuelve a entrar.");
+  if (await limitar(db, "borrar:" + c.id, 8, 900000)) return error(429, "Demasiados intentos. Espera 15 minutos y vuelve a intentarlo.");
   const d = await cuerpo(request);
   if (!igual(await hashClave(String(d.clave || ""), c.sal), c.hash)) return error(401, "La contraseña no es correcta.");
   if (c.sub_id && c.sub_estado !== "cancelled" && env.MP_ACCESS_TOKEN) {
@@ -428,7 +461,7 @@ async function nubeGuardar(request, env, db) {
   if (await limitar(db, "sync:" + c.id, 300, 3600 * 1000)) return error(429, "Demasiadas sincronizaciones seguidas. Espera un rato.");
   const t = await request.text();
   if (t.length > MAX_NUBE + 1000) return error(413, "Tus datos superan el tamaño máximo de la sincronización.");
-  let d = {}; try { d = JSON.parse(t); } catch (e) { /* cuerpo inválido */ }
+  const d = objeto(t);
   const base = Number(d.base), datos = d.datos;
   if (!Number.isInteger(base) || base < 0 || typeof datos !== "string" || datos.length > MAX_NUBE || !sobreValido(datos)) return error(400, "La copia no tiene el formato esperado.");
   const ahora = Date.now();
@@ -531,14 +564,17 @@ async function iaConsultar(request, env, db) {
   if (!estadoDe(c, env).acceso) return error(402, "Los informes con Claude son parte de Mi Rutina Plus.");
   const t = await request.text();
   if (t.length > IA_MAX_DATOS + 2000) return error(413, "Elige menos historiales: los datos superan el máximo para Claude.");
-  let d = {}; try { d = JSON.parse(t); } catch (e) { /* inválido */ }
-  const tipo = INSTRUCCIONES_IA[d.tipo] ? d.tipo : null, datos = typeof d.datos === "string" ? d.datos.trim() : "";
+  const d = objeto(t);
+  const tipo = Object.hasOwn(INSTRUCCIONES_IA, String(d.tipo)) ? d.tipo : null, datos = typeof d.datos === "string" ? d.datos.trim() : "";
   if (!tipo || !datos) return error(400, "No hay datos para analizar.");
   if (datos.length > IA_MAX_DATOS) return error(413, "Elige menos historiales: los datos superan el máximo para Claude.");
   const u = await usoIA(db, c.id);
   if (u.quedan <= 0) return json({ error: mensajeLimite(u), limite: true, ...u }, 429);
   // Se reserva la consulta antes de llamar (dos toques seguidos no pasan el límite); si Claude falla, se devuelve.
-  await db.prepare("INSERT INTO ia_uso (cuenta, dia, n) VALUES (?, ?, 1) ON CONFLICT(cuenta, dia) DO UPDATE SET n = n + 1").bind(c.id, u.hoy).run();
+  // Los dos límites se revisan en la misma consulta que suma: varios pedidos a la vez tampoco los pasan.
+  const reserva = await db.prepare(`INSERT INTO ia_uso (cuenta, dia, n) SELECT ?, ?, 1 WHERE (SELECT COALESCE(SUM(n), 0) FROM ia_uso WHERE cuenta = ? AND dia LIKE ?) < ?
+      ON CONFLICT(cuenta, dia) DO UPDATE SET n = n + 1 WHERE n < ? RETURNING n`).bind(c.id, u.hoy, c.id, u.hoy.slice(0, 7) + "-%", IA_POR_MES, IA_POR_DIA).first();
+  if (!reserva) { const v = await usoIA(db, c.id); return json({ error: mensajeLimite(v), limite: true, ...v }, 429); }
   const devolver = () => db.prepare("UPDATE ia_uso SET n = MAX(0, n - 1) WHERE cuenta = ? AND dia = ?").bind(c.id, u.hoy).run();
   // Haiku 5.5 piensa por defecto y ese razonamiento cuenta dentro de max_tokens: para un informe en texto
   // se pide sin razonamiento. Si la API no lo acepta (400), se reintenta con razonamiento y más espacio.
@@ -585,8 +621,8 @@ export async function onRequest({ request, env }) {
   if (!env.DB) return error(503, "El servidor de Mi Rutina aún no está configurado.");
   if (request.method === "POST" && !url.pathname.startsWith("/api/mp/")) {
     // Solo la propia app puede llamar (protección contra sitios ajenos).
-    const origen = request.headers.get("Origin");
-    if (origen && origen !== url.origin) return error(403, "Origen no permitido.");
+    const origen = request.headers.get("Origin"), sitio = request.headers.get("Sec-Fetch-Site");
+    if ((origen && origen !== url.origin) || (sitio && sitio !== "same-origin" && sitio !== "none")) return error(403, "Origen no permitido.");
   }
   try {
     if (!esquemaListo) {

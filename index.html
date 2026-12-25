@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-Au800h4sq/O83+hT7xayiKrFuUC1nnfDf2QMTi6cucY=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-dq/eGtO7CZTlG0HbmhS98We+JOCGgI+f4g16N/w6JVs=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -2126,10 +2126,15 @@ function renderNav() {
     + (Instalar.visible() ? `<a href="#" class="descargar" data-action="instalar-app">${ic("arrow")}<span>Descargar app</span></a>` : "")
     + `<a href="#" class="salir" data-action="salir">${ic("power")}<span>Cerrar sesión</span></a>`;
 }
+/** Lectores de pantalla: los títulos bajan de a un nivel (1, 2, 3…) aunque el diseño use tamaños salteados. */
+function nivelesDeTitulos(raiz) {
+  let antes = 0;
+  raiz.querySelectorAll("h1,h2,h3,h4").forEach((t) => { const n = Number(t.tagName[1]), nivel = Math.min(n, antes + 1); if (nivel !== n) t.setAttribute("aria-level", nivel); antes = nivel; });
+}
 function render() {
   const v = $("#vista");
   $("#app").classList.toggle("sin-sesion", !estado);
-  if (!estado) { Descanso.detener(); Tour.cerrar(); $("#nav").innerHTML = ""; $("#descargaMovil").hidden = true; v.innerHTML = Mudanza.html() + vistaAcceso(); Portada.juego(); $(".acceso form input:not([type=checkbox]):not([hidden])")?.focus({ preventScroll: true }); return; }
+  if (!estado) { Descanso.detener(); Tour.cerrar(); $("#nav").innerHTML = ""; $("#descargaMovil").hidden = true; v.innerHTML = Mudanza.html() + vistaAcceso(); nivelesDeTitulos(v); Portada.juego(); $(".acceso form input:not([type=checkbox]):not([hidden])")?.focus({ preventScroll: true }); return; }
   renderNav();
   if (Resumen.autoGuardar()) guardar(); // al empezar una semana o un mes nuevo, guarda el resumen del que terminó
   if (Plus.aplica()) {
@@ -2148,6 +2153,7 @@ function render() {
     Sync.alAbrir();
   }
   v.innerHTML = Mudanza.html() + { inicio: vistaInicio, entrenar: vistaEntrenar, rutinas: vistaRutinas, historial: vistaHistorial, mejoras: vistaMejoras, perfil: vistaPerfil }[seccionActual()]();
+  nivelesDeTitulos(v);
   if (seccionActual() === "entrenar") prepararFormEjercicio();
   Descanso.pintar(true);
   Tour.reubicar();
@@ -3690,7 +3696,17 @@ const Nube = (() => {
       }
       if (s.nube) {
         try { const j = await http("POST", "/api/entrar", { correo: valor, clave: cred.hash }); await conectado(j, j.token, false); return "ok"; }
-        catch (e) { if (e.status !== 401) throw e; p.nubeConflicto = p.nube ? "cambio" : "clave"; escribirAlmacen(); return "conflicto"; }
+        catch (e) {
+          if (e.status !== 401) throw e;
+          // Contraseña cambiada aquí sin internet: la cuenta todavía tiene la de antes. Se entra con ella y se sube la nueva.
+          if (p.credPendiente && p.credAnterior) {
+            try {
+              const j = await http("POST", "/api/entrar", { correo: valor, clave: p.credAnterior });
+              await subirCredCon(cred, j.token, p.credAnterior); sinPendiente(p); await conectado(j, j.token, false); return "ok";
+            } catch (x) { if (x.status !== 401) throw x; }
+          }
+          sinPendiente(p); p.nubeConflicto = p.nube ? "cambio" : "clave"; escribirAlmacen(); return "conflicto";
+        }
       }
       // Cuenta Plus anterior (sin nube) con el mismo correo y sesión abierta: pasa a la nube con esta credencial.
       if (token() && estado.plus.correo === valor) {
@@ -3702,19 +3718,24 @@ const Nube = (() => {
       .then((r) => { vinculando = null; const p = pf(); if (p && r !== "error") delete p.nubeError; redibujar(); return r; });
     return vinculando;
   }
-  function subirCredCon(cred, tok) {
+  const sinPendiente = (p) => { delete p.credPendiente; delete p.credAnterior; };
+  /** «actual»: verificador de la contraseña (o del código) que la cuenta tiene hoy; el servidor lo exige para cambiarla. */
+  function subirCredCon(cred, tok, actual) {
     const conCodigo = Boolean(cred.llaveCodigo && cred.hashCod);
-    return http("POST", "/api/cuenta/cred", { clave: cred.hash, hashCod: conCodigo ? cred.hashCod : undefined,
+    return http("POST", "/api/cuenta/cred", { clave: cred.hash, actual, hashCod: conCodigo ? cred.hashCod : undefined,
       cred: { sal: cred.sal, it: cred.it, llaveClave: cred.llaveClave, ...(conCodigo ? { salCod: cred.salCod, itCod: cred.itCod, llaveCodigo: cred.llaveCodigo } : {}) } }, tok);
   }
-  /** Sube la credencial después de cambiar la contraseña (o de recuperarla) en este dispositivo. */
-  async function subirCred() {
+  /** Sube la credencial después de cambiar la contraseña en este dispositivo. anterior: verificador de la contraseña de antes
+   *  (el que tiene la cuenta). Si no hay internet queda pendiente y se sube al volver la conexión. */
+  async function subirCred(anterior) {
     const p = pf(); if (!p || !p.nube) return;
+    if (anterior && !p.credAnterior) p.credAnterior = anterior; // si ya había un cambio pendiente, la cuenta sigue con la primera
+    p.credPendiente = true; escribirAlmacen();
     try {
       if (!token()) throw new Error("sin sesión");
-      await subirCredCon(await Seguridad.credNube(), token());
-      delete p.credPendiente;
-    } catch (e) { p.credPendiente = true; }
+      await subirCredCon(await Seguridad.credNube(), token(), p.credAnterior);
+      sinPendiente(p);
+    } catch (e) { if (e.status === 403) { sinPendiente(p); p.nubeConflicto = "cambio"; } } // se cambió también en otro dispositivo
     escribirAlmacen();
   }
   let abierto = 0;
@@ -3749,7 +3770,7 @@ const Nube = (() => {
         // Desde ahora este dispositivo usa la contraseña y la llave de la cuenta; sus datos se vuelven a cifrar con ella.
         const r = await Seguridad.importar(almacen.activo, j.cred, clave, "clave", null, valor);
         if (!r.ok) fallo(r.mensaje);
-        await conectado(j, j.token, false); return "ok";
+        sinPendiente(p); await conectado(j, j.token, false); return "ok";
       }
       const j = await http("POST", "/api/entrar", { correo: valor, clave }); // cuenta Plus anterior: su contraseña tal cual
       await subirCredCon(await Seguridad.credNube(), j.token);
@@ -3771,7 +3792,8 @@ const Nube = (() => {
       catch (e) {
         if (e.status === 429) return { ok: false, mensaje: e.message };
         // Perfil en la nube: solo vale la contraseña de la cuenta. Perfil que aún no se une: se entra con la de aquí.
-        if (e.status === 401 && p.nube) return { ok: false, mensaje: "Contraseña incorrecta." };
+        // Si se cambió aquí sin internet, la cuenta aún no la conoce: la comprueba este dispositivo y se sube al entrar.
+        if (e.status === 401 && p.nube && !p.credPendiente) return { ok: false, mensaje: "Contraseña incorrecta." };
         return null;
       }
       let datos = null, anterior = null;
@@ -3801,7 +3823,7 @@ const Nube = (() => {
         d.usuario = { ...(d.usuario || {}), [p.tipo]: valorTipeado }; d.sync = { version: 0, base: null, ultima: 0, error: null };
         ui.datosNuevos = { id, datos: d }; // al entrar se juntan con los de la cuenta (no se borra nada)
       }
-      delete p.nubeConflicto; delete p.credPendiente; escribirAlmacen();
+      delete p.nubeConflicto; sinPendiente(p); escribirAlmacen();
       ui.cuentaPendiente = { id, j };
       return { ok: true, anterior: Boolean(anterior) };
     },
@@ -3826,12 +3848,15 @@ const Nube = (() => {
     async recuperar(ident, codigo, nueva) {
       const s = await existe(ident.valor);
       if (!s.existe || !s.nube || !s.salCod) fallo("No encontramos una cuenta con código de recuperación para " + (ident.tipo === "correo" ? ident.valor : formatoCelular(ident.valor)) + ".");
-      const j = await http("POST", "/api/entrar", { correo: ident.valor, codigo: await Seguridad.verificador(Seguridad.normCodigo(codigo), s.salCod, s.itCod) });
+      const verif = await Seguridad.verificador(Seguridad.normCodigo(codigo), s.salCod, s.itCod);
+      const j = await http("POST", "/api/entrar", { correo: ident.valor, codigo: verif });
       const r = await Seguridad.importar(ident.id, j.cred, codigo, "codigo", nueva, ident.valor);
       if (!r.ok) fallo(r.mensaje);
-      await subirCredCon(await Seguridad.credNube(), j.token);
-      if (!almacen.perfiles[ident.id]) this.perfilNuevo(ident, j);
-      else ui.cuentaPendiente = { id: ident.id, j };
+      const p = almacen.perfiles[ident.id];
+      if (p) { sinPendiente(p); Object.assign(p, { credPendiente: true, credAnterior: verif }); escribirAlmacen(); } // si se corta justo aquí, se sube después
+      await subirCredCon(await Seguridad.credNube(), j.token, verif);
+      if (!p) this.perfilNuevo(ident, j);
+      else { sinPendiente(p); escribirAlmacen(); ui.cuentaPendiente = { id: ident.id, j }; }
       return r.codigo;
     },
     /** Registra en este dispositivo un perfil que viene de la nube (sus datos bajan al entrar). */
@@ -5162,13 +5187,28 @@ const envios = {
     if (!codigo.trim()) { err.textContent = "Ingresa tu código de recuperación."; return; }
     try { V.clave(clave, a.ident.valor); } catch (x) { err.textContent = x.message; return; }
     if (clave !== $("#clave2").value) { err.textContent = "Las contraseñas no coinciden."; return; }
+    const pf = almacen.perfiles[a.ident.id];
+    if (pf?.nube && Nube.disponible()) {
+      // La cuenta está en la nube: la contraseña se recupera ahí, para que valga en todos los dispositivos (también en este).
+      const ident = { ...a.ident, valor: pf.cuenta || a.ident.valor };
+      err.textContent = "Recuperando…";
+      let s;
+      try { s = await Nube.existe(ident.valor); } catch (x) { err.textContent = x.status ? x.message : "Necesitas internet para recuperar la contraseña de tu cuenta. Conéctate e intenta de nuevo."; return; }
+      if (s.existe && s.nube) {
+        try {
+          const nuevo = await Nube.recuperar(ident, codigo, clave);
+          ui.acceso = { modo: "codigo", ident: a.ident, codigo: nuevo, mensaje: "Contraseña cambiada en todos tus dispositivos. Tu código de recuperación anterior ya no sirve." }; render();
+        } catch (x) { err.textContent = x.status === 401 ? "Código de recuperación incorrecto." : x.message; }
+        return;
+      }
+      err.textContent = "";
+    }
     let r = await Seguridad.recuperar(a.ident.id, codigo, clave, a.ident.valor);
     if (!r.ok && a.ident.valor && Nube.disponible()) {
       // El código no está guardado aquí (cuenta que vino de la nube) o cambió en otro dispositivo: se recupera con la cuenta.
       try { r = { ok: true, codigo: await Nube.recuperar(a.ident, codigo, clave) }; } catch (x) { if (x.status !== 401) r = { ok: false, mensaje: x.message }; }
     }
     if (!r.ok) { err.textContent = r.mensaje; return; }
-    if (almacen.perfiles[a.ident.id]?.nube && !ui.cuentaPendiente) Nube.subirCred();
     ui.acceso = { modo: "codigo", ident: a.ident, codigo: r.codigo, mensaje: "Contraseña cambiada. Tu código de recuperación anterior ya no sirve." }; render();
   },
   async formTerminos() {
@@ -5184,10 +5224,11 @@ const envios = {
     try { V.clave(nueva, contacto); } catch (x) { err.textContent = x.message; return; }
     if (nueva !== $("#cNueva2").value) { err.textContent = "Las contraseñas nuevas no coinciden."; return; }
     if (nueva === actual) { err.textContent = "La nueva contraseña debe ser distinta de la actual."; return; }
+    const antes = Nube.estadoPerfil().nube ? ((await Seguridad.credNube()) || {}).hash : null; // el verificador que tiene la cuenta
     const r = await Seguridad.cambiar(actual, nueva, contacto);
     if (!r.ok) { err.textContent = r.mensaje; return; }
     form.reset(); err.textContent = "";
-    if (Nube.vinculado()) { await Nube.subirCred(); aviso(almacen.perfiles[almacen.activo]?.credPendiente ? "Contraseña actualizada aquí. Se cambiará en tu cuenta cuando vuelva internet." : "Contraseña actualizada en todos tus dispositivos."); }
+    if (Nube.estadoPerfil().nube) { await Nube.subirCred(antes); aviso(almacen.perfiles[almacen.activo]?.credPendiente ? "Contraseña actualizada aquí. Se cambiará en tu cuenta cuando vuelva internet." : "Contraseña actualizada en todos tus dispositivos."); }
     else aviso("Contraseña actualizada.");
   },
   formRecordatorio() {

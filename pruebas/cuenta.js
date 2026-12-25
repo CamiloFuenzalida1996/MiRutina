@@ -70,7 +70,10 @@ module.exports = async (_BASE, FOTOS) => {
     // Cambio de contraseña: el código se mantiene y los otros dispositivos deben volver a entrar
     const tOtro = (await api('POST', '/api/entrar', { correo: 'api@correo.cl', clave: c1.clave })).j.token;
     const sal2 = b64(crypto.randomBytes(16));
-    x = await api('POST', '/api/cuenta/cred', { clave: verif('Nueva2026api', sal2, 100000), cred: { sal: sal2, it: 100000, llaveClave: c1.cred.llaveClave } }, t);
+    const cambio = { clave: verif('Nueva2026api', sal2, 100000), cred: { sal: sal2, it: 100000, llaveClave: c1.cred.llaveClave } };
+    ok('Con una sesión robada no se puede cambiar la contraseña: pide la actual', (await api('POST', '/api/cuenta/cred', cambio, t)).s === 403
+      && (await api('POST', '/api/cuenta/cred', { ...cambio, actual: verif('Otra2026api', c1.cred.sal, 100000) }, t)).s === 403);
+    x = await api('POST', '/api/cuenta/cred', { ...cambio, actual: c1.clave }, t);
     ok('Cambiar la contraseña actualiza la credencial', x.s === 200);
     ok('Después del cambio, la contraseña anterior ya no sirve y la nueva sí',
       (await api('POST', '/api/entrar', { correo: 'api@correo.cl', clave: c1.clave })).s === 401 && (await api('POST', '/api/entrar', { correo: 'api@correo.cl', clave: verif('Nueva2026api', sal2, 100000) })).s === 200);
@@ -297,6 +300,7 @@ module.exports = async (_BASE, FOTOS) => {
       await p.fill('#clave', clave); await p.fill('#clave2', clave);
       for (const c of ['#cEdad', '#cTerminos', '#cSalud']) await p.check(c);
       await p.click('#formCrear button[type=submit]'); await p.waitForSelector('#codigoMostrado');
+      p.codigo = (await p.textContent('#codigoMostrado')).trim();
       await p.click('[data-action=codigo-listo]'); await continuar(p);
       await p.waitForFunction(() => Nube.vinculado(), null, { timeout: 20000 });
       await p.evaluate(async (s) => { estado.historial.push(s); await guardar(); }, sesion(idSesion, '2026-12-10', 'REMO'));
@@ -339,6 +343,43 @@ module.exports = async (_BASE, FOTOS) => {
       .catch(async () => { throw new Error('Misma contraseña: ' + await igual.evaluate(() => JSON.stringify({ e: Boolean(estado), v: Nube.estadoPerfil(), h: estado && estado.historial.map((s) => s.id), s: estado && estado.sync, d: window.__dbg, red: window.__red })).catch((e) => e.message) + ' DESCIFRAR ' + await igual.evaluate(async () => { const r = await Plus.llamar('GET', '/api/sync'); const t = await Seguridad.descifrar(r.datos); return r.version + ' ' + (t ? t.slice(0, 160) : 'NULO'); }).catch((e) => e.message) + ' CEL ' + await celIgual.evaluate(() => JSON.stringify([estado.sync.version, window.__red])).catch((e) => e.message)); });
     await igual.waitForFunction(() => estado.sync.base && estado.sync.base.includes('ig-1'), null, { timeout: 15000 });
     ok('Si la contraseña es la misma, entra y junta los datos de ese navegador con la cuenta de una vez', (await ids(igual)) === 'ig-1,ig-2' && await igual.evaluate(() => !Nube.estadoPerfil().anterior));
+
+    // 10) Olvidé mi contraseña en un dispositivo que YA tiene la cuenta: la nueva debe valer en la cuenta y en todos lados
+    const rec = await crearEnNube('rec@correo.cl', 'Olvidada2026x', 'rec-1'), CODREC = rec.codigo;
+    const recuperarAqui = async (p, correo, cod, nueva) => {
+      await p.fill('#acceso', correo); await p.click('#formAcceso button[type=submit]'); await p.waitForSelector('#formEntrar');
+      await p.click('[data-action=olvide-clave]'); await p.waitForSelector('#formRecuperar');
+      await p.fill('#codigoRec', cod); await p.fill('#clave', nueva); await p.fill('#clave2', nueva); await p.click('#formRecuperar button[type=submit]');
+    };
+    const valeEnCuenta = async (correo, clave) => { const y = (await api('POST', '/api/cuenta/sal', { correo })).j; return (await api('POST', '/api/entrar', { correo, clave: verif(clave, y.sal, y.it) })).s === 200; };
+    await rec.evaluate(() => cerrarSesion());
+    await rec.context().route('**/api/**', (rt) => rt.abort());
+    await recuperarAqui(rec, 'rec@correo.cl', CODREC, 'Recuperada2026x');
+    await rec.waitForFunction(() => document.querySelector('#codigoMostrado') || document.querySelector('#errAcceso')?.textContent.length > 12, null, { timeout: 15000 });
+    ok('Recuperar la contraseña de una cuenta en la nube sin internet: avisa y no cambia nada a medias', await rec.evaluate(() => !document.querySelector('#codigoMostrado') && /internet/.test(document.querySelector('#errAcceso').textContent)));
+    await rec.context().unroute('**/api/**');
+    if (await rec.locator('#formRecuperar').count()) await rec.click('#formRecuperar button[type=submit]');
+    await rec.waitForSelector('#codigoMostrado', { timeout: 20000 });
+    const CODREC2 = (await rec.textContent('#codigoMostrado')).trim();
+    await rec.click('[data-action=codigo-listo]'); await continuar(rec);
+    await rec.waitForFunction(() => estado && Nube.vinculado(), null, { timeout: 20000 });
+    ok('Recuperar en un dispositivo que ya tenía la cuenta: la contraseña nueva vale en la cuenta y la anterior no', await valeEnCuenta('rec@correo.cl', 'Recuperada2026x') && !(await valeEnCuenta('rec@correo.cl', 'Olvidada2026x')) && CODREC2 !== CODREC && (await ids(rec)) === 'rec-1');
+    await rec.evaluate(() => cerrarSesion()); await entrar(rec, 'rec@correo.cl', 'Recuperada2026x');
+    await rec.waitForFunction(() => estado !== null, null, { timeout: 20000 }); await continuar(rec);
+    ok('Y vuelve a entrar en el mismo dispositivo con la nueva', (await ids(rec)) === 'rec-1');
+
+    // 11) Cambiar la contraseña sin internet: al volver la conexión llega a la cuenta
+    await rec.waitForFunction(() => Nube.vinculado(), null, { timeout: 20000 });
+    await rec.context().route('**/api/**', (rt) => rt.abort());
+    await rec.evaluate(() => { location.hash = 'perfil'; render(); });
+    for (const [a1, n1] of [['Recuperada2026x', 'SinRed2026uno'], ['SinRed2026uno', 'SinRed2026dos']]) {
+      await rec.fill('#cActual', a1); await rec.fill('#cNueva', n1); await rec.fill('#cNueva2', n1); await rec.click('#formClave button[type=submit]');
+      await rec.waitForFunction(() => /cuando vuelva internet/.test(document.querySelector('#capaAviso')?.textContent || document.body.innerText), null, { timeout: 15000 }); await rec.waitForTimeout(3200);
+    }
+    await rec.context().unroute('**/api/**');
+    await rec.evaluate(() => Nube.alAbrir(true));
+    for (let i = 0; i < 20 && !(await valeEnCuenta('rec@correo.cl', 'SinRed2026dos')); i++) await esperar(3000);
+    ok('Una contraseña cambiada sin internet (dos veces) llega a la cuenta al volver la conexión', await valeEnCuenta('rec@correo.cl', 'SinRed2026dos') && !(await valeEnCuenta('rec@correo.cl', 'Recuperada2026x')) && await rec.evaluate(() => !almacen.perfiles[almacen.activo].credPendiente));
 
     // 8) Eliminar el perfil elimina también la cuenta en la nube
     await ant.evaluate(() => { location.hash = 'perfil'; render(); });

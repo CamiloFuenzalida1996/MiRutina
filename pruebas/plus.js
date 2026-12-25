@@ -10,13 +10,14 @@ const libre = () => new Promise((ok) => { const s = http.createServer().listen(0
 
 /** Mercado Pago de mentira: guarda suscripciones y tiene una página de pago. */
 function simuladorMP(puerto) {
-  const subs = new Map(), llamadas = [], claude = [];
+  const subs = new Map(), llamadas = [], claude = [], sim = { subs, llamadas, claude, fallar: null }; // fallar(metodo, ruta) → true: responde error 500
   const srv = http.createServer((req, res) => {
     let cuerpo = ''; req.on('data', (c) => { cuerpo += c; });
     req.on('end', () => {
       const u = new URL(req.url, 'http://x'), d = cuerpo ? JSON.parse(cuerpo) : {};
       llamadas.push(req.method + ' ' + u.pathname + ' ' + (req.headers.authorization || ''));
       const enviar = (s, o) => { res.writeHead(s, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
+      if (sim.fallar && sim.fallar(req.method, u.pathname)) return enviar(500, { message: 'caído' });
       let m;
       if (req.method === 'POST' && u.pathname === '/preapproval') {
         const id = 'pre' + crypto.randomBytes(6).toString('hex');
@@ -50,7 +51,7 @@ function simuladorMP(puerto) {
       enviar(404, { message: 'ruta' });
     });
   });
-  return { srv, subs, llamadas, claude };
+  return Object.assign(sim, { srv });
 }
 
 module.exports = async (_BASE, FOTOS) => {
@@ -293,3 +294,4 @@ module.exports = async (_BASE, FOTOS) => {
   console.log(r.join('\n'));
   return r.filter((x) => x.startsWith('FALLA')).length;
 };
+module.exports.simuladorMP = simuladorMP;

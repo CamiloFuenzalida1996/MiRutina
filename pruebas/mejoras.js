@@ -125,6 +125,13 @@ module.exports = async (BASE, FOTOS) => {
   ok('Cada récord se puede compartir', await p.evaluate(() => document.querySelectorAll('#records [data-action=compartir-record]').length > 0));
   await p.click('#records [data-action=compartir-record]'); await p.waitForSelector('#imgCompartir');
   ok('El récord abre su tarjeta para compartir', await p.evaluate(() => /Comparte tu logro/.test(document.querySelector('.modal').textContent)));
+  await p.keyboard.press('Escape');
+  ok('Escape cierra la ventana de compartir', await p.evaluate(() => !document.querySelector('#imgCompartir')));
+  // Un nombre de ejercicio con código no se ejecuta en los récords ni en la tarjeta
+  await p.evaluate(() => { const x = '"><img src=x onerror="window.__xss=1">'; estado.historial[0].registros[0].ej.nombre = x; estado.historial[0].registros[0].pesos = '200'; render(); });
+  ok('Un nombre con código no se ejecuta en los récords', await p.evaluate(() => !window.__xss && !document.querySelector('#records img[src=x]')));
+  await p.click('#records [data-action=compartir-record]'); await p.waitForSelector('#imgCompartir');
+  ok('Ni al compartir ese récord', await p.evaluate(() => !window.__xss));
   await p.click('#mNo');
   await p.evaluate(() => { ui.abiertos.add(estado.historial[0].id); render(); });
   ok('El historial ofrece compartir cada entrenamiento', await p.evaluate(() => !!document.querySelector('#vista [data-action=compartir-sesion]')));

@@ -64,7 +64,9 @@ let esquemaListo = false;
 // ---------------------------------------------------------------- utilidades
 const enc = new TextEncoder();
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
-  status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+  status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
+    "Strict-Transport-Security": "max-age=63072000; includeSubDomains", "Cross-Origin-Resource-Policy": "same-origin" } });
 const error = (status, mensaje, extra = {}) => json({ error: mensaje, ...extra }, status);
 const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const b64url = (buf) => b64(buf).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

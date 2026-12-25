@@ -45,6 +45,7 @@ if (require.main === module) {
     '  Cross-Origin-Resource-Policy: same-origin',
     '  Origin-Agent-Cluster: ?1',
     '  X-Permitted-Cross-Domain-Policies: none',
+    '  ! Access-Control-Allow-Origin',
     '',
     '/sw.js',
     '  Cache-Control: no-cache',

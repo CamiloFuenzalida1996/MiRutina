@@ -9,6 +9,15 @@ module.exports = async (BASE) => {
   const ok = (n, c, d) => r.push((c ? 'OK    ' : 'FALLA ') + n + (d !== undefined ? '  [' + d + ']' : ''));
   const leer = (f) => fs.readFileSync(path.join(RAIZ, f), 'utf8');
 
+  // 0. Archivos internos y cabeceras
+  const redir = fs.existsSync(path.join(RAIZ, '_redirects')) ? leer('_redirects') : '';
+  ok('Los archivos internos (pruebas, herramientas, package.json, README) no se publican', ['/pruebas/*', '/herramientas/*', '/package.json', '/package-lock.json', '/README.md', '/.gitignore'].every((x) => new RegExp('^' + x.replace(/[.*]/g, '\\$&') + ' / 301$', 'm').test(redir)));
+  ok('Ninguna regla de _redirects reenvía a otro sitio', !/https?:\/\//.test(redir.replace(/^#.*$/gm, '')));
+  const cab = leer('_headers');
+  ok('Las páginas no permiten lecturas desde otros sitios (sin Access-Control-Allow-Origin: *)', /\/\*\n[\s\S]*?  ! Access-Control-Allow-Origin/.test(cab));
+  const servidor = leer('functions/api/[[ruta]].js');
+  ok('Las respuestas de la API llevan cabeceras de seguridad', ["default-src 'none'; frame-ancestors 'none'", 'X-Frame-Options', 'Strict-Transport-Security', 'no-store', 'nosniff'].every((t) => servidor.includes(t)));
+
   // 1. Páginas legales públicas
   const { salidas } = require('../herramientas/generar-legales.js');
   for (const [nombre, contenido] of Object.entries(salidas)) {

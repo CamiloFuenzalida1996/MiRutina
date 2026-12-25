@@ -1,0 +1,10 @@
+# Archivos internos del proyecto (pruebas, herramientas, configuración): no se publican.
+# Cloudflare Pages aplica estas reglas antes de servir archivos.
+/pruebas/* / 301
+/herramientas/* / 301
+/package.json / 301
+/package-lock.json / 301
+/README.md / 301
+/.gitignore / 301
+/.gitattributes / 301
+/.nojekyll / 301

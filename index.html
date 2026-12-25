@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-RhSpBlHA97aqneSdHdlyf9826EnLKNJbWLYQlnPK+fw=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-5TUb260U4HBJEn9fkXfzhrejW4Su92dOlweYU0xDDZU=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -4688,8 +4688,10 @@ const Mudanza = (() => {
 })();
 
 // Estadísticas anónimas de visitas (Cloudflare Web Analytics): sin cookies ni datos personales.
-// Solo en los sitios publicados; nunca al abrir la app como archivo ni en pruebas locales.
-if (/(^|\.)mirutina-at5\.pages\.dev$|^mirutinaapp\.cl$|\.github\.io$/.test(location.hostname)) {
+// En mirutinaapp.cl las agrega Cloudflare solo (configuración automática del sitio «mirutinaapp.cl»), así que aquí
+// no se carga otra etiqueta: si no, cada visita se repartiría en dos sitios del panel. Esta etiqueta queda solo para
+// las direcciones antiguas; nunca al abrir la app como archivo ni en pruebas locales.
+if (/(^|\.)mirutina-at5\.pages\.dev$|\.github\.io$/.test(location.hostname)) {
   const s = document.createElement("script");
   s.defer = true; s.src = "https://static.cloudflareinsights.com/beacon.min.js";
   s.dataset.cfBeacon = JSON.stringify({ token: "8983e7201414438ea119309ec7679807" });

@@ -30,6 +30,7 @@ module.exports = async (_BASE, FOTOS) => {
   await p.goto('https://mirutina-at5.pages.dev/#rutinas'); await p.waitForURL(/^https:\/\/mirutinaapp\.cl\//); await p.waitForSelector('#vista > *');
   ok('Sin datos guardados, la dirección antigua lleva a mirutinaapp.cl', p.url().startsWith('https://mirutinaapp.cl/') && p.url().endsWith('#rutinas'), p.url());
   ok('En mirutinaapp.cl no aparece el aviso de mudanza', await p.evaluate(() => !document.querySelector('.aviso-mudanza')));
+  ok('En mirutinaapp.cl la app no carga una segunda etiqueta de estadísticas (la pone Cloudflare)', await p.evaluate(() => !document.querySelector('script[src*="cloudflareinsights"]')));
   await ctx.close();
 
   // 2) www lleva al dominio sin www

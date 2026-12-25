@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-x+aGEBbt3O+a5QRmKsHLRI9bEQjcJndT5PAmmZzynlY=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-rPkRGya7yGh1wtb5fpfLXrLRqfbcvcTjs/d65BrQ1AE=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -77,6 +77,59 @@ body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);font-varia
 .perfil-foto .botones{display:flex;flex-direction:column;gap:8px;flex:1;min-width:200px}
 .perfil-foto .botones .acciones{margin:0}
 .recorte{display:grid;place-items:center;padding:4px 0}
+/* Temporizador de descanso (flota sobre la pantalla mientras entrenas) */
+.descanso{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 12px 34px rgba(0,0,0,.45);max-width:calc(100vw - 32px)}
+.descanso[hidden]{display:none}
+.descanso .d-tiempo{font:700 1.35rem/1 var(--display);letter-spacing:.03em;min-width:3.2ch;text-align:center;font-variant-numeric:tabular-nums}
+.descanso .d-etq{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;line-height:1.1}
+.descanso .d-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.descanso button{padding:8px 10px;min-height:40px}
+.descanso button.redondo{width:40px;padding:0;justify-content:center}
+.descanso.corriendo{border-color:var(--accent)}
+.descanso.corriendo .d-tiempo{color:var(--accent);font-size:1.7rem}
+.descanso .d-barra{position:absolute;left:12px;right:12px;bottom:4px;height:3px;border-radius:3px;background:var(--line);overflow:hidden}
+.descanso .d-barra i{display:block;height:100%;background:var(--accent);transition:width .25s linear}
+.descanso.listo{border-color:var(--ok);animation:latido .6s ease-in-out 3}
+.descanso.listo .d-tiempo{color:var(--ok);font-size:1.05rem}
+.descanso .d-auto{display:flex;align-items:center;gap:4px;font-size:.72rem;color:var(--muted);white-space:nowrap}
+@keyframes latido{50%{transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.descanso.listo{animation:none}}
+.serie .btn-descanso{padding:6px 8px;min-height:36px;font-size:.78rem}
+body.con-descanso .main{padding-bottom:120px}
+@media (max-width:760px){.descanso{right:12px;left:12px;justify-content:space-between;bottom:calc(78px + env(safe-area-inset-bottom,0px))}body.con-descanso .main{padding-bottom:180px}}
+/* Meta semanal y racha */
+.meta-opciones{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.meta-opciones button{justify-content:center;padding:10px 0;font:700 1.05rem var(--display)}
+.meta-opciones button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.semana-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:4px 0}
+.semana-dias span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.72rem;color:var(--muted)}
+.semana-dias i{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:700;color:var(--accent-ink)}
+.semana-dias .hecho i{background:var(--accent);border-color:var(--accent)}
+.semana-dias .hoy i{border-color:var(--accent)}
+.semana-dias .hoy{color:var(--ink);font-weight:700}
+#metaSemanal .card-head{flex-wrap:nowrap;align-items:flex-start}
+#metaSemanal .card-head>div:first-child{min-width:0}
+.racha{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:72px;padding:6px 10px;border-radius:12px;background:var(--accent-soft);color:var(--accent)}
+.racha b{font:700 1.7rem/1 var(--display)}
+.racha small{font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;text-align:center}
+.racha.cero{background:var(--surface-2);color:var(--muted)}
+/* Recordatorio */
+.dias-rec{display:flex;flex-wrap:wrap;gap:6px}
+.dias-rec label{position:relative}
+.dias-rec input{position:absolute;opacity:0;width:1px;height:1px}
+.dias-rec span{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);font-weight:700;cursor:pointer;background:var(--surface-2)}
+.dias-rec input:checked+span{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.dias-rec input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+/* Peso corporal */
+.fila-peso{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.fila-peso .campo{flex:1;min-width:150px;max-width:240px;margin:0}
+.pesos-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.pesos-lista li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.pesos-lista li:last-child{border-bottom:0}
+/* Compartir como imagen */
+.vista-compartir{display:grid;place-items:center}
+.vista-compartir img{width:min(260px,62vw);aspect-ratio:9/16;border-radius:12px;box-shadow:0 0 0 1px var(--line)}
+.record-fila .compartir-rec{padding:4px 6px;min-height:32px}
 .recorte canvas{width:260px;height:260px;max-width:100%;border-radius:50%;touch-action:none;cursor:grab;box-shadow:0 0 0 4px var(--line);background:#fff}
 .recorte canvas:active{cursor:grabbing}
 .recorte canvas:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
@@ -934,6 +987,7 @@ function normalizar(d) {
   const e = Object.assign({ usuario: null, rutinas: [], historial: [], reco: null, recoFecha: null, agente: false, borrador: null, resumenes: [] }, d);
   if (!Array.isArray(e.resumenes)) e.resumenes = [];
   if (e.usuario && "foto" in e.usuario && !fotoValida(e.usuario.foto)) delete e.usuario.foto;
+  if (e.usuario) limpiarAjustes(e.usuario);
   e.historial.forEach((s) => { s.id = s.id || nuevoId(); });
   if (e.borrador) e.borrador.id = e.borrador.id || nuevoId();
   return e;
@@ -1041,6 +1095,16 @@ const contactoDe = (u) => (u.correo ? u.correo : formatoCelular(u.celular || "")
 function nombreMostrar(u) {
   const n = [u.nombre, u.apellido].filter(Boolean).join(" ");
   return n || (u.correo ? u.correo.split("@")[0] : formatoCelular(u.celular || ""));
+}
+/** Meta semanal, descanso, recordatorio e historial de peso: se validan al cargar (vienen de la nube o de un respaldo). */
+function limpiarAjustes(u) {
+  if ("meta" in u && !(Number.isInteger(u.meta) && u.meta >= 1 && u.meta <= 7)) delete u.meta;
+  if ("descanso" in u) { const d = u.descanso; if (!d || typeof d !== "object" || !(Number.isInteger(d.seg) && d.seg >= 15 && d.seg <= 600)) delete u.descanso; else u.descanso = { seg: d.seg, auto: d.auto !== false }; }
+  if ("recordatorio" in u) { const r = u.recordatorio, dias = r && Array.isArray(r.dias) ? [...new Set(r.dias.filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))].sort() : [];
+    if (!dias.length || !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(r.hora))) delete u.recordatorio; else u.recordatorio = { dias, hora: r.hora }; }
+  if ("pesos" in u) { const vistos = new Map(); (Array.isArray(u.pesos) ? u.pesos : []).forEach((x) => { if (x && /^\d{4}-\d{2}-\d{2}$/.test(String(x.f)) && typeof x.kg === "number" && x.kg >= 20 && x.kg <= 300) vistos.set(x.f, { f: x.f, kg: Math.round(x.kg * 10) / 10 }); });
+    const l = [...vistos.values()].sort((a, b) => (a.f < b.f ? -1 : 1)).slice(-730); if (l.length) u.pesos = l; else delete u.pesos; }
+  return u;
 }
 /** Foto de perfil: JPEG cuadrado y pequeño (256×256), guardado cifrado con el resto de tus datos. */
 const fotoValida = (v) => typeof v === "string" && v.length <= 200000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v);
@@ -1395,7 +1459,7 @@ const LEGAL = {
     <h4>1. Responsable</h4><p>Camilo Fuenzalida. Contacto para privacidad y soporte: <a href="mailto:${CONTACTO_PRIVACIDAD}">${CONTACTO_PRIVACIDAD}</a>.</p>
     <h4>2. Datos que tratamos</h4><ul>
       <li>Correo o celular (para identificar tu perfil, guardado de forma cifrada o como código irreversible) y tu contraseña, de la que solo se guarda un verificador, nunca la contraseña.</li>
-      <li>Nombre, apellido, foto de perfil, peso y altura (opcionales). La foto la eliges tú; se guarda pequeña (256×256) y cifrada junto con tus datos, y la imagen original nunca sale de tu dispositivo.</li>
+      <li>Nombre, apellido, foto de perfil, peso, historial de peso corporal y altura (opcionales), y tus preferencias: meta semanal, tiempo de descanso y días y hora de tu recordatorio. La foto la eliges tú; se guarda pequeña (256×256) y cifrada junto con tus datos, y la imagen original nunca sale de tu dispositivo.</li>
       <li>Rutinas, entrenamientos, series, repeticiones y cargas.</li>
       <li>Fecha y versión de los términos que aceptaste, y cuántas consultas a Claude haces por día y mes.</li>
       <li>Tu cuenta de Mi Rutina: tu correo o celular (para entrar), un verificador de tu contraseña y otro de tu código de recuperación (nunca la contraseña ni el código: se calculan en tu dispositivo y el servidor los vuelve a proteger con PBKDF2), la llave de tus datos <b>envuelta</b> (cifrada con tu contraseña y con tu código), la fecha de tu prueba gratis de Plus y, si te suscribes, una huella cifrada (HMAC-SHA256) del correo de tu cuenta de Mercado Pago (no se puede obtener el correo desde ella; sirve solo para que la prueba gratis se use una vez por cuenta de Mercado Pago), el estado de tu suscripción (identificador de la suscripción en Mercado Pago, estado y fecha del próximo cobro).</li>
@@ -1604,7 +1668,8 @@ const Respaldo = (() => {
     const historial = lista(d.historial, 20000).map((s) => sesion(s, usados)).filter(Boolean);
     const borrador = d.borrador && typeof d.borrador === "object" ? sesion(d.borrador, usados) : null; if (borrador) borrador.archivo = null;
     const reco = typeof d.reco === "string" ? d.reco.replace(/[\u0000-\u0008\u000b-\u001f]/g, " ").slice(0, 40000) : null;
-    return { usuario: { nombre: texto(u.nombre, 40), apellido: texto(u.apellido, 40), peso: numero(u.peso, 20, 400), altura: numero(u.altura, 80, 260), foto: fotoValida(u.foto) ? u.foto : null },
+    return { usuario: { nombre: texto(u.nombre, 40), apellido: texto(u.apellido, 40), peso: numero(u.peso, 20, 400), altura: numero(u.altura, 80, 260), foto: fotoValida(u.foto) ? u.foto : null, ...(() => { const a = limpiarAjustes({ meta: u.meta, descanso: u.descanso, recordatorio: u.recordatorio, pesos: u.pesos });
+      return { meta: a.meta ?? null, descanso: a.descanso ?? null, recordatorio: a.recordatorio ?? null, pesos: a.pesos ?? null }; })() },
       rutinas, historial, reco: reco || null, recoFecha: reco ? texto(d.recoFecha, 30) || null : null, agente: !!reco && d.agente === true, borrador,
       resumenes: lista(d.resumenes, 600).map((r) => Resumen.limpio(r)).filter(Boolean) };
   }
@@ -1872,6 +1937,11 @@ const LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true">
 // Íconos de acciones (trazo, heredan el color del botón)
 const IC = {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
+  compartir: '<path d="M12 4v11M8 8l4-4 4 4"/><path d="M5 12v8h14v-8"/>',
+  reloj: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
+  fuego: '<path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-9-1 3-3 4-4 4 0-3-1-5-3-7-1 4-5 7-5 12 0 4 3 7 9 7z"/>',
+  balanza: '<path d="M5 20h14l-1.5-12h-11z"/><path d="M9 8a3 3 0 0 1 6 0M12 12l2-2"/>',
+  campana: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   play: '<path d="M7 5v14l11-7z"/>', plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="M5 12l5 5L20 7"/>',
   pause: '<path d="M9 5v14M15 5v14"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
@@ -1906,7 +1976,7 @@ function renderNav() {
 function render() {
   const v = $("#vista");
   $("#app").classList.toggle("sin-sesion", !estado);
-  if (!estado) { Tour.cerrar(); $("#nav").innerHTML = ""; $("#descargaMovil").hidden = true; v.innerHTML = Mudanza.html() + vistaAcceso(); $(".acceso form input:not([type=checkbox]):not([hidden])")?.focus({ preventScroll: true }); return; }
+  if (!estado) { Descanso.detener(); Tour.cerrar(); $("#nav").innerHTML = ""; $("#descargaMovil").hidden = true; v.innerHTML = Mudanza.html() + vistaAcceso(); $(".acceso form input:not([type=checkbox]):not([hidden])")?.focus({ preventScroll: true }); return; }
   renderNav();
   if (Resumen.autoGuardar()) guardar(); // al empezar una semana o un mes nuevo, guarda el resumen del que terminó
   if (Plus.aplica()) {
@@ -1926,6 +1996,7 @@ function render() {
   }
   v.innerHTML = Mudanza.html() + { inicio: vistaInicio, entrenar: vistaEntrenar, rutinas: vistaRutinas, historial: vistaHistorial, mejoras: vistaMejoras, perfil: vistaPerfil }[seccionActual()]();
   if (seccionActual() === "entrenar") prepararFormEjercicio();
+  Descanso.pintar(true);
   Tour.reubicar();
 }
 window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
@@ -2095,21 +2166,23 @@ const Resumen = {
 };
 function vistaInicio() {
   const h = estado.historial, u = estado.usuario, b = estado.borrador, ultimo = ordenar(h).slice(-1)[0];
+  const entrenoHoy = h.some((x) => x.fecha === hoy()), recHoy = Recordatorio.hoyToca();
   return `
   <div class="encabezado"><div class="saludo"><a href="#perfil" class="avatar-enlace" aria-label="Ir a mi perfil">${avatarHTML(u, "medio")}</a>
     <div><p class="eyebrow">${esc(fechaLarga(hoy()))}</p><h1>Hola, ${esc(nombreMostrar(u))}</h1></div></div></div>
   ${b ? `<div class="card destacada"><div class="card-head"><div><p class="eyebrow">Entrenamiento sin finalizar</p><h2>${esc(fechaLarga(b.fecha))}</h2></div>
       <button class="primario" data-action="ir" data-a="entrenar">${ic("play")}Retomar</button></div>
       <p class="muted">${b.registros.length} ejercicio(s) registrados. Tu avance está guardado.</p></div>`
-    : `<div class="card destacada"><div class="card-head"><div><p class="eyebrow">Hoy</p><h2>¿Listo para entrenar?</h2></div>
-      <button class="primario" data-action="ir" data-a="entrenar">${ic("play")}Comenzar entrenamiento</button></div>
-      <p class="muted">${estado.rutinas.length ? "Tienes " + estado.rutinas.length + " rutina(s) lista(s)." : "Primero crea una rutina."}</p></div>`}
+    : `<div class="card destacada" id="tarjetaHoy"><div class="card-head"><div><p class="eyebrow ${recHoy ? "con-ic" : ""}">${recHoy ? ic("campana") + "Hoy toca entrenar" : "Hoy"}</p><h2>${entrenoHoy ? "¡Ya entrenaste hoy! 💪" : "¿Listo para entrenar?"}</h2></div>
+      <button class="primario" data-action="ir" data-a="entrenar">${ic("play")}${entrenoHoy ? "Otro entrenamiento" : "Comenzar entrenamiento"}</button></div>
+      <p class="muted">${recHoy && !entrenoHoy ? "Tu recordatorio es a las " + esc(Recordatorio.conf().hora) + ". " : ""}${estado.rutinas.length ? "Tienes " + estado.rutinas.length + " rutina(s) lista(s)." : "Primero crea una rutina."}</p></div>`}
+  ${Meta.html()}
   ${Resumen.html()}
   <div class="card ${coachActivo() ? "agente-card" : ""}"><div class="card-head"><div><p class="eyebrow con-ic">${ic("bulb")}Mi Coach · agente de mejoras</p>
     <h3>${!Plus.activo() ? "Parte de Mi Rutina Plus: pruébalo gratis" : coachActivo() ? "Activo en tus entrenamientos" : estado.reco ? "Tienes una mejora sin aplicar" : "Aún sin informe de mejoras"}</h3></div>
     <button data-action="ir" data-a="mejoras">${!Plus.activo() ? "Ver Plus" : coachActivo() ? "Ver mejora" : "Ir a mejoras"}${ic("arrow")}</button></div></div>
   ${ultimo ? `<div class="card"><div class="card-head"><div><p class="eyebrow">Último entrenamiento</p><h3>${esc(fechaLarga(ultimo.fecha))}</h3></div>
-    <button class="texto" data-action="ver-sesion" data-id="${esc(ultimo.id)}">Ver detalle${ic("arrow")}</button></div>${htmlEstadisticas(ultimo)}</div>` : ""}
+    <div class="acciones" style="margin:0"><button class="texto" data-action="compartir-sesion" data-id="${esc(ultimo.id)}">${ic("compartir")}Compartir</button><button class="texto" data-action="ver-sesion" data-id="${esc(ultimo.id)}">Ver detalle${ic("arrow")}</button></div></div>${htmlEstadisticas(ultimo)}</div>` : ""}
   ${estado.historial.length >= 3 && (!estado.ultimoRespaldo || (Date.now() - Date.parse(estado.ultimoRespaldo)) > 30 * 86400000) ? `<div class="card" id="recordatorioRespaldo"><p class="eyebrow">Copia de seguridad</p>
     <h3>${estado.ultimoRespaldo ? "Tu último respaldo tiene más de un mes" : "Aún no tienes un respaldo"}</h3>
     <p class="muted">Tus registros viven solo en este dispositivo. Guarda un respaldo para no perderlos si cambias o pierdes el teléfono.</p>
@@ -2246,7 +2319,7 @@ function guardarLibre(f, n) {
   if (estado.borrador.registros.some((r) => r.rutina === LIBRE && Ej.clave(r.ej) === Ej.clave(ej)))
     fallo('Ya registraste "' + nombre + '" en este entrenamiento libre. Quítalo de la lista si quieres registrarlo de nuevo.');
   estado.borrador.registros.push(porRep ? { rutina: LIBRE, ej, series: n, reps, pesos, pesosRep: porRep.pesosRep } : { rutina: LIBRE, ej, series: n, reps, pesos }); ui.libreGrupo = grupo; guardar();
-  aviso("Guardado: " + nombre); render();
+  aviso("Guardado: " + nombre); render(); Descanso.auto();
   $("#libreNombre")?.focus({ preventScroll: true }); $("#formEjercicio")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 /** Campos para registrar cardio: minutos, distancia e intensidad (las dos últimas opcionales). */
@@ -2314,7 +2387,8 @@ function dibujarSeries(n) {
   cont.innerHTML = Array.from({ length: n }, (_, i) => `<div class="serie"><span class="etq">Serie ${i + 1}</span>
     <input data-reps inputmode="numeric" aria-label="Repeticiones de la serie ${i + 1}" placeholder="Reps" value="${esc(prev[i]?.r ?? obj)}">
     ${ui.porSerie ? `<input data-peso inputmode="decimal" aria-label="Peso de la serie ${i + 1} en kg" placeholder="Kg" value="${esc(prev[i]?.p ?? "")}">` : ""}
-    ${ui.porRep ? `<div class="reps-kg" data-serie="${i}">${camposPesoRep(i, prev[i]?.r ?? obj, prev[i]?.pr || [])}</div>` : ""}</div>`).join("");
+    ${ui.porRep ? `<div class="reps-kg" data-serie="${i}">${camposPesoRep(i, prev[i]?.r ?? obj, prev[i]?.pr || [])}</div>` : ""}
+    ${i < n - 1 ? `<button type="button" class="chico btn-descanso" data-action="descanso-iniciar" aria-label="Terminé la serie ${i + 1}: iniciar descanso">${ic("reloj")}Descanso</button>` : ""}</div>`).join("");
   cont.classList.toggle("por-rep", ui.porRep);
   cont.hidden = n === 0;
 }
@@ -2474,6 +2548,7 @@ function vistaHistorial() {
   ${Progreso.html(h)}
   ${Records.html(h)}
   ${Graficos.html(h)}
+  ${PesoCorporal.html()}
   ${Resumen.guardados()}
   <div class="card"><div class="acciones" style="align-items:flex-end">
     <div class="campo" style="flex:1;max-width:240px"><label for="filtroFecha">Buscar por fecha</label><input type="date" id="filtroFecha" placeholder="AAAA-MM-DD" value="${ui.filtroFecha}" max="${hoy()}"></div>
@@ -2490,7 +2565,7 @@ function vistaHistorial() {
       ${editando ? "" : `<button class="texto chico editar-ses" data-action="editar-sesion" data-id="${esc(s.id)}" aria-label="Editar el entrenamiento del ${esc(fechaLarga(s.fecha))}">${ic("edit")}<span>Editar</span></button>`}</div>
       ${editando ? htmlEdicionSesion(s) : abierto ? `<div class="sesion-detalle">${htmlSesion(s)}
         <div class="barra-sesion"><span class="archivo">historiales/${esc(s.archivo)}</span>
-        <div class="acciones">${s.registros.some((r) => r.rutina === LIBRE && Reg.hecho(r)) ? `<button class="chico" data-action="guardar-como-rutina" data-id="${esc(s.id)}">${ic("plus")}Guardar como rutina</button>` : ""}<button class="chico" data-action="editar-sesion" data-id="${esc(s.id)}">${ic("edit")}Editar</button><button class="chico" data-action="copiar-sesion" data-id="${esc(s.id)}">${ic("copy")}Copiar archivo</button><button class="peligro chico" data-action="borrar-sesion" data-id="${esc(s.id)}">${ic("trash")}Eliminar</button></div></div></div>` : ""}</div>`;
+        <div class="acciones">${s.registros.some((r) => r.rutina === LIBRE && Reg.hecho(r)) ? `<button class="chico" data-action="guardar-como-rutina" data-id="${esc(s.id)}">${ic("plus")}Guardar como rutina</button>` : ""}<button class="chico" data-action="editar-sesion" data-id="${esc(s.id)}">${ic("edit")}Editar</button><button class="chico" data-action="compartir-sesion" data-id="${esc(s.id)}">${ic("compartir")}Compartir</button><button class="chico" data-action="copiar-sesion" data-id="${esc(s.id)}">${ic("copy")}Copiar archivo</button><button class="peligro chico" data-action="borrar-sesion" data-id="${esc(s.id)}">${ic("trash")}Eliminar</button></div></div></div>` : ""}</div>`;
   }).join("")}
   ${filtrada.length > lista.length ? `<div class="mas-items"><button data-action="ver-mas-historial">${ic("plus")}Ver ${Math.min(PAGINA, filtrada.length - lista.length)} más (quedan ${filtrada.length - lista.length})</button></div>` : ""}
   <div class="card" id="historialAcciones"><p class="eyebrow">Tu historial completo</p>
@@ -2673,6 +2748,267 @@ function guardarInforme(titulo, informe, nota) {
 // ---------------------------------------------------------------------
 // RÉCORDS PERSONALES (gratis): mejor peso de cada ejercicio y su 1RM estimado (fórmula de Epley).
 // ---------------------------------------------------------------------
+// ---------------------------------------------------------------------
+// TEMPORIZADOR DE DESCANSO: cuenta regresiva entre series, con vibración y sonido al terminar.
+// ---------------------------------------------------------------------
+const Descanso = {
+  fin: 0, total: 0, reloj: null, listoHasta: 0, clave: "", audio: null,
+  conf() { const d = (estado && estado.usuario && estado.usuario.descanso) || {}, seg = Number(d.seg);
+    return { seg: Number.isInteger(seg) && seg >= 15 && seg <= 600 ? seg : 90, auto: d.auto !== false }; },
+  ajustar(cambio) { estado.usuario = { ...estado.usuario, descanso: { ...this.conf(), ...cambio } }; guardar(); this.pintar(true); },
+  mmss: (t) => Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"),
+  restante() { return this.fin ? Math.max(0, Math.ceil((this.fin - Date.now()) / 1000)) : 0; },
+  sonar() { // tres pitidos cortos; el contexto de audio se crea con un toque del usuario
+    try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; if (!this.audio) this.audio = new C();
+      const a = this.audio; if (a.state === "suspended") a.resume();
+      [0, 0.28, 0.56].forEach((t) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; o.type = "sine";
+        g.gain.setValueAtTime(0.0001, a.currentTime + t); g.gain.exponentialRampToValueAtTime(0.35, a.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + t + 0.2);
+        o.connect(g).connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + 0.22); });
+    } catch (e) { /* sin sonido */ }
+  },
+  iniciar(seg) {
+    this.total = seg || this.conf().seg; this.fin = Date.now() + this.total * 1000; this.listoHasta = 0;
+    try { const C = window.AudioContext || window.webkitAudioContext; if (C && !this.audio) this.audio = new C(); if (this.audio && this.audio.state === "suspended") this.audio.resume(); } catch (e) { /* sin sonido */ }
+    clearInterval(this.reloj); this.reloj = setInterval(() => this.tick(), 250); this.pintar(true);
+  },
+  auto() { if (this.conf().auto && estado && estado.borrador) this.iniciar(); },
+  sumar(seg) { if (!this.fin) return; this.fin += seg * 1000; this.total += seg; this.pintar(true); },
+  detener() { this.fin = 0; this.listoHasta = 0; clearInterval(this.reloj); this.reloj = null; this.pintar(true); },
+  tick() {
+    if (this.fin && Date.now() >= this.fin) {
+      this.fin = 0; clearInterval(this.reloj); this.reloj = null; this.listoHasta = Date.now() + 6000;
+      try { if (navigator.vibrate) navigator.vibrate([350, 150, 350, 150, 350]); } catch (e) { /* sin vibración */ }
+      this.sonar(); setTimeout(() => this.pintar(), 6100);
+    }
+    this.pintar();
+  },
+  visible() { return Boolean(estado) && (this.fin > 0 || this.listoHasta > Date.now() || (Boolean(estado.borrador) && seccionActual() === "entrenar")); },
+  pintar(forzar) {
+    let el = document.getElementById("descanso");
+    if (!el) { el = document.createElement("div"); el.id = "descanso"; el.className = "descanso"; el.setAttribute("role", "timer"); el.setAttribute("aria-live", "off"); el.hidden = true; document.body.appendChild(el); }
+    const ver = this.visible(); el.hidden = !ver; document.body.classList.toggle("con-descanso", ver);
+    if (!ver) { this.clave = ""; return; }
+    const c = this.conf(), modo = this.fin ? "corriendo" : this.listoHasta > Date.now() ? "listo" : "espera", clave = modo + ":" + c.seg + ":" + c.auto;
+    if (forzar || clave !== this.clave) {
+      this.clave = clave; el.className = "descanso " + modo;
+      el.innerHTML = modo === "corriendo"
+        ? `<div class="d-info"><span class="d-etq">Descanso</span><span class="d-tiempo" id="dTiempo">${this.mmss(this.restante())}</span></div>
+           <button type="button" class="chico" data-action="descanso-sumar" aria-label="Sumar 15 segundos">+15 s</button>
+           <button type="button" class="chico" data-action="descanso-saltar">${ic("x")}Saltar</button><span class="d-barra" aria-hidden="true"><i id="dBarra"></i></span>`
+        : modo === "listo"
+        ? `<span class="d-tiempo" role="status">¡A la siguiente serie! 💪</span><button type="button" class="chico" data-action="descanso-saltar" aria-label="Cerrar">${ic("x")}</button>`
+        : `<div class="d-info"><span class="d-etq con-ic">${ic("reloj")}Descanso</span><span class="d-tiempo">${this.mmss(c.seg)}</span></div>
+           <button type="button" class="chico redondo" data-action="descanso-menos" aria-label="15 segundos menos de descanso">−</button>
+           <button type="button" class="chico redondo" data-action="descanso-mas" aria-label="15 segundos más de descanso">+</button>
+           <button type="button" class="chico primario" data-action="descanso-iniciar">${ic("play")}Iniciar</button>
+           <label class="d-auto" title="Inicia el descanso solo al guardar un ejercicio o al tocar ⏱ en una serie"><input type="checkbox" id="descansoAuto" ${c.auto ? "checked" : ""}>Auto</label>`;
+    }
+    if (modo === "corriendo") { const t = this.restante(), dt = document.getElementById("dTiempo"), b = document.getElementById("dBarra");
+      if (dt) dt.textContent = this.mmss(t); if (b) b.style.width = (100 * (1 - t / (this.total || 1))).toFixed(1) + "%"; }
+  },
+};
+document.addEventListener("visibilitychange", () => { if (!document.hidden && Descanso.fin) Descanso.tick(); });
+
+// ---------------------------------------------------------------------
+// META SEMANAL Y RACHA: cuántos días quieres entrenar por semana y cuántas semanas seguidas lo cumples.
+// ---------------------------------------------------------------------
+const Meta = {
+  meta() { const m = Number(estado.usuario && estado.usuario.meta); return Number.isInteger(m) && m >= 1 && m <= 7 ? m : null; },
+  calcular(ahora = new Date()) {
+    const m = this.meta(); if (!m) return null;
+    const fechas = new Set(estado.historial.map((x) => x.fecha)), iso = (d) => Progreso.iso(d);
+    const lunes = (d) => new Date(Resumen.rango("semana", d).desde + "T12:00:00");
+    const enSemana = (l) => { let n = 0; const d = new Date(l); for (let i = 0; i < 7; i++) { if (fechas.has(iso(d))) n++; d.setDate(d.getDate() + 1); } return n; };
+    const actual = lunes(ahora), hoyIso = iso(ahora), hechos = enSemana(actual);
+    let racha = 0; const d = new Date(actual);
+    for (let i = 0; i < 520; i++) { d.setDate(d.getDate() - 7); if (enSemana(d) >= m) racha++; else break; }
+    if (hechos >= m) racha++;
+    let mejor = racha;
+    const primera = [...fechas].sort()[0];
+    if (primera) { let seguidas = 0; const w = lunes(new Date(primera + "T12:00:00"));
+      for (let i = 0; i < 520 && w <= actual; i++) { if (enSemana(w) >= m) { seguidas++; mejor = Math.max(mejor, seguidas); } else if (w < actual) seguidas = 0; w.setDate(w.getDate() + 7); } }
+    const dias = []; const x = new Date(actual);
+    for (let i = 0; i < 7; i++) { const f = iso(x); dias.push({ f, letra: "LMXJVSD"[i], hecho: fechas.has(f), hoy: f === hoyIso, futuro: f > hoyIso }); x.setDate(x.getDate() + 1); }
+    const quedan = dias.filter((z) => z.f >= hoyIso && !z.hecho).length;
+    return { meta: m, hechos, racha, mejor, dias, quedan };
+  },
+  opciones(m) { return `<div class="meta-opciones" role="group" aria-label="Días de entrenamiento por semana">${[1, 2, 3, 4, 5, 6, 7].map((n) =>
+    `<button type="button" data-action="meta" data-n="${n}" aria-pressed="${n === m}" aria-label="${n} día${n > 1 ? "s" : ""} por semana">${n}</button>`).join("")}</div>`; },
+  html() {
+    const r = this.calcular();
+    if (!r || ui.metaEditando) return `<div class="card" id="metaSemanal"><p class="eyebrow con-ic">${ic("fuego")}Meta semanal</p>
+      <h3>¿Cuántos días quieres entrenar por semana?</h3>${this.opciones(r && r.meta)}
+      <p class="ayuda">Con una meta verás tu racha: cuántas semanas seguidas la cumples.${r ? ` <button type="button" class="texto chico" data-action="meta-cancelar">Cancelar</button>` : ""}</p></div>`;
+    const ok = r.hechos >= r.meta, falta = r.meta - r.hechos;
+    return `<div class="card" id="metaSemanal"><div class="card-head"><div><p class="eyebrow con-ic">${ic("fuego")}Meta semanal · ${r.meta} día${r.meta > 1 ? "s" : ""}</p>
+      <h3>${ok ? "¡Meta cumplida! " : "Esta semana: "}${r.hechos} de ${r.meta} día${r.meta > 1 ? "s" : ""}</h3></div>
+      <div class="racha ${r.racha ? "" : "cero"}" role="img" aria-label="Racha: ${r.racha} semana${r.racha === 1 ? "" : "s"} seguidas"><b>${r.racha ? "🔥 " : ""}${r.racha}</b><small>semana${r.racha === 1 ? "" : "s"} seguida${r.racha === 1 ? "" : "s"}</small></div></div>
+      <div class="semana-dias">${r.dias.map((d) => `<span class="${d.hecho ? "hecho" : ""} ${d.hoy ? "hoy" : ""}" title="${esc(fechaLarga(d.f))}${d.hecho ? ": entrenaste" : ""}"><i>${d.hecho ? "✓" : ""}</i>${d.letra}</span>`).join("")}</div>
+      <div class="progreso" aria-hidden="true"><i style="width:${Math.min(100, (r.hechos / r.meta) * 100)}%"></i></div>
+      <p class="muted" style="margin:0">${r.racha ? `Llevas ${r.racha} semana${r.racha > 1 ? "s" : ""} seguida${r.racha > 1 ? "s" : ""} cumpliendo tu meta.` : "Cumple tu meta esta semana para empezar una racha."}
+        ${r.mejor > r.racha ? ` Tu mejor racha: ${r.mejor} semanas.` : ""}
+        ${!ok ? (falta <= r.quedan ? ` Te falta${falta > 1 ? "n" : ""} ${falta} día${falta > 1 ? "s" : ""} para lograrla. ¡Tú puedes!` : " Esta semana ya no alcanza, pero la próxima es tuya.") : ""}</p>
+      <div><button type="button" class="texto chico" data-action="meta-cambiar">${ic("edit")}Cambiar meta</button></div></div>`;
+  },
+};
+
+// ---------------------------------------------------------------------
+// RECORDATORIO PARA ENTRENAR: días y hora; aviso al abrir la app y un evento repetido para el calendario del celular.
+// ---------------------------------------------------------------------
+const Recordatorio = {
+  DIAS: ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"], ICAL: ["MO", "TU", "WE", "TH", "FR", "SA", "SU"],
+  conf() { const r = estado.usuario && estado.usuario.recordatorio; return r && Array.isArray(r.dias) && r.dias.length ? r : null; },
+  diaSemana: (d) => (d.getDay() + 6) % 7, // 0 = lunes
+  hoyToca(ahora = new Date()) { const r = this.conf(); return Boolean(r && r.dias.includes(this.diaSemana(ahora))); },
+  texto(r) { return r.dias.length === 7 ? "todos los días" : r.dias.map((d) => this.DIAS[d].toLowerCase()).join(", ").replace(/, ([^,]*)$/, " y $1"); },
+  ics(r, ahora = new Date()) {
+    const d = new Date(ahora); d.setHours(12, 0, 0, 0);
+    for (let i = 0; i < 7 && !r.dias.includes(this.diaSemana(d)); i++) d.setDate(d.getDate() + 1);
+    const f = Progreso.iso(d).replace(/-/g, ""), hm = r.hora.replace(":", ""), sello = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Mi Rutina//mirutinaapp.cl//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+      "UID:recordatorio-" + nuevoId() + "@mirutinaapp.cl", "DTSTAMP:" + sello, "DTSTART:" + f + "T" + hm + "00", "DURATION:PT1H",
+      "RRULE:FREQ=WEEKLY;BYDAY=" + r.dias.map((x) => this.ICAL[x]).join(","), "SUMMARY:Entrenar 💪 · Mi Rutina",
+      "DESCRIPTION:Nunca es tarde para comenzar a entrenar. ¡Tú puedes!\\nAbre Mi Rutina: https://mirutinaapp.cl", "URL:https://mirutinaapp.cl",
+      "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Hora de entrenar con Mi Rutina", "TRIGGER:PT0M", "END:VALARM", "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
+  },
+  leer() {
+    const dias = $$("[name=recDia]:checked").map((i) => Number(i.value)).filter((n) => n >= 0 && n <= 6).sort();
+    const hora = ($("#recHora").value || "").trim();
+    if (!dias.length) fallo("Elige al menos un día.");
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)) fallo("Elige una hora válida.");
+    return { dias, hora };
+  },
+  html() {
+    const r = this.conf() || { dias: [], hora: "19:00" };
+    return `<form class="card" id="formRecordatorio" novalidate><p class="eyebrow con-ic">${ic("campana")}Recordatorio</p><h3>Recordatorio para entrenar</h3>
+      <p class="muted">${this.conf() ? `Te recordamos entrenar ${esc(this.texto(r))} a las ${esc(r.hora)}.` : "Elige qué días y a qué hora quieres entrenar."}</p>
+      <fieldset class="campo" style="border:0;padding:0;margin:0"><legend class="etq">Días</legend><div class="dias-rec">${this.DIAS.map((n, i) =>
+        `<label title="${n}"><input type="checkbox" name="recDia" value="${i}" ${r.dias.includes(i) ? "checked" : ""} aria-label="${n}"><span aria-hidden="true">${"LMXJVSD"[i]}</span></label>`).join("")}</div></fieldset>
+      <div class="campo" style="max-width:180px"><label for="recHora">Hora</label><input type="time" id="recHora" value="${esc(r.hora)}" required></div>
+      <p class="error" id="errRec" role="alert"></p>
+      <div class="acciones"><button class="primario" type="submit">${ic("check")}Guardar recordatorio</button>
+        <button type="button" data-action="recordatorio-calendario">${ic("calendar")}Agregar a mi calendario</button>
+        ${this.conf() ? `<button type="button" class="texto" data-action="recordatorio-quitar">${ic("trash")}Quitar</button>` : ""}</div>
+      <p class="ayuda">Mi Rutina te lo recuerda al abrirla en tus días de entrenamiento. Con «Agregar a mi calendario» se crea un evento que se repite cada semana con aviso a esa hora: tu celular o computador te avisará aunque la app esté cerrada. Para cambiarlo después, edítalo o elimínalo en tu calendario.</p></form>`;
+  },
+};
+
+// ---------------------------------------------------------------------
+// PESO CORPORAL: registro en el tiempo (gratis) y su gráfico (Plus).
+// ---------------------------------------------------------------------
+const PesoCorporal = {
+  lista() { const p = estado.usuario && estado.usuario.pesos; return Array.isArray(p) ? p : []; },
+  registrar(kg, fecha = hoy()) {
+    const l = this.lista().filter((x) => x.f !== fecha); l.push({ f: fecha, kg }); l.sort((a, b) => (a.f < b.f ? -1 : 1));
+    const ult = l[l.length - 1];
+    estado.usuario = { ...estado.usuario, pesos: l.slice(-730), peso: ult ? ult.kg : kg };
+  },
+  quitar(fecha) {
+    const l = this.lista().filter((x) => x.f !== fecha), ult = l[l.length - 1];
+    estado.usuario = { ...estado.usuario, pesos: l, peso: ult ? ult.kg : estado.usuario.peso };
+  },
+  grafico(puntos) {
+    if (puntos.length < 2) return `<p class="muted">Registra tu peso otro día para ver su evolución.</p>`;
+    const W = 640, H = 220, iz = 44, de = 12, ar = 14, ab = 30, vals = puntos.map((p) => p.kg), min = Math.min(...vals), max = Math.max(...vals);
+    const paso = [0.5, 1, 2, 2.5, 5, 10, 20].find((x) => x * 3 >= (max - min) * 1.15 + 0.5) || 50;
+    const lo = Math.max(0, Math.floor(min / paso) * paso - paso), hi = Math.max(lo + 3 * paso, Math.ceil(max / paso) * paso + paso);
+    const x = (i) => iz + (i * (W - iz - de)) / (puntos.length - 1), y = (v) => ar + ((hi - v) * (H - ar - ab)) / (hi - lo || 1);
+    const marcas = []; for (let v = lo; v <= hi + 1e-9; v += paso) marcas.push(v);
+    const etq = puntos.length <= 6 ? puntos.map((_, i) => i) : [0, Math.round((puntos.length - 1) / 2), puntos.length - 1];
+    const a = puntos[0], b = puntos[puntos.length - 1], dif = Math.round((b.kg - a.kg) * 10) / 10;
+    return `<svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc("Peso corporal: de " + num(a.kg) + " kg el " + fechaCortaIso(a.f) + " a " + num(b.kg) + " kg el " + fechaCortaIso(b.f) + ".")}">
+      ${marcas.map((v) => `<line x1="${iz}" x2="${W - de}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="g-rejilla"/><text x="${iz - 8}" y="${(y(v) + 4).toFixed(1)}" class="g-eje" text-anchor="end">${num(Math.round(v * 10) / 10)}</text>`).join("")}
+      ${etq.map((i) => `<text x="${x(i).toFixed(1)}" y="${H - 8}" class="g-eje" text-anchor="${i === 0 ? "start" : i === puntos.length - 1 ? "end" : "middle"}">${esc(fechaCortaIso(puntos[i].f).replace(/ \d{4}$/, ""))}</text>`).join("")}
+      <path d="${puntos.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p.kg).toFixed(1)).join(" ")}" class="g-linea g-kg"/>
+      ${puntos.map((p, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p.kg).toFixed(1)}" r="3.5" class="g-punto"><title>${esc(fechaCortaIso(p.f))}: ${num(p.kg)} kg</title></circle>`).join("")}
+    </svg>
+    <div class="g-leyenda"><span><i class="g-kg"></i>Peso corporal</span><span class="muted">${dif > 0 ? "▲ +" + num(dif) + " kg" : dif < 0 ? "▼ " + num(dif) + " kg" : "= mismo peso"} desde el ${esc(fechaCortaIso(a.f))}</span></div>`;
+  },
+  html() {
+    const l = this.lista(), ult = l[l.length - 1], deHoy = l.find((x) => x.f === hoy());
+    return `<div class="card" id="pesoCorporal"><p class="eyebrow con-ic">${ic("balanza")}Peso corporal</p>
+      <h3>${ult ? num(ult.kg) + " kg" : "Registra tu peso"}</h3>${ult ? `<p class="muted" style="margin:0">Último registro: ${esc(fechaLarga(ult.f))}.</p>` : `<p class="muted" style="margin:0">Anótalo cuando quieras (por ejemplo, una vez por semana en ayunas) y mira cómo cambia junto a tu fuerza.</p>`}
+      <form class="fila-peso" id="formPeso" novalidate><div class="campo"><label for="pesoHoy">Peso de hoy (kg)</label><input id="pesoHoy" inputmode="decimal" placeholder="Ej: 72,5" value="${deHoy ? esc(String(deHoy.kg).replace(".", ",")) : ""}"></div>
+        <button type="submit" class="primario">${ic("check")}${deHoy ? "Actualizar" : "Guardar"}</button></form><p class="error" id="errPeso" role="alert"></p>
+      ${l.length ? (Plus.activo() ? this.grafico(l.slice(-52)) : `<div class="plus-teaser" style="padding:12px;border-radius:10px"><p class="muted" style="margin:0">${ic("chart")} Con <b>Mi Rutina Plus</b> ves el gráfico de tu peso corporal en el tiempo, junto a tus gráficos de fuerza.</p><div class="acciones"><button class="chico" data-action="ver-plus">Ver Mi Rutina Plus</button></div></div>`) : ""}
+      ${l.length ? `<details><summary class="texto" style="cursor:pointer">Ver mis registros (${l.length})</summary><ul class="pesos-lista">${l.slice(-12).reverse().map((x) =>
+        `<li><span>${esc(fechaCortaIso(x.f))}</span><span><b>${num(x.kg)} kg</b> <button type="button" class="texto chico" data-action="quitar-peso" data-f="${esc(x.f)}" aria-label="Quitar el registro del ${esc(fechaCortaIso(x.f))}">${ic("x")}</button></span></li>`).join("")}</ul></details>` : ""}</div>`;
+  },
+};
+
+// ---------------------------------------------------------------------
+// COMPARTIR COMO IMAGEN: tarjeta vertical (1080×1920) para historias de Instagram o WhatsApp. Se dibuja en el dispositivo.
+// ---------------------------------------------------------------------
+const Compartir = {
+  async fuentes() { try { await Promise.all(["700 120px Oswald", "600 60px Oswald", "500 40px Montserrat", "700 40px Montserrat"].map((f) => document.fonts.load(f))); } catch (e) { /* fuentes del sistema */ } },
+  logo() { return new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = "iconos/icono-192.png"; }); },
+  ajustar(ctx, texto, max, tam, peso = 700, fam = "Oswald") { let t = tam; do { ctx.font = `${peso} ${t}px ${fam}, Impact, sans-serif`; t -= 4; } while (ctx.measureText(texto).width > max && t > 30); return t + 4; },
+  async lienzo(dibujar) {
+    await this.fuentes(); const logo = await this.logo();
+    const c = document.createElement("canvas"); c.width = 1080; c.height = 1920; const x = c.getContext("2d");
+    const g = x.createLinearGradient(0, 0, 0, 1920); g.addColorStop(0, "#141414"); g.addColorStop(1, "#050505"); x.fillStyle = g; x.fillRect(0, 0, 1080, 1920);
+    x.fillStyle = "#ffd400"; x.fillRect(0, 0, 1080, 16); x.fillRect(0, 1904, 1080, 16);
+    if (logo) x.drawImage(logo, 80, 110, 120, 120);
+    x.textBaseline = "alphabetic"; x.fillStyle = "#f6f5ef"; x.font = "700 78px Oswald, Impact, sans-serif"; x.fillText("MI", logo ? 228 : 80, 200);
+    x.fillStyle = "#ffd400"; x.fillText("RUTINA", (logo ? 228 : 80) + x.measureText("MI ").width, 200);
+    dibujar(x);
+    x.fillStyle = "#a6a499"; x.font = "500 38px Montserrat, Arial, sans-serif"; x.textAlign = "center";
+    x.fillText("Nunca es tarde para comenzar a entrenar.", 540, 1720);
+    x.fillStyle = "#ffd400"; x.font = "700 46px Montserrat, Arial, sans-serif"; x.fillText("¡Tú puedes!", 540, 1782);
+    x.fillStyle = "#f6f5ef"; x.font = "600 40px Oswald, Impact, sans-serif"; x.fillText("mirutinaapp.cl", 540, 1856); x.textAlign = "left";
+    return c;
+  },
+  cifra(x, valor, etiqueta, cx, y) {
+    x.textAlign = "center"; x.fillStyle = "#ffd400"; this.ajustar(x, valor, 300, 110); x.fillText(valor, cx, y);
+    x.fillStyle = "#a6a499"; x.font = "600 34px Montserrat, Arial, sans-serif"; x.fillText(etiqueta.toUpperCase(), cx, y + 56); x.textAlign = "left";
+  },
+  sesion(s) {
+    const regs = s.registros.filter(Reg.hecho), antes = Records.calcular(estado.historial.filter((h) => h.id !== s.id && h.fecha < s.fecha)), nuevos = Records.nuevos(s, antes);
+    return this.lienzo((x) => {
+      x.fillStyle = "#a6a499"; x.font = "600 40px Montserrat, Arial, sans-serif"; x.fillText(fechaLarga(s.fecha).toUpperCase(), 80, 380);
+      x.fillStyle = "#f6f5ef"; this.ajustar(x, "ENTRENAMIENTO", 920, 150); x.fillText("ENTRENAMIENTO", 80, 530);
+      x.fillStyle = "#ffd400"; this.ajustar(x, "COMPLETADO", 920, 150); x.fillText("COMPLETADO", 80, 680);
+      const cardio = Ses.cardio(s);
+      this.cifra(x, String(regs.length), regs.length === 1 ? "ejercicio" : "ejercicios", 230, 900);
+      this.cifra(x, String(Ses.series(s)), "series", 540, 900);
+      this.cifra(x, cardio && !Ses.vol(s) ? num(cardio) : miles(Ses.vol(s)), cardio && !Ses.vol(s) ? "min cardio" : "kg totales", 850, 900);
+      let y = 1100; x.fillStyle = "#2f2e29"; x.fillRect(80, y - 70, 920, 3);
+      if (nuevos.length) { x.fillStyle = "#ffd400"; x.font = "700 46px Oswald, Impact, sans-serif"; x.fillText("🏆 NUEVO" + (nuevos.length > 1 ? "S RÉCORDS" : " RÉCORD"), 80, y); y += 74;
+        for (const r of nuevos.slice(0, 3)) { x.fillStyle = "#f6f5ef"; this.ajustar(x, r.nombre.toUpperCase() + "  " + num(r.kg) + " KG × " + r.reps, 920, 48, 600); x.fillText(r.nombre.toUpperCase() + "  " + num(r.kg) + " KG × " + r.reps, 80, y); y += 66; }
+        y += 20; }
+      for (const r of regs.slice(0, nuevos.length ? 6 - Math.min(3, nuevos.length) : 7)) {
+        const linea = r.ej.nombre + (r.cardio ? " · " + num(r.cardio.min) + " min" : Records.series(r).length ? " · " + r.series + "×" + String(r.reps).split(",")[0] : "");
+        x.fillStyle = "#f6f5ef"; this.ajustar(x, "• " + linea, 920, 44, 500, "Montserrat"); x.fillText("• " + linea, 80, y); y += 64; if (y > 1600) break;
+      }
+      if (regs.length > 7) { x.fillStyle = "#a6a499"; x.font = "500 36px Montserrat, Arial, sans-serif"; x.fillText("y " + (regs.length - 7) + " más…", 80, Math.min(y, 1640)); }
+    });
+  },
+  record(rec) {
+    return this.lienzo((x) => {
+      x.textAlign = "center"; x.font = "180px serif"; x.fillText("🏆", 540, 560);
+      x.fillStyle = "#ffd400"; x.font = "700 70px Oswald, Impact, sans-serif"; x.fillText("RÉCORD PERSONAL", 540, 700);
+      x.fillStyle = "#f6f5ef"; this.ajustar(x, rec.nombre.toUpperCase(), 920, 120); x.fillText(rec.nombre.toUpperCase(), 540, 860);
+      x.fillStyle = "#ffd400"; this.ajustar(x, num(rec.kg) + " KG × " + rec.reps, 920, 190); x.fillText(num(rec.kg) + " KG × " + rec.reps, 540, 1100);
+      x.fillStyle = "#a6a499"; x.font = "600 44px Montserrat, Arial, sans-serif"; x.fillText("1RM estimado: " + num(Math.round(rec.rm * 10) / 10) + " kg", 540, 1210);
+      x.font = "500 40px Montserrat, Arial, sans-serif"; x.fillText(fechaLarga(rec.fecha), 540, 1290); x.textAlign = "left";
+    });
+  },
+  async mostrar(promesa, nombre) {
+    let c; try { c = await promesa; } catch (e) { aviso("No se pudo crear la imagen."); return; }
+    const blob = await new Promise((r) => c.toBlob(r, "image/png")); if (!blob) { aviso("No se pudo crear la imagen."); return; }
+    const bytes = new Uint8Array(await blob.arrayBuffer()), url = c.toDataURL("image/png"), capa = $("#capaModal");
+    const movil = matchMedia("(pointer: coarse)").matches && navigator.canShare && (() => { try { return navigator.canShare({ files: [new File([blob], nombre, { type: "image/png" })] }); } catch (e) { return false; } })();
+    capa.innerHTML = `<div class="velo" role="dialog" aria-modal="true" aria-labelledby="modalTit"><div class="modal"><h3 id="modalTit">Comparte tu logro</h3>
+      <div class="vista-compartir"><img id="imgCompartir" src="${url}" alt="Imagen para compartir de Mi Rutina"></div>
+      <p class="muted" style="margin:0">${movil ? "Compártela en tus historias de Instagram, en WhatsApp o donde quieras." : "Descárgala y súbela a tus historias de Instagram, a WhatsApp o donde quieras."}</p>
+      <div class="acciones" style="justify-content:flex-end"><button type="button" id="mNo">Cerrar</button><button type="button" id="mSi" class="primario">${ic(movil ? "compartir" : "descarga")}${movil ? "Compartir" : "Descargar imagen"}</button></div></div></div>`;
+    const cerrar = () => { capa.innerHTML = ""; };
+    $("#mNo").onclick = cerrar; $(".velo").onclick = (e) => { if (e.target.classList.contains("velo")) cerrar(); };
+    $("#mSi").onclick = async () => { try { const r = await Exportar.entregar(nombre, bytes, "image/png"); if (r) aviso(r.startsWith("Listo") ? "¡Listo para compartir!" : r); cerrar(); } catch (e) { aviso(e && e.message ? e.message : "No se pudo compartir la imagen."); } };
+    $("#mSi").focus();
+  },
+};
+
 const Records = {
   /** Series de un registro de fuerza: [{ kg, reps }] (con peso por repetición, el máximo de la serie). */
   series(r) {
@@ -2720,7 +3056,8 @@ const Records = {
       <h3>${lista.length === 1 ? "1 ejercicio" : lista.length + " ejercicios"}</h3></div></div>
       <ul class="records-lista">
       ${ver.map((x) => `<li class="record-fila"><div class="record-ej"><b>${esc(x.nombre)}</b>${x.fecha >= semana ? '<span class="chip nuevo">Nuevo</span>' : ""}<small>${esc(x.grupo || "")}</small></div>
-        <div class="record-dato"><b>${num(x.kg)} kg × ${x.reps}</b><small>1RM est. ${num(Math.round(x.rm * 10) / 10)} kg · ${esc(fechaCortaIso(x.fecha))}</small></div></li>`).join("")}
+        <div class="record-dato"><b>${num(x.kg)} kg × ${x.reps}</b><small>1RM est. ${num(Math.round(x.rm * 10) / 10)} kg · ${esc(fechaCortaIso(x.fecha))}</small></div>
+        <button type="button" class="texto chico compartir-rec" data-action="compartir-record" data-n="${esc(x.nombre)}" aria-label="Compartir el récord de ${esc(x.nombre)}">${ic("compartir")}</button></li>`).join("")}
       </ul>
       ${lista.length > 8 ? `<div class="mas-items"><button type="button" class="chico" data-action="ver-records">${ui.verRecords ? "Ver menos" : "Ver los " + lista.length}</button></div>` : ""}
       <p class="ayuda">El 1RM estimado es el peso máximo que podrías levantar una vez, calculado con tu mejor serie (fórmula de Epley). Es una referencia, no una meta.</p></div>`;
@@ -2923,7 +3260,7 @@ const Exportar = (() => {
     }
     try {
       const archivo = new File([bytes], nombre, { type: tipo });
-      if (matchMedia("(pointer: coarse)").matches && navigator.canShare && navigator.canShare({ files: [archivo] })) { await navigator.share({ files: [archivo], title: "Mi Rutina" }); return "Listo: " + nombre; }
+      if (tipo !== "text/calendar" && matchMedia("(pointer: coarse)").matches && navigator.canShare && navigator.canShare({ files: [archivo] })) { await navigator.share({ files: [archivo], title: "Mi Rutina" }); return "Listo: " + nombre; }
     } catch (e) { if (e && e.name === "AbortError") return null; }
     const url = URL.createObjectURL(new Blob([bytes], { type: tipo })), a = document.createElement("a");
     a.href = url; a.download = nombre; a.hidden = true; document.body.appendChild(a); a.click(); a.remove();
@@ -2932,7 +3269,7 @@ const Exportar = (() => {
   }
   const PDF = "application/pdf", XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   return {
-    pdf, xlsx, hojasHistorial,
+    pdf, xlsx, hojasHistorial, entregar,
     historialPdf: () => entregar("historial_mi_rutina_" + hoy() + ".pdf", pdf("Historial de entrenamientos", textoHistorialCompleto()), PDF),
     historialExcel: () => entregar("historial_mi_rutina_" + hoy() + ".xlsx", xlsx(hojasHistorial(estado.historial)), XLSX),
     informePdf: () => { const l = estado.reco.split("\n"); return entregar("informe_mi_rutina_" + hoy() + ".pdf", pdf(l[0], (estado.recoFecha ? "Generado: " + estado.recoFecha + "\n\n" : "") + l.slice(2).join("\n")), PDF); },
@@ -4070,6 +4407,7 @@ function vistaPerfil() {
     <p class="error" id="errPerfil" role="alert"></p>
     <div class="acciones"><button class="primario" type="submit">${ic("check")}Guardar cambios</button></div>
   </form>
+  ${Recordatorio.html()}
   ${Instalar.html()}
   <div class="card"><h3>Datos de esta app</h3><p class="muted">Tus datos se guardan en este dispositivo, separados por perfil. Puedes cargar los datos de prueba cuando quieras; tu perfil se mantiene.</p>
     ${(() => { const u = Disco.usado(); if (!u) return ""; const pct = Math.min(100, Math.round((u / ESPACIO_NAVEGADOR) * 100));
@@ -4352,6 +4690,33 @@ const acciones = {
       aviso(r.ruta ? "Respaldo guardado en " + r.ruta : r.modo === "compartido" ? "Respaldo listo. Guárdalo fuera de este teléfono." : "Respaldo descargado: " + nombre);
     } catch (x) { aviso("No se pudo crear el respaldo. Intenta de nuevo."); }
   },
+  "descanso-iniciar": () => Descanso.iniciar(),
+  "descanso-saltar": () => Descanso.detener(),
+  "descanso-sumar": () => Descanso.sumar(15),
+  "descanso-mas": () => Descanso.ajustar({ seg: Math.min(600, Descanso.conf().seg + 15) }),
+  "descanso-menos": () => Descanso.ajustar({ seg: Math.max(15, Descanso.conf().seg - 15) }),
+  meta: (b) => { const n = Number(b.dataset.n); if (!(n >= 1 && n <= 7)) return; estado.usuario = { ...estado.usuario, meta: n }; ui.metaEditando = false; guardar(); render();
+    aviso("Meta guardada: " + n + " día" + (n > 1 ? "s" : "") + " por semana. ¡Tú puedes!"); $("#metaSemanal")?.scrollIntoView({ block: "nearest" }); },
+  "meta-cambiar": () => { ui.metaEditando = true; render(); $("#metaSemanal button[aria-pressed=true]")?.focus({ preventScroll: true }); },
+  "meta-cancelar": () => { ui.metaEditando = false; render(); },
+  "recordatorio-calendario": async () => {
+    const err = $("#errRec");
+    try { const r = Recordatorio.leer(); estado.usuario = { ...estado.usuario, recordatorio: r }; guardar();
+      const msg = await Exportar.entregar("recordatorio_mi_rutina.ics", new TextEncoder().encode(Recordatorio.ics(r)), "text/calendar");
+      render(); aviso(msg && msg.startsWith("Guardado") ? msg + ". Ábrelo para agregarlo a tu calendario." : "Abre el archivo descargado para agregar el recordatorio a tu calendario.");
+    } catch (x) { if (err) err.textContent = x.message; }
+  },
+  "recordatorio-quitar": async () => {
+    if (!(await confirmar({ titulo: "¿Quitar el recordatorio?", texto: "Mi Rutina dejará de recordártelo. Si lo agregaste a tu calendario, elimina también el evento allá.", ok: "Quitar" }))) return;
+    const u = { ...estado.usuario }; delete u.recordatorio; estado.usuario = u; guardar(); render(); aviso("Recordatorio quitado.");
+  },
+  "quitar-peso": async (b) => {
+    const f = b.dataset.f; if (!f) return;
+    if (!(await confirmar({ titulo: "¿Quitar este registro de peso?", texto: "Se quitará el peso del " + fechaCortaIso(f) + ".", ok: "Quitar", peligro: true }))) return;
+    PesoCorporal.quitar(f); guardar(); render(); aviso("Registro de peso quitado.");
+  },
+  "compartir-sesion": (b) => { const s = estado.historial.find((x) => x.id === b.dataset.id); if (s) Compartir.mostrar(Compartir.sesion(s), "mi_rutina_" + s.fecha + ".png"); },
+  "compartir-record": (b) => { const r = Records.calcular(estado.historial).get(String(b.dataset.n || "").toUpperCase()); if (r) Compartir.mostrar(Compartir.record(r), "record_mi_rutina_" + r.fecha + ".png"); },
   "elegir-foto": () => { const i = $("#archivoFoto"); if (i) { i.value = ""; i.click(); } },
   "quitar-foto": async () => {
     if (!(await confirmar({ titulo: "¿Quitar tu foto de perfil?", texto: "Se quitará en todos tus dispositivos. En su lugar se mostrarán tus iniciales.", ok: "Quitar foto", peligro: true }))) return;
@@ -4418,6 +4783,7 @@ function guardarRegistro(form, series, reps, pesos, cardio, pesosRep) {
   estado.borrador.registros.push(reg); guardar();
   aviso(series || cardio ? "Guardado: " + e.nombre : e.nombre + ": no realizado");
   render();
+  if (series && !cardio) Descanso.auto();
   $("#formEjercicio")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 const envios = {
@@ -4530,6 +4896,17 @@ const envios = {
     if (Nube.vinculado()) { await Nube.subirCred(); aviso(almacen.perfiles[almacen.activo]?.credPendiente ? "Contraseña actualizada aquí. Se cambiará en tu cuenta cuando vuelva internet." : "Contraseña actualizada en todos tus dispositivos."); }
     else aviso("Contraseña actualizada.");
   },
+  formRecordatorio() {
+    const err = $("#errRec");
+    try { const r = Recordatorio.leer(); estado.usuario = { ...estado.usuario, recordatorio: r }; guardar(); render();
+      aviso("Recordatorio guardado: " + Recordatorio.texto(r) + " a las " + r.hora + ". Agrégalo a tu calendario para que te avise con la app cerrada.");
+    } catch (x) { err.textContent = x.message; }
+  },
+  formPeso() {
+    const err = $("#errPeso");
+    try { const kg = V.decimal($("#pesoHoy").value.trim(), "El peso", 20, 300); PesoCorporal.registrar(kg); guardar(); render(); aviso("Peso guardado: " + num(kg) + " kg."); $("#pesoCorporal")?.scrollIntoView({ block: "nearest" }); }
+    catch (x) { err.textContent = x.message; }
+  },
   formPerfil() {
     const err = $("#errPerfil");
     try {
@@ -4538,7 +4915,10 @@ const envios = {
       const apellido = opcional("#pApellido", (v) => V.texto(v, "El apellido", 50));
       const peso = opcional("#pPeso", (v) => V.decimal(v, "El peso", 20, 300));
       const altura = opcional("#pAltura", (v) => V.decimal(v, "La altura", 100, 250));
-      estado.usuario = { ...estado.usuario, nombre, apellido, peso, altura }; guardar();
+      const pesoAntes = estado.usuario.peso;
+      estado.usuario = { ...estado.usuario, nombre, apellido, peso, altura };
+      if (peso && peso !== pesoAntes) PesoCorporal.registrar(peso); // el peso del perfil también queda en tu historial de peso
+      guardar();
       aviso("Datos guardados correctamente."); render();
     } catch (x) { err.textContent = x.message; }
   },
@@ -4680,7 +5060,7 @@ async function restaurarRespaldo(archivo) {
       texto: "El respaldo" + (leido.creado ? " del " + leido.creado : "") + " trae " + Respaldo.resumen(datos) + ". Reemplazará lo que tienes ahora en este perfil: " + Respaldo.resumen(estado) + ". Tu correo o celular y tu contraseña no cambian." }))) return;
     const antes = JSON.stringify(estado), u = estado.usuario || {};
     const usuario = { ...u }; // el contacto del perfil se conserva; del respaldo solo vienen los datos personales
-    for (const k of ["nombre", "apellido", "peso", "altura", "foto"]) if (datos.usuario[k] !== null && datos.usuario[k] !== "") usuario[k] = datos.usuario[k];
+    for (const k of ["nombre", "apellido", "peso", "altura", "foto", "meta", "descanso", "recordatorio", "pesos"]) if (datos.usuario[k] !== null && datos.usuario[k] !== "") usuario[k] = datos.usuario[k];
     estado = normalizar({ ...datos, usuario, tour: estado.tour, periodoProgreso: estado.periodoProgreso, ultimoRespaldo: estado.ultimoRespaldo, plus: estado.plus || null, sync: estado.sync });
     if (!(await guardar())) { estado = normalizar(JSON.parse(antes)); await guardar(); fallo("No hay espacio suficiente en este dispositivo para restaurar el respaldo. Tus datos quedaron como estaban."); }
     ui.antesDeRestaurar = antes; ui.rutinaActiva = null; render();
@@ -4690,6 +5070,7 @@ async function restaurarRespaldo(archivo) {
 document.addEventListener("change", (e) => {
   const t = e.target;
   if (t.id === "archivoRespaldo") { restaurarRespaldo(t.files && t.files[0]); return; }
+  if (t.id === "descansoAuto") { Descanso.ajustar({ auto: t.checked }); return; }
   if (t.id === "archivoFoto") { const f = t.files && t.files[0]; t.value = ""; if (f) ventanaFoto(f); return; }
   if (t.id === "porSerie" || t.id === "porRep") { // son excluyentes: por serie o por repetición
     if (t.id === "porSerie") { ui.porSerie = t.checked; if (t.checked) ui.porRep = false; } else { ui.porRep = t.checked; if (t.checked) ui.porSerie = false; }

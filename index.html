@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-rPkRGya7yGh1wtb5fpfLXrLRqfbcvcTjs/d65BrQ1AE=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-EhzDqlzmh3IlYQFLGJb4OCBA36nJAfgyyplMO6n0WPo=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -91,6 +91,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);font-varia
 .descanso .d-barra i{display:block;height:100%;background:var(--accent);transition:width .25s linear}
 .descanso.listo{border-color:var(--ok);animation:latido .6s ease-in-out 3}
 .descanso.listo .d-tiempo{color:var(--ok);font-size:1.05rem}
+.descanso .d-plus{font-size:.8rem;font-weight:600}
 .descanso .d-auto{display:flex;align-items:center;gap:4px;font-size:.72rem;color:var(--muted);white-space:nowrap}
 @keyframes latido{50%{transform:scale(1.05)}}
 @media (prefers-reduced-motion:reduce){.descanso.listo{animation:none}}
@@ -1488,7 +1489,7 @@ const LEGAL = {
     <h4>11. Cambios y normativa</h4><p>Si cambiamos esta política, la app te pedirá aceptar la nueva versión. Se rige por la Ley 19.628, modificada por la Ley 21.719.</p>` },
   terminos: { titulo: "Términos de uso", html: `
     <p><b>Versión ${TERMINOS_VERSION}, vigente desde el 13 de diciembre de 2026.</b> Al crear tu perfil aceptas estos términos y la Política de privacidad.</p>
-    <h4>1. El servicio</h4><p>Mi Rutina te permite crear rutinas, registrar tus sesiones, revisar tu historial y recibir sugerencias de Mi Coach y, si está activado, de Claude. Crear rutinas, entrenar, revisar tu historial y tus récords personales y entrar con tu cuenta desde cualquier dispositivo es gratis. Mi Coach, Mejoras con Claude, los gráficos de progreso y exportar a PDF y Excel son parte de Mi Rutina Plus (sección 9).</p>
+    <h4>1. El servicio</h4><p>Mi Rutina te permite crear rutinas, registrar tus sesiones, revisar tu historial y recibir sugerencias de Mi Coach y, si está activado, de Claude. Crear rutinas, entrenar, revisar tu historial y tus récords personales y entrar con tu cuenta desde cualquier dispositivo es gratis. Mi Coach, Mejoras con Claude, los gráficos de progreso, exportar a PDF y Excel, el temporizador de descanso, la meta semanal, el recordatorio, el peso corporal y compartir como imagen son parte de Mi Rutina Plus (sección 9).</p>
     <h4>2. Quién puede usarla</h4><p>Personas de 18 años o más. Cada perfil es personal.</p>
     <h4>3. Tu contraseña</h4><p>Mantén en reserva tu contraseña y tu código de recuperación. Si pierdes ambos no podremos recuperar tu perfil, porque no guardamos tu contraseña.</p>
     <h4>4. Uso aceptable</h4><p>No uses Mi Rutina para fines ilegales, para intentar vulnerar su seguridad o acceder a perfiles ajenos, ni para copiarla o revenderla.</p>
@@ -1497,7 +1498,7 @@ const LEGAL = {
     <h4>7. Propiedad intelectual</h4><p>Mi Rutina, su código, diseño y logo pertenecen a Camilo Fuenzalida. Todos los derechos reservados. Fuentes Oswald y Montserrat bajo licencia SIL Open Font License 1.1. Tus datos son tuyos.</p>
     <h4>8. Responsabilidad</h4><p>En la medida que la ley lo permita, no respondemos por lesiones derivadas de aplicar sugerencias sin supervisión profesional ni por pérdidas de datos causadas por fallas de tu dispositivo. Nada de esto limita tus derechos como consumidor bajo la Ley 19.496.</p>
     <h4 id="plus">9. Mi Rutina Plus (suscripción)</h4><ul>
-      <li><b>Qué incluye:</b> Mi Coach (sugerencias al entrenar), Mejoras (informes sobre tus rutinas e historiales, con Claude dentro del límite de consultas), gráficos de progreso por ejercicio y por grupo muscular, y exportar tu historial e informes a PDF y Excel.</li>
+      <li><b>Qué incluye:</b> Mi Coach (sugerencias al entrenar), Mejoras (informes sobre tus rutinas e historiales, con Claude dentro del límite de consultas), gráficos de progreso por ejercicio y por grupo muscular, exportar tu historial e informes a PDF y Excel, temporizador de descanso, meta semanal y racha, recordatorio para entrenar, registro y gráfico del peso corporal, y compartir entrenamientos y récords como imagen.</li>
       <li><b>Prueba gratis:</b> 7 días, que se inician al suscribirte en Mercado Pago: Mercado Pago registra tu tarjeta y el primer cobro se hace al terminar la prueba; si cancelas antes, no pagas nada. La prueba gratis es una sola por cuenta de Mercado Pago, aunque crees otra cuenta de Mi Rutina; si esa cuenta de Mercado Pago ya la usó, la app te avisa antes de suscribirte. Quienes ya tenían la prueba anterior (sin tarjeta) la conservan hasta que termine.</li>
       <li><b>Planes y cobro:</b> plan mensual de $1.990 al mes o plan anual de $17.990 al año, cobrados por Mercado Pago con renovación automática (cada mes o cada año) hasta que canceles. Si te suscribes durante una prueba, el primer cobro se hace el día en que termina.</li>
       <li><b>Cambiar al plan anual:</b> tu plan mensual sigue hasta que confirmes el anual en Mercado Pago; entonces se cancela el mensual y el primer cobro anual se hace al terminar el mes ya pagado. Nunca se cobran los dos por el mismo período.</li>
@@ -2388,7 +2389,7 @@ function dibujarSeries(n) {
     <input data-reps inputmode="numeric" aria-label="Repeticiones de la serie ${i + 1}" placeholder="Reps" value="${esc(prev[i]?.r ?? obj)}">
     ${ui.porSerie ? `<input data-peso inputmode="decimal" aria-label="Peso de la serie ${i + 1} en kg" placeholder="Kg" value="${esc(prev[i]?.p ?? "")}">` : ""}
     ${ui.porRep ? `<div class="reps-kg" data-serie="${i}">${camposPesoRep(i, prev[i]?.r ?? obj, prev[i]?.pr || [])}</div>` : ""}
-    ${i < n - 1 ? `<button type="button" class="chico btn-descanso" data-action="descanso-iniciar" aria-label="Terminé la serie ${i + 1}: iniciar descanso">${ic("reloj")}Descanso</button>` : ""}</div>`).join("");
+    ${i < n - 1 && Plus.activo() ? `<button type="button" class="chico btn-descanso" data-action="descanso-iniciar" aria-label="Terminé la serie ${i + 1}: iniciar descanso">${ic("reloj")}Descanso</button>` : ""}</div>`).join("");
   cont.classList.toggle("por-rep", ui.porRep);
   cont.hidden = n === 0;
 }
@@ -2771,7 +2772,7 @@ const Descanso = {
     try { const C = window.AudioContext || window.webkitAudioContext; if (C && !this.audio) this.audio = new C(); if (this.audio && this.audio.state === "suspended") this.audio.resume(); } catch (e) { /* sin sonido */ }
     clearInterval(this.reloj); this.reloj = setInterval(() => this.tick(), 250); this.pintar(true);
   },
-  auto() { if (this.conf().auto && estado && estado.borrador) this.iniciar(); },
+  auto() { if (this.conf().auto && estado && estado.borrador && Plus.activo()) this.iniciar(); },
   sumar(seg) { if (!this.fin) return; this.fin += seg * 1000; this.total += seg; this.pintar(true); },
   detener() { this.fin = 0; this.listoHasta = 0; clearInterval(this.reloj); this.reloj = null; this.pintar(true); },
   tick() {
@@ -2782,16 +2783,20 @@ const Descanso = {
     }
     this.pintar();
   },
-  visible() { return Boolean(estado) && (this.fin > 0 || this.listoHasta > Date.now() || (Boolean(estado.borrador) && seccionActual() === "entrenar")); },
+  visible() { return Boolean(estado) && (this.fin > 0 || this.listoHasta > Date.now() || (Boolean(estado.borrador) && seccionActual() === "entrenar" && (Plus.activo() || !ui.descansoTeaserCerrado))); },
   pintar(forzar) {
     let el = document.getElementById("descanso");
     if (!el) { el = document.createElement("div"); el.id = "descanso"; el.className = "descanso"; el.setAttribute("role", "timer"); el.setAttribute("aria-live", "off"); el.hidden = true; document.body.appendChild(el); }
     const ver = this.visible(); el.hidden = !ver; document.body.classList.toggle("con-descanso", ver);
     if (!ver) { this.clave = ""; return; }
-    const c = this.conf(), modo = this.fin ? "corriendo" : this.listoHasta > Date.now() ? "listo" : "espera", clave = modo + ":" + c.seg + ":" + c.auto;
+    const c = this.conf(), modo = !Plus.activo() && !this.fin ? "plus" : this.fin ? "corriendo" : this.listoHasta > Date.now() ? "listo" : "espera", clave = modo + ":" + c.seg + ":" + c.auto;
     if (forzar || clave !== this.clave) {
       this.clave = clave; el.className = "descanso " + modo;
-      el.innerHTML = modo === "corriendo"
+      el.innerHTML = modo === "plus"
+        ? `<div class="d-info"><span class="d-etq con-ic">${ic("reloj")}Temporizador de descanso</span><span class="d-plus">Parte de Mi Rutina Plus</span></div>
+           <button type="button" class="chico primario" data-action="ver-plus">Ver Plus</button>
+           <button type="button" class="chico redondo" data-action="descanso-ocultar" aria-label="Ocultar">${ic("x")}</button>`
+        : modo === "corriendo"
         ? `<div class="d-info"><span class="d-etq">Descanso</span><span class="d-tiempo" id="dTiempo">${this.mmss(this.restante())}</span></div>
            <button type="button" class="chico" data-action="descanso-sumar" aria-label="Sumar 15 segundos">+15 s</button>
            <button type="button" class="chico" data-action="descanso-saltar">${ic("x")}Saltar</button><span class="d-barra" aria-hidden="true"><i id="dBarra"></i></span>`
@@ -2835,6 +2840,8 @@ const Meta = {
   opciones(m) { return `<div class="meta-opciones" role="group" aria-label="Días de entrenamiento por semana">${[1, 2, 3, 4, 5, 6, 7].map((n) =>
     `<button type="button" data-action="meta" data-n="${n}" aria-pressed="${n === m}" aria-label="${n} día${n > 1 ? "s" : ""} por semana">${n}</button>`).join("")}</div>`; },
   html() {
+    if (!Plus.activo()) return tarjetaPlus("metaSemanal", "fuego", "Meta semanal y racha", "Ponte una meta y no rompas la racha 🔥",
+      "Con Mi Rutina Plus eliges cuántos días quieres entrenar por semana y ves tu racha de semanas seguidas cumpliéndola.");
     const r = this.calcular();
     if (!r || ui.metaEditando) return `<div class="card" id="metaSemanal"><p class="eyebrow con-ic">${ic("fuego")}Meta semanal</p>
       <h3>¿Cuántos días quieres entrenar por semana?</h3>${this.opciones(r && r.meta)}
@@ -2859,7 +2866,7 @@ const Recordatorio = {
   DIAS: ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"], ICAL: ["MO", "TU", "WE", "TH", "FR", "SA", "SU"],
   conf() { const r = estado.usuario && estado.usuario.recordatorio; return r && Array.isArray(r.dias) && r.dias.length ? r : null; },
   diaSemana: (d) => (d.getDay() + 6) % 7, // 0 = lunes
-  hoyToca(ahora = new Date()) { const r = this.conf(); return Boolean(r && r.dias.includes(this.diaSemana(ahora))); },
+  hoyToca(ahora = new Date()) { const r = this.conf(); return Boolean(r && Plus.activo() && r.dias.includes(this.diaSemana(ahora))); },
   texto(r) { return r.dias.length === 7 ? "todos los días" : r.dias.map((d) => this.DIAS[d].toLowerCase()).join(", ").replace(/, ([^,]*)$/, " y $1"); },
   ics(r, ahora = new Date()) {
     const d = new Date(ahora); d.setHours(12, 0, 0, 0);
@@ -2879,6 +2886,8 @@ const Recordatorio = {
     return { dias, hora };
   },
   html() {
+    if (!Plus.activo()) return tarjetaPlus("formRecordatorio", "campana", "Recordatorio", "Recordatorio para entrenar",
+      "Con Mi Rutina Plus eliges tus días y hora de entrenamiento: la app te lo recuerda y lo agregas a tu calendario para que el celular te avise aunque la app esté cerrada.");
     const r = this.conf() || { dias: [], hora: "19:00" };
     return `<form class="card" id="formRecordatorio" novalidate><p class="eyebrow con-ic">${ic("campana")}Recordatorio</p><h3>Recordatorio para entrenar</h3>
       <p class="muted">${this.conf() ? `Te recordamos entrenar ${esc(this.texto(r))} a las ${esc(r.hora)}.` : "Elige qué días y a qué hora quieres entrenar."}</p>
@@ -2925,12 +2934,14 @@ const PesoCorporal = {
     <div class="g-leyenda"><span><i class="g-kg"></i>Peso corporal</span><span class="muted">${dif > 0 ? "▲ +" + num(dif) + " kg" : dif < 0 ? "▼ " + num(dif) + " kg" : "= mismo peso"} desde el ${esc(fechaCortaIso(a.f))}</span></div>`;
   },
   html() {
+    if (!Plus.activo()) return tarjetaPlus("pesoCorporal", "balanza", "Peso corporal", "Sigue tu peso corporal",
+      "Con Mi Rutina Plus registras tu peso en el tiempo y ves su gráfico junto a tus gráficos de fuerza.");
     const l = this.lista(), ult = l[l.length - 1], deHoy = l.find((x) => x.f === hoy());
     return `<div class="card" id="pesoCorporal"><p class="eyebrow con-ic">${ic("balanza")}Peso corporal</p>
       <h3>${ult ? num(ult.kg) + " kg" : "Registra tu peso"}</h3>${ult ? `<p class="muted" style="margin:0">Último registro: ${esc(fechaLarga(ult.f))}.</p>` : `<p class="muted" style="margin:0">Anótalo cuando quieras (por ejemplo, una vez por semana en ayunas) y mira cómo cambia junto a tu fuerza.</p>`}
       <form class="fila-peso" id="formPeso" novalidate><div class="campo"><label for="pesoHoy">Peso de hoy (kg)</label><input id="pesoHoy" inputmode="decimal" placeholder="Ej: 72,5" value="${deHoy ? esc(String(deHoy.kg).replace(".", ",")) : ""}"></div>
         <button type="submit" class="primario">${ic("check")}${deHoy ? "Actualizar" : "Guardar"}</button></form><p class="error" id="errPeso" role="alert"></p>
-      ${l.length ? (Plus.activo() ? this.grafico(l.slice(-52)) : `<div class="plus-teaser" style="padding:12px;border-radius:10px"><p class="muted" style="margin:0">${ic("chart")} Con <b>Mi Rutina Plus</b> ves el gráfico de tu peso corporal en el tiempo, junto a tus gráficos de fuerza.</p><div class="acciones"><button class="chico" data-action="ver-plus">Ver Mi Rutina Plus</button></div></div>`) : ""}
+      ${l.length ? this.grafico(l.slice(-52)) : ""}
       ${l.length ? `<details><summary class="texto" style="cursor:pointer">Ver mis registros (${l.length})</summary><ul class="pesos-lista">${l.slice(-12).reverse().map((x) =>
         `<li><span>${esc(fechaCortaIso(x.f))}</span><span><b>${num(x.kg)} kg</b> <button type="button" class="texto chico" data-action="quitar-peso" data-f="${esc(x.f)}" aria-label="Quitar el registro del ${esc(fechaCortaIso(x.f))}">${ic("x")}</button></span></li>`).join("")}</ul></details>` : ""}</div>`;
   },
@@ -3276,6 +3287,11 @@ const Exportar = (() => {
   };
 })();
 
+/** Funciones de Plus: sin Plus se avisa y se invita a conocerlo. Devuelve true si se puede usar. */
+function conPlus(que) { if (Plus.activo()) return true; aviso(que + " es parte de Mi Rutina Plus."); acciones["ver-plus"](); return false; }
+/** Tarjeta que invita a Plus en lugar de una función de Plus. */
+const tarjetaPlus = (id, icono, eyebrow, titulo, texto) => `<div class="card plus-teaser" id="${id}"><p class="eyebrow con-ic">${ic(icono)}${eyebrow} · Plus</p>
+  <h3>${titulo}</h3><p class="muted">${texto}</p><div class="acciones"><button class="primario" data-action="ver-plus">${ic("check")}Ver Mi Rutina Plus</button></div></div>`;
 /** Exportar es de Plus: sin Plus se invita a conocerlo. */
 async function exportarPlus(fn, que) {
   if (!Plus.activo()) { aviso(que + " es parte de Mi Rutina Plus."); acciones["ver-plus"](); return; }
@@ -3771,7 +3787,12 @@ function htmlPlus(enMejoras) {
     <li><b>Mi Coach:</b> en cada ejercicio, cuánto peso o repeticiones buscar según tu última vez.</li>
     <li><b>Mejoras con Claude:</b> informes y consejos escritos por IA sobre tus rutinas e historiales.</li>
     <li><b>Gráficos de progreso:</b> la evolución de cada ejercicio y de cada grupo muscular.</li>
-    <li><b>Exportar:</b> tu historial y tus informes a PDF y Excel.</li></ul>`;
+    <li><b>Exportar:</b> tu historial y tus informes a PDF y Excel.</li>
+    <li><b>Temporizador de descanso:</b> cuenta regresiva entre series que vibra y suena al terminar.</li>
+    <li><b>Meta semanal y racha:</b> elige cuántos días entrenar por semana y no rompas tu racha.</li>
+    <li><b>Recordatorio para entrenar:</b> tus días y hora, también en el calendario de tu celular.</li>
+    <li><b>Peso corporal:</b> regístralo en el tiempo y mira su gráfico.</li>
+    <li><b>Compartir como imagen:</b> tus entrenamientos y récords, listos para historias de Instagram o WhatsApp.</li></ul>`;
   if (!p || !p.token) return `<div class="card plus-card" id="tarjetaPlus"><p class="eyebrow con-ic">${ic("bulb")}Mi Rutina Plus</p>
     <h3>${enMejoras ? "Mejoras es parte de Mi Rutina Plus" : "Prueba Mi Rutina Plus"}</h3>${que}
     <p class="muted">Conecta tu cuenta de Mi Rutina y suscríbete con Mercado Pago: <b>${planes}</b>, con <b>${Plus.DIAS_PRUEBA} días gratis</b> la primera vez (una prueba por cuenta de Mercado Pago). Cancelas cuando quieras.</p>
@@ -4690,17 +4711,18 @@ const acciones = {
       aviso(r.ruta ? "Respaldo guardado en " + r.ruta : r.modo === "compartido" ? "Respaldo listo. Guárdalo fuera de este teléfono." : "Respaldo descargado: " + nombre);
     } catch (x) { aviso("No se pudo crear el respaldo. Intenta de nuevo."); }
   },
-  "descanso-iniciar": () => Descanso.iniciar(),
+  "descanso-iniciar": () => { if (conPlus("El temporizador de descanso")) Descanso.iniciar(); },
+  "descanso-ocultar": () => { ui.descansoTeaserCerrado = true; Descanso.pintar(true); },
   "descanso-saltar": () => Descanso.detener(),
   "descanso-sumar": () => Descanso.sumar(15),
   "descanso-mas": () => Descanso.ajustar({ seg: Math.min(600, Descanso.conf().seg + 15) }),
   "descanso-menos": () => Descanso.ajustar({ seg: Math.max(15, Descanso.conf().seg - 15) }),
-  meta: (b) => { const n = Number(b.dataset.n); if (!(n >= 1 && n <= 7)) return; estado.usuario = { ...estado.usuario, meta: n }; ui.metaEditando = false; guardar(); render();
+  meta: (b) => { const n = Number(b.dataset.n); if (!(n >= 1 && n <= 7) || !conPlus("La meta semanal")) return; estado.usuario = { ...estado.usuario, meta: n }; ui.metaEditando = false; guardar(); render();
     aviso("Meta guardada: " + n + " día" + (n > 1 ? "s" : "") + " por semana. ¡Tú puedes!"); $("#metaSemanal")?.scrollIntoView({ block: "nearest" }); },
   "meta-cambiar": () => { ui.metaEditando = true; render(); $("#metaSemanal button[aria-pressed=true]")?.focus({ preventScroll: true }); },
   "meta-cancelar": () => { ui.metaEditando = false; render(); },
   "recordatorio-calendario": async () => {
-    const err = $("#errRec");
+    const err = $("#errRec"); if (!conPlus("El recordatorio")) return;
     try { const r = Recordatorio.leer(); estado.usuario = { ...estado.usuario, recordatorio: r }; guardar();
       const msg = await Exportar.entregar("recordatorio_mi_rutina.ics", new TextEncoder().encode(Recordatorio.ics(r)), "text/calendar");
       render(); aviso(msg && msg.startsWith("Guardado") ? msg + ". Ábrelo para agregarlo a tu calendario." : "Abre el archivo descargado para agregar el recordatorio a tu calendario.");
@@ -4715,8 +4737,8 @@ const acciones = {
     if (!(await confirmar({ titulo: "¿Quitar este registro de peso?", texto: "Se quitará el peso del " + fechaCortaIso(f) + ".", ok: "Quitar", peligro: true }))) return;
     PesoCorporal.quitar(f); guardar(); render(); aviso("Registro de peso quitado.");
   },
-  "compartir-sesion": (b) => { const s = estado.historial.find((x) => x.id === b.dataset.id); if (s) Compartir.mostrar(Compartir.sesion(s), "mi_rutina_" + s.fecha + ".png"); },
-  "compartir-record": (b) => { const r = Records.calcular(estado.historial).get(String(b.dataset.n || "").toUpperCase()); if (r) Compartir.mostrar(Compartir.record(r), "record_mi_rutina_" + r.fecha + ".png"); },
+  "compartir-sesion": (b) => { if (!conPlus("Compartir como imagen")) return; const s = estado.historial.find((x) => x.id === b.dataset.id); if (s) Compartir.mostrar(Compartir.sesion(s), "mi_rutina_" + s.fecha + ".png"); },
+  "compartir-record": (b) => { if (!conPlus("Compartir como imagen")) return; const r = Records.calcular(estado.historial).get(String(b.dataset.n || "").toUpperCase()); if (r) Compartir.mostrar(Compartir.record(r), "record_mi_rutina_" + r.fecha + ".png"); },
   "elegir-foto": () => { const i = $("#archivoFoto"); if (i) { i.value = ""; i.click(); } },
   "quitar-foto": async () => {
     if (!(await confirmar({ titulo: "¿Quitar tu foto de perfil?", texto: "Se quitará en todos tus dispositivos. En su lugar se mostrarán tus iniciales.", ok: "Quitar foto", peligro: true }))) return;
@@ -4897,13 +4919,13 @@ const envios = {
     else aviso("Contraseña actualizada.");
   },
   formRecordatorio() {
-    const err = $("#errRec");
+    const err = $("#errRec"); if (!conPlus("El recordatorio")) return;
     try { const r = Recordatorio.leer(); estado.usuario = { ...estado.usuario, recordatorio: r }; guardar(); render();
       aviso("Recordatorio guardado: " + Recordatorio.texto(r) + " a las " + r.hora + ". Agrégalo a tu calendario para que te avise con la app cerrada.");
     } catch (x) { err.textContent = x.message; }
   },
   formPeso() {
-    const err = $("#errPeso");
+    const err = $("#errPeso"); if (!conPlus("El peso corporal")) return;
     try { const kg = V.decimal($("#pesoHoy").value.trim(), "El peso", 20, 300); PesoCorporal.registrar(kg); guardar(); render(); aviso("Peso guardado: " + num(kg) + " kg."); $("#pesoCorporal")?.scrollIntoView({ block: "nearest" }); }
     catch (x) { err.textContent = x.message; }
   },
@@ -4917,7 +4939,7 @@ const envios = {
       const altura = opcional("#pAltura", (v) => V.decimal(v, "La altura", 100, 250));
       const pesoAntes = estado.usuario.peso;
       estado.usuario = { ...estado.usuario, nombre, apellido, peso, altura };
-      if (peso && peso !== pesoAntes) PesoCorporal.registrar(peso); // el peso del perfil también queda en tu historial de peso
+      if (peso && peso !== pesoAntes && Plus.activo()) PesoCorporal.registrar(peso); // con Plus, el peso del perfil también queda en tu historial de peso
       guardar();
       aviso("Datos guardados correctamente."); render();
     } catch (x) { err.textContent = x.message; }

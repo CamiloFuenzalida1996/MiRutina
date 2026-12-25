@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-IL7Ee79DZaMJ+PyF3pCwiMBHZc3oaa8TMfr5mbpQTgE=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-2potct5UHO+M8LvmT/ftbkjp+iQK5R9R/ncs8ezeIb4=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -52,7 +52,8 @@
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);font-variant-numeric:tabular-nums}
+/* Piso de caucho del gimnasio: negro con pintas */
+body{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cpath fill='%23ffd400' fill-opacity='.42' d='M138.3 65.8L138.5 68.8L136.7 68.2zM105.0 231.3L103.4 231.2L103.3 230.1L104.6 229.9zM233.2 326.0L235.9 327.1L233.7 329.8L232.4 328.2zM291.9 272.5L290.1 270.4L292.1 268.5L294.8 269.7zM361.9 332.3L361.4 330.4L363.5 330.9L363.3 332.3zM239.3 226.0L237.5 226.7L235.3 224.9L236.9 222.3zM217.3 150.5L217.7 151.6L216.3 151.1zM148.9 404.2L147.6 403.1L149.4 403.3zM85.4 363.4L84.9 362.1L86.4 362.0zM148.8 193.2L149.6 191.5L151.3 191.8L151.0 193.7zM61.4 54.7L62.9 55.5L60.7 56.9zM269.9 154.8L268.3 156.5L268.1 154.1zM116.1 13.3L115.1 13.5L114.9 12.5L116.3 12.4zM59.5 220.7L58.0 221.9L58.2 220.3zM161.8 214.5L159.4 213.1L160.7 209.6L163.5 213.1zM106.2 400.7L104.6 400.7L104.9 398.8L106.8 399.0zM59.4 152.7L60.7 152.4L61.4 153.1L59.8 153.9zM223.3 274.9L224.0 274.1L225.2 274.6L224.6 276.0zM243.9 65.2L241.7 64.6L241.7 62.7L244.0 63.2z'/%3E%3Cpath fill='%23a6a499' fill-opacity='.3' d='M123.6 64.5L124.5 64.2L125.2 64.9L123.7 65.8zM207.1 222.2L210.0 221.4L210.4 223.6L207.3 225.0zM301.7 123.8L305.3 122.3L303.7 125.0zM60.0 107.6L57.6 108.1L58.0 106.2L59.3 106.0zM367.0 397.3L366.0 396.6L366.9 396.1zM223.6 253.6L224.9 255.0L222.9 255.6zM412.0 197.6L409.6 196.4L411.6 195.1zM394.2 151.7L396.5 154.1L392.4 154.6zM150.6 98.7L149.9 95.4L152.4 95.5L152.1 97.7zM273.2 332.9L271.9 333.2L271.7 331.6L272.9 331.2zM300.0 193.8L302.9 195.2L299.3 195.5zM343.8 406.9L341.4 406.6L341.6 404.7L344.7 404.2zM333.6 77.0L331.1 77.3L331.0 74.8L332.5 75.3zM23.7 44.6L24.3 46.8L21.8 46.6zM190.5 221.7L192.1 223.6L189.0 224.4zM71.0 182.7L71.1 181.0L73.4 181.2L72.7 183.3zM127.2 397.6L126.6 399.1L126.0 397.6zM176.6 378.9L177.3 376.5L180.0 376.2L180.1 379.5zM188.5 279.9L187.1 281.6L187.4 279.4zM186.9 274.2L188.3 272.7L189.8 275.1L188.0 276.5zM265.7 169.8L265.7 172.3L264.1 171.6zM64.5 246.8L63.2 244.9L65.4 244.0L65.7 246.1zM138.0 407.2L139.8 407.2L139.9 408.5L138.2 408.7zM314.5 235.8L314.1 239.9L312.0 238.3zM36.8 376.9L38.1 376.9L36.9 378.4zM238.2 10.8L237.8 12.0L236.9 11.4L237.7 9.9zM231.1 133.2L229.6 133.9L229.3 133.2L230.3 132.5z'/%3E%3C/svg%3E");color:var(--ink);font:15px/1.55 var(--body);font-variant-numeric:tabular-nums}
 .app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
 /* ---------- navegación ---------- */
 .nav{--hueco:#000;position:sticky;top:env(safe-area-inset-top,0px);height:100vh;padding:28px 14px;border-right:1px solid var(--line);background:#000;display:flex;flex-direction:column;gap:4px;padding-left:max(14px,env(safe-area-inset-left,0px))}
@@ -110,15 +111,17 @@ body.con-descanso main{padding-bottom:calc(130px + env(safe-area-inset-bottom,0p
 .meta-opciones{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .meta-opciones button{justify-content:center;padding:10px 0;font:700 1.05rem var(--display)}
 .meta-opciones button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.semana-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:4px 0}
+.semana-dias::before{content:"";position:absolute;left:0;right:0;top:15px;height:5px;border-radius:2px;background:var(--line)}
+.semana-dias{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:4px 0}
 .semana-dias span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.72rem;color:var(--muted)}
-.semana-dias i{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:700;color:var(--accent-ink)}
-.semana-dias .hecho i{background:var(--accent);border-color:var(--accent)}
+.semana-dias i{position:relative;width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:var(--surface);display:grid;place-items:center;font-style:normal;font-weight:700;color:var(--accent-ink)}
+.semana-dias .hecho i{background:radial-gradient(circle,var(--surface) 0 3.5px,var(--accent) 4px 9px,var(--surface) 9.5px 11px,var(--accent) 11.5px);border-color:var(--accent)}
 .semana-dias .hoy i{border-color:var(--accent)}
 .semana-dias .hoy{color:var(--ink);font-weight:700}
 #metaSemanal .card-head{flex-wrap:nowrap;align-items:flex-start}
 #metaSemanal .card-head>div:first-child{min-width:0}
 .racha{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:72px;padding:6px 10px;border-radius:12px;background:var(--accent-soft);color:var(--accent)}
+.racha .fierro{width:34px;height:20px}
 .racha b{font:700 1.7rem/1 var(--display)}
 .racha small{font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;text-align:center}
 .racha.cero{background:var(--surface-2);color:var(--muted)}
@@ -229,10 +232,21 @@ input[aria-invalid="true"]{border-color:var(--err)}
 .check{display:flex;align-items:center;gap:10px;font-weight:500;cursor:pointer}
 .check input{width:20px;height:20px;min-height:0;accent-color:var(--accent)}
 /* ---------- chips ---------- */
-.ic{width:18px;height:18px;flex:none}
-.chico .ic{width:16px;height:16px}
+/* Íconos propios: dos tonos recortados (amarillo y hueso) */
+.fierro{--f1:var(--accent);--f2:var(--ink);width:48px;height:48px;flex:none;display:inline-block;vertical-align:middle}
+.fierro.mono{--f1:currentColor;--f2:currentColor}
+.fierro.claro{--f1:var(--ink)}
+.fierro path{fill-rule:evenodd}
+.fierro .a{fill:var(--f1)}.fierro .b{fill:var(--f2)}
+.fierro .al{fill:none;stroke:var(--f1);stroke-width:4.5}
+.fierro .bl{fill:none;stroke:var(--f2);stroke-width:5.5}
+.fierro .bl.fino{stroke-width:4}
+.fierro .n{fill:var(--accent-ink);font:700 32px var(--display)}
+.fierro .n.chico{font-size:16px}
+.ic,.fierro.ic{width:18px;height:18px;flex:none}
+.chico .ic,.chico .fierro.ic{width:16px;height:16px}
 .eyebrow.con-ic{display:flex;align-items:center;gap:6px}
-.eyebrow.con-ic .ic{width:15px;height:15px}
+.eyebrow.con-ic .ic,.eyebrow.con-ic .fierro.ic{width:17px;height:17px}
 .pesa{display:inline-block;color:var(--accent);flex:none}
 .pesa svg{width:100%;height:100%;display:block}
 .pesa-vacio{width:52px;height:52px;opacity:.9}
@@ -257,14 +271,15 @@ input[aria-invalid="true"]{border-color:var(--err)}
 .aviso-sesion h3{display:flex;gap:8px;align-items:flex-start;line-height:1.15}
 .lista-aviso{list-style:none;margin:12px 0 4px;padding:0;display:flex;flex-direction:column;gap:9px;font-size:.9rem}
 .lista-aviso li{display:flex;gap:10px;align-items:flex-start}
-.lista-aviso li i{font-style:normal;font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;flex:none}
+.lista-aviso .fierro{width:22px;height:22px}
+.aviso-sesion h3 .fierro{width:30px;height:30px}
 /* ---------- recorrido guiado (product tour) ---------- */
 .tour-velo{position:fixed;inset:0;z-index:80;background:transparent}
 .tour-foco{position:fixed;z-index:81;border:2px solid var(--accent);border-radius:12px;box-shadow:0 0 0 200vmax rgba(0,0,0,.74);pointer-events:none;transition:top .3s ease,left .3s ease,width .3s ease,height .3s ease}
 .tour-foco.sin-objetivo{border:0;width:0!important;height:0!important;top:50%!important;left:50%!important}
 .tour-globo{position:fixed;z-index:82;width:min(360px,calc(100vw - 24px));background:var(--surface);border:1.5px solid var(--accent);border-radius:14px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 18px 50px rgba(0,0,0,.5);transition:top .3s ease,left .3s ease}
 .tour-globo .tour-cab{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.tour-globo .tour-emo{font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;font-size:1.9rem;line-height:1;display:inline-block}
+.tour-globo .tour-cab .fierro{width:44px;height:44px}
 .tour-globo h3{font-size:1.25rem}
 .tour-globo p{color:#d8d6cc;font-size:.9rem;line-height:1.5}
 .tour-puntos{display:flex;gap:6px}
@@ -281,20 +296,20 @@ input[aria-invalid="true"]{border-color:var(--err)}
 /* ---------- portada: presentación + tutorial (pantalla de entrada) ---------- */
 .app.sin-sesion main .contenido{max-width:1140px}
 .portada{display:flex;flex-direction:column;gap:56px;margin-top:2vh}
-.emo{font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;font-style:normal;line-height:1;display:inline-block}
 .portada h1{font-size:clamp(2.2rem,5.4vw,3.7rem);line-height:1.02}
 .portada h1 .acento{color:var(--accent)}
 .portada .bajada{font-size:1.06rem;color:#d8d6cc;max-width:58ch;text-align:justify;hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:6 3 3}
 .portada .seccion-titulo{display:flex;flex-direction:column;gap:8px;margin-bottom:22px}
 .portada .seccion-titulo h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+.sello .fierro{width:18px;height:18px}
 .sello{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border:1px solid var(--line);border-radius:99px;background:var(--surface);font-size:.8rem;font-weight:600;color:var(--ink)}
 .portada .acceso-card{border:1.5px solid var(--accent);position:relative}
 .portada .acceso-card::before{content:"";position:absolute;inset:-1px;border-radius:inherit;box-shadow:0 0 0 6px var(--accent-soft);pointer-events:none;opacity:.6}
 .funcion{height:100%;justify-content:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;text-align:left;cursor:pointer;color:var(--ink);transition:border-color .2s,transform .2s}
 .funcion:hover{border-color:var(--accent);transform:translateY(-3px)}
-.funcion .emo{font-size:2.3rem;margin-bottom:6px}
+.funcion .fierro{width:54px;height:54px;margin-bottom:8px}
 .funcion b{font:600 1.15rem var(--display);text-transform:uppercase;letter-spacing:.03em}
-.funcion span:not(.emo){color:var(--muted);font-weight:500;font-size:.88rem;line-height:1.5}
+.funcion span{color:var(--muted);font-weight:500;font-size:.88rem;line-height:1.5}
 .funcion[aria-expanded="true"]{border-color:var(--accent);background:var(--accent-soft)}
 .funcion .extra{color:var(--ink)!important}
 /* Juego del 1RM */
@@ -307,13 +322,14 @@ input[aria-invalid="true"]{border-color:var(--err)}
 .juego input[type=range]:focus-visible{outline:3px solid #0b0b0b;outline-offset:4px;border-radius:8px}
 .juego-res{background:#0b0b0b;color:var(--ink);border-radius:14px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
 .juego-res output{display:flex;flex-direction:column;align-items:center;gap:6px}
-.juego-res output .emo{font-size:3rem;margin-bottom:4px}
+.juego-res output .carga{width:100%;max-width:420px;height:auto}
+.juego-res output .carga-txt{color:var(--muted);font-size:.9rem;margin-bottom:10px}
 .juego-res output b{font:700 clamp(2.8rem,7vw,4rem)/1 var(--display);color:var(--accent);font-variant-numeric:tabular-nums}
 .juego-res output small{color:var(--muted);max-width:38ch;margin-top:6px}
 /* Plus en la portada */
 .plus-grilla{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 30px}
 .plus-grilla li{display:flex;gap:14px;align-items:flex-start}
-.plus-grilla .emo{font-size:1.8rem}
+.plus-grilla .fierro{width:42px;height:42px}
 .plus-grilla div{display:flex;flex-direction:column;gap:3px}
 .plus-grilla b{font:600 1.1rem var(--display);text-transform:uppercase;letter-spacing:.03em}
 .plus-grilla span{color:var(--muted);font-size:.92rem;line-height:1.5}
@@ -333,24 +349,31 @@ input[aria-invalid="true"]{border-color:var(--err)}
 .preguntas details p{margin:0;padding:0 4px 20px;color:var(--muted);max-width:72ch;line-height:1.6}
 .cierre{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding-bottom:20px}
 .cierre h2{font-size:clamp(1.9rem,4.6vw,3rem)}
+.barra-ancha{display:flex;align-items:center;height:150px;margin:-8px 0}
+.barra-ancha .fierro{height:100%;max-width:none}
+.barra-ancha i{flex:1;height:7px;margin:0 -1px;background:var(--ink)}
 /* Tutorial */
 .tutorial{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:26px;display:flex;flex-direction:column;gap:20px}
-.pasos-emoji{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.pasos-tutorial{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .paso-tab{flex-direction:column;gap:6px;min-height:0;padding:14px 6px;background:var(--bg);border-radius:12px;color:var(--muted);position:relative}
-.paso-tab .emo{font-size:2rem;transition:transform .25s}
+.paso-tab .fierro{width:42px;height:42px;transition:transform .25s}
 .paso-tab small{font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
 .paso-tab .num{position:absolute;top:6px;left:9px;font:600 .72rem var(--display);color:var(--muted)}
-.paso-tab:hover .emo{transform:scale(1.15) rotate(-6deg)}
+.paso-tab:hover .fierro{transform:translateY(-3px)}
 .paso-tab[aria-selected="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
 .paso-tab[aria-selected="true"] .num{color:var(--accent)}
 .paso-tab.visto:not([aria-selected="true"])::after{content:"✓";position:absolute;top:5px;right:9px;font-size:.75rem;color:var(--ok);font-weight:700}
-.tutorial .progress{border-radius:99px}
+/* El avance es una barra a la que le corre un disco */
+.tutorial .progress{height:30px;overflow:visible;background:linear-gradient(var(--line),var(--line)) center/100% 6px no-repeat;border-radius:0}
+.tutorial .progress-bar{overflow:visible;position:relative;background:linear-gradient(var(--accent),var(--accent)) center/100% 6px no-repeat}
+.tutorial .progress-bar::after{content:"";position:absolute;right:0;top:0;width:9px;height:30px;border-radius:2px;background:var(--accent)}
+.tutorial .progress-bar::before{content:"";position:absolute;right:12px;top:5px;width:6px;height:20px;border-radius:2px;background:var(--ink)}
 .panel-paso{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:26px;align-items:center}
 .panel-paso h3{font-size:1.6rem;display:flex;align-items:center;gap:10px}
-.panel-paso h3 .emo{font-size:1.8rem}
+.panel-paso h3 .fierro{width:38px;height:38px}
 .panel-paso ul{margin:4px 0 0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:8px}
 .panel-paso li{display:flex;gap:10px;align-items:flex-start}
-.panel-paso li .emo{font-size:1rem;margin-top:3px}
+.panel-paso li .fierro{width:20px;height:20px;margin-top:2px}
 .demo{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:10px;font-size:.86rem;position:relative}
 .demo::before{content:"Así se ve en la app";position:absolute;top:-10px;left:14px;background:var(--surface);padding:0 8px;font-size:.66rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .demo .fila{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
@@ -369,33 +392,35 @@ input[aria-invalid="true"]{border-color:var(--err)}
 /* Energía del día */
 .energia{display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}
 .energia .opciones{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
-.energia .opciones button{flex-direction:column;gap:4px;min-width:96px;padding:12px 10px;border-radius:12px;background:var(--surface)}
-.energia .opciones .emo{font-size:2.2rem;transition:transform .2s}
-.energia .opciones button:hover .emo{transform:scale(1.18)}
+.energia .opciones button{flex-direction:column;gap:4px;min-width:128px;padding:12px 10px;border-radius:12px;background:var(--surface)}
+.energia .opciones .fierro{width:104px;height:56px;transition:transform .2s}
+.energia .opciones button:hover .fierro{transform:translateY(-3px)}
 .energia .opciones button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 .energia .respuesta{max-width:56ch;min-height:1.5em;font-weight:600}
-/* Lluvia de emojis al terminar el tutorial */
+/* Lluvia de discos al terminar el tutorial */
 .confeti{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
-.confeti i{position:absolute;top:-40px;font-size:1.8rem;animation:cae 1.6s ease-in forwards}
+.confeti .fierro{width:34px;height:34px}
+.confeti i{position:absolute;top:-40px;animation:cae 1.6s ease-in forwards}
 @keyframes cae{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
 @media (max-width:760px){
   .portada{gap:40px;margin-top:0}
   .tutorial{padding:18px 14px}
-  .pasos-emoji{gap:6px}
+  .pasos-tutorial{gap:6px}
   .paso-tab{padding:10px 2px}
-  .paso-tab .emo{font-size:1.6rem}
+  .paso-tab .fierro{width:32px;height:32px}
   .paso-tab small{font-size:.6rem;letter-spacing:.02em}
   .panel-paso{grid-template-columns:minmax(0,1fr);gap:22px}
-  .energia .opciones button{min-width:72px}
+  .energia .opciones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
   .funcion{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;row-gap:4px;padding:16px}
-  .funcion .emo{grid-row:span 3;font-size:2rem;margin:0}
+  .funcion .fierro{grid-row:span 3;width:46px;height:46px;margin:0}
   .paso-tab .num{display:none}
+  .barra-ancha{height:104px}
   .juego{grid-template-columns:minmax(0,1fr);gap:22px;padding:22px 16px}
   .juego-res{padding:20px 14px}
   .plus-grilla{grid-template-columns:minmax(0,1fr);gap:18px}
   .plus-precio{flex-direction:column;align-items:stretch}
 }
-@media (prefers-reduced-motion:reduce){.entra,.salta,.confeti i{animation:none}.funcion,.funcion:hover,.paso-tab .emo{transition:none;transform:none}}
+@media (prefers-reduced-motion:reduce){.entra,.salta,.confeti i{animation:none}.funcion,.funcion:hover,.paso-tab .fierro{transition:none;transform:none}}
 .nav .salir{margin-top:auto}
 .nav .descargar{margin-top:auto;color:var(--accent)}
 .nav .descargar + .salir{margin-top:0}
@@ -1611,13 +1636,13 @@ function avisoSesionAbierta() {
   return new Promise((resolve) => {
     const capa = $("#capaModal");
     capa.innerHTML = `<div class="velo" role="dialog" aria-modal="true" aria-labelledby="modalTit" aria-describedby="modalTxt"><div class="modal aviso-sesion">
-      <h3 id="modalTit"><span aria-hidden="true">🔐</span> Tu sesión queda abierta en este dispositivo</h3>
+      <h3 id="modalTit">${fierro("candado")} Tu sesión queda abierta en este dispositivo</h3>
       <div id="modalTxt"><p class="muted">Para que no tengas que escribir tu contraseña cada vez, Mi Rutina mantendrá tu sesión abierta aunque cierres la app, hasta que toques <b>Cerrar sesión</b>.</p>
       <ul class="lista-aviso">
-        <li><i aria-hidden="true">👀</i><span>Quien use este celular o navegador podrá ver tus entrenamientos y tus datos.</span></li>
-        <li><i aria-hidden="true">📱</i><span>Protege tu celular con bloqueo de pantalla (PIN, huella o rostro).</span></li>
-        <li><i aria-hidden="true">🚪</i><span>Si el dispositivo es compartido o lo vas a prestar, cierra sesión en <b>Perfil → Cerrar sesión</b>.</span></li>
-        <li><i aria-hidden="true">🔒</i><span>Tus datos siguen guardados cifrados.</span></li>
+        <li>${fierro("ojo")}<span>Quien use este celular o navegador podrá ver tus entrenamientos y tus datos.</span></li>
+        <li>${fierro("celular")}<span>Protege tu celular con bloqueo de pantalla (PIN, huella o rostro).</span></li>
+        <li>${fierro("puerta")}<span>Si el dispositivo es compartido o lo vas a prestar, cierra sesión en <b>Perfil → Cerrar sesión</b>.</span></li>
+        <li>${fierro("candado")}<span>Tus datos siguen guardados cifrados.</span></li>
       </ul></div>
       <div class="acciones" style="justify-content:flex-end"><button type="button" id="mSi" class="primario">Entendido</button></div></div></div>`;
     const cerrar = () => { capa.innerHTML = ""; document.removeEventListener("keydown", tecla); resolve(); };
@@ -1974,14 +1999,90 @@ function copiar(texto, nombre) {
 // ---------------------------------------------------------------------
 // NAVEGACIÓN
 // ---------------------------------------------------------------------
-const ICONOS = {
-  inicio: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
-  entrenar: '<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>',
-  rutinas: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
-  historial: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
-  mejoras: '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
-  perfil: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+// ---------------------------------------------------------------------
+// FIERRO: íconos propios de Mi Rutina. Piezas de gimnasio recortadas en plancha: formas llenas, cortes rectos y dos tonos
+// (a = amarillo, b = hueso). Los huecos son recortes reales, así que sirven sobre cualquier fondo. Cuadrícula de 48.
+// ---------------------------------------------------------------------
+const aro = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+const FIERRO = {
+  disco: `<path class="a" d="${aro(24, 24, 21)}${aro(24, 24, 15.5)}${aro(24, 24, 12.5)}${aro(24, 24, 4)}"/>`,
+  barra: '<path class="b" d="M1 22h46v4H1z"/><path class="b" d="M15.5 15h4v18h-4zM28.5 15h4v18h-4z"/><path class="a" d="M7 8h7v32H7zM34 8h7v32h-7z"/>',
+  rutina: '<path class="b" d="M3 9h42v3H3zM3 22.5h42v3H3zM3 36h42v3H3z"/><path class="a" d="M9 5h5v11H9zM34 5h5v11h-5zM9 18.5h5v11H9zM34 18.5h5v11h-5zM15.5 18.5h4v11h-4zM28.5 18.5h4v11h-4zM9 32h5v11H9zM34 32h5v11h-5zM15.5 32h4v11h-4zM28.5 32h4v11h-4z"/>',
+  reloj: `<path class="b" d="${aro(24, 28, 18)}${aro(24, 28, 13)}"/><path class="b" d="M19 2h10v6H19zM37 9l3.5-3.5 4 4L41 13z"/><path class="a" d="M24 28V18a10 10 0 1 1-10 10z"/>`,
+  cadena: '<path class="b" d="M11 13h6a11 11 0 0 1 9.800 6h-6.200a6 6 0 0 0-3.600-1h-6a6 6 0 0 0 0 12h6a6 6 0 0 0 3.600-1h6.200a11 11 0 0 1-9.800 6h-6a11 11 0 0 1 0-22z"/><path class="b" d="M37 13h-6a11 11 0 0 0-3 .4 14 14 0 0 1 3.700 4.600H37a6 6 0 0 1 0 12h-5.300A14 14 0 0 1 28 34.600a11 11 0 0 0 3 .4h6a11 11 0 0 0 0-22z"/><path class="a" d="M14 21.5h20v5H14z"/>',
+  podio: `<path class="b" d="M2 45V33h13v12zM17 45V25h14v20zM33 45V37h13v8z"/><path class="a" d="${aro(24, 12, 10)}${aro(24, 12, 3)}"/>`,
+  avance: '<path class="b" d="M3 36h12v8H3zM18 36h12v8H18zM18 26h12v8H18zM33 36h12v8H33zM33 26h12v8H33zM33 16h12v8H33z"/><path class="a" d="M33 5h12v9H33z"/>',
+  foto: `<path class="b" d="M3 13h10l4-7h14l4 7h10v29H3z${aro(24, 27, 11.5)}"/><path class="a" d="${aro(24, 27, 8.5)}${aro(24, 27, 3)}"/>`,
+  nube: '<path class="b" d="M13 40a11 11 0 0 1-1.5-21.900A13.5 13.5 0 0 1 37.300 19 10.600 10.600 0 0 1 36 40zM21.400 29.600 19.800 36h8.400l-1.600-6.400a5 5 0 1 0-5.200 0z"/><path class="a" d="M3 43h42v3H3z"/>',
+  silbato: `<path class="b" d="M16 16h30v10H29.800A14 14 0 1 1 16 16z${aro(16, 30, 6)}"/><path class="a" d="${aro(16, 30, 3.5)}M20 2h5v9h-5zM32.5 3l4.5 2-4 7.5-4.200-2zM12.5 3 8 5l4 7.5 4.200-2z"/>`,
+  informe: '<path class="b" d="M3 4h42v31H24L13 45V35H3zM10 12v4.5h28V12zM10 21.5V26h15v-4.5z"/><path class="a" d="M28 21.5h10V26H28z"/>',
+  grafico: `<path class="b" d="M3 3h5v37h37v5H3z"/><path class="al" d="M14 31l9-10 7 6 12-16"/><path class="a" d="${aro(23, 21, 4)}${aro(30, 27, 4)}${aro(41.5, 11, 4.5)}"/>`,
+  pesa: '<path class="b" d="M4 4h40v40H4zM10 26h28a14 14 0 0 0-28 0z"/><path class="a" d="M22 26l5-12 4 1.700L27.5 26zM14 33h20v4H14z"/>',
+  campana: '<path class="b" d="M21 2h6v4.400A13.5 13.5 0 0 1 37.5 19.5V29l5.5 8H5l5.5-8v-9.5A13.5 13.5 0 0 1 21 6.400z"/><path class="a" d="M17 40h14l-4 6h-6z"/>',
+  hoja: '<path class="b" d="M8 2h19v13h13v31H8zM15 22v4h18v-4zM15 29v4h18v-4zM15 36v4h11v-4z"/><path class="a" d="M30 2l10 10H30z"/>',
+  persona: `<path class="a" d="${aro(24, 12, 9)}"/><path class="b" d="M5 46V35l9-11h20l9 11v11h-8v-8h-3v8H16v-8h-3v8z"/>`,
+  llave: `<path class="a" d="${aro(14, 24, 12)}${aro(14, 24, 4.5)}"/><path class="b" d="M28 21h18v13h-5.5v-7H37v7h-5.5v-7H28z"/>`,
+  candado: '<path class="b" d="M13 20v-6a11 11 0 0 1 22 0v6h-5.5v-6a5.5 5.5 0 0 0-11 0v6z"/><path class="a" d="M12 22h24l6 10c0 7-4 11-8 14H14c-4-3-8-7-8-14zM21.400 34.300 20 41h8l-1.400-6.700a4.5 4.5 0 1 0-5.200 0z"/>',
+  corazon: '<path class="a" d="M24 45 5.5 26.5A11.700 11.700 0 0 1 24 12a11.700 11.700 0 0 1 18.5 14.5zM2 24v5h12.5l3-5.5 6 12 5.5-10 2 3.5H46v-5H33.700L29 16.5l-5.300 9.700L17.700 14l-6 10z"/>',
+  libre: '<path class="a" d="M24 3a21 21 0 1 1 0 42 21 21 0 0 1 0-42zM21 12v9h-9v6h9v9h6v-9h9v-6h-9v-9z"/>',
+  listo: '<path class="a" d="M24 3a21 21 0 1 1 0 42 21 21 0 0 1 0-42zM11 25l10 10 17-18-4-4-13 14-6-6z"/>',
+  senal: `<path class="bl" d="M4 20a28 28 0 0 1 40 0M11.5 28.5a17.5 17.5 0 0 1 25 0"/><path class="a" d="${aro(24, 38, 5)}"/>`,
+  celular: '<path class="b" d="M11 2h26v44H11zM15.5 8v27h17V8zM21 39v3.5h6V39z"/><path class="a" d="M18 20h2v-4h3v4h2v-4h3v4h2v3h-2v4h-3v-4h-2v4h-3v-4h-2z"/>',
+  ojo: `<path class="b" d="M1 24C7 13.5 14.5 8 24 8s17 5.5 23 16c-6 10.5-13.5 16-23 16S7 34.5 1 24z${aro(24, 24, 11.5)}"/><path class="a" d="${aro(24, 24, 8.5)}${aro(24, 24, 3)}"/>`,
+  blanco: `<path class="b" d="${aro(24, 24, 21)}${aro(24, 24, 15.5)}"/><path class="a" d="${aro(24, 24, 11.5)}${aro(24, 24, 4)}"/>`,
+  casa: `<path class="b" d="M24 2 2 20v5h4v20h36V25h4v-5z${aro(24, 29, 10)}"/><path class="a" d="${aro(24, 29, 7)}${aro(24, 29, 2.5)}"/>`,
+  bandera: '<path class="b" d="M6 2h6v44H6z"/><path class="a" d="M15 4h30l-8 11 8 11H15z"/>',
+  puerta: '<path class="b" d="M4 3h26v13h-6V9H10v30h14v-7h6v13H4z"/><path class="a" d="M17 21h14v-8l14 11-14 11v-8H17z"/>',
+  etiqueta: '<path class="a" d="M3 3h21l22 22-21 21L3 24zM13 8.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z"/>',
+  calendario: '<path class="b" d="M4 7h7V2h6v5h14V2h6v5h7v38H4zM10 19v7h7v-7zM20.5 19v7h7v-7zM10 30v8h7v-8zM31 30v8h7v-8z"/><path class="a" d="M31 19h7v7h-7zM20.5 30h7v8h-7z"/>',
+  historial: `<path class="b" d="M24 3A21 21 0 1 1 4.200 31l5.300-1.800A15.5 15.5 0 1 0 12.5 14H19v5.5H3V4h5.5v5.900A21 21 0 0 1 24 3z"/><path class="a" d="M21 14h5.5v8.800l7 7-4 4L21 25z"/>`,
 };
+/** Ícono propio. Con la clase «mono» toma el color del texto. */
+const fierro = (k, clase = "") => `<svg class="fierro ${clase}" viewBox="0 0 48 48" aria-hidden="true">${FIERRO[k]}</svg>`;
+/** Barra con más o menos discos (0 a 3 por lado): la energía con la que llegas. Con 3 discos, la barra se dobla. */
+const fierroBarra = (n, clase = "") => {
+  const h = [[26, 30], [22, 24], [18, 18]].slice(0, n), dy = (x) => (n === 3 ? Math.pow((x - 48) / 48, 2) * 9 : 0);
+  const lado = (s) => h.map(([, alto], i) => { const x = 48 + s * (24 + i * 8), y = 26 + dy(x); return `<rect class="a" x="${x - 3}" y="${y - alto / 2 - 3}" width="6" height="${alto + 6}"/>`; }).join("");
+  const barra = n === 3 ? '<path class="bl fino" d="M4 33Q48 18 92 33"/>' : '<path class="b" d="M4 24h88v4H4z"/>';
+  return `<svg class="fierro ancho ${clase}" viewBox="0 0 96 52" aria-hidden="true">${barra}<path class="b" d="M${16} ${n === 3 ? 22 : 20}h4v12h-4zM76 ${n === 3 ? 22 : 20}h4v12h-4z"${n ? ' style="display:none"' : ""}/>${lado(-1)}${lado(1)}</svg>`;
+};
+/** Discos que van en cada lado de una barra de 20 kg para llegar a un peso. */
+const DISCOS = [[25, 92, 24], [20, 92, 20], [15, 78, 18], [10, 64, 16], [5, 48, 14], [2.5, 38, 11], [1.25, 30, 9]];
+function discosPorLado(kg) { let r = (kg - 20) / 2; const l = []; for (const d of DISCOS) while (r >= d[0] - 1e-9) { l.push(d); r -= d[0]; } return l; }
+/** Cómo se arma ese peso, en palabras. */
+function textoCarga(kg) {
+  if (kg < 20) return "Una mancuerna de " + num(kg) + " kg.";
+  const l = discosPorLado(kg).map((d) => num(d[0]));
+  return l.length ? "Barra de 20 kg y, por lado: " + l.join(" + ") + " kg." : "La barra sola: 20 kg.";
+}
+/** Dibujo de la barra cargada de verdad con ese peso; bajo 20 kg, una mancuerna. */
+function barraCargada(kg) {
+  const n = num, cy = 100;
+  if (kg < 20) {
+    const a = 36 + kg * 2.2, w = 60 + kg;
+    const cab = (x) => `<path class="a" d="M${x} ${cy - a + 12}l12-12h${w - 24}l12 12v${2 * a - 24}l-12 12h${-(w - 24)}l-12-12z"/><text class="n" x="${x + w / 2}" y="${cy + 11}" text-anchor="middle">${n(kg)}</text>`;
+    return `<svg class="fierro carga" viewBox="60 0 440 200" aria-hidden="true"><path class="b" d="M${280 - 62} ${cy - 11}h124v22H${280 - 62}z"/>${cab(280 - 60 - w)}${cab(280 + 60)}</svg>`;
+  }
+  let x = 0; const l = discosPorLado(kg).map(([p, r, w]) => { const o = [p, r, w, x]; x += w + 3; return o; });
+  const lado = (s) => l.map(([p, r, w, x0]) => { const izq = s > 0 ? 362 + x0 : 198 - x0 - w;
+    return `<rect class="${p >= 10 ? "a" : "b"}" x="${izq}" y="${cy - r}" width="${w}" height="${2 * r}" rx="3"/>${p >= 10 ? `<text class="n chico" transform="translate(${izq + w / 2} ${cy}) rotate(${s > 0 ? 90 : -90})" y="5" text-anchor="middle">${n(p)}</text>` : ""}`; }).join("");
+  return `<svg class="fierro carga" viewBox="60 0 440 200" aria-hidden="true"><path class="b" d="M206 ${cy - 4}h148v8H206zM66 ${cy - 7}h132v14H66zM362 ${cy - 7}h132v14H362z"/><path class="b" d="M200 ${cy - 18}h9v36h-9zM351 ${cy - 18}h9v36h-9z"/>${lado(-1)}${lado(1)}</svg>`;
+}
+/** Barra cargada que cruza toda la página: los discos quedan en las puntas y el largo lo da la pantalla. */
+function barraAncha(kg) {
+  const l = discosPorLado(kg); let x = 34;
+  const p = l.map(([k, r, w]) => { const o = [k, r, w, x]; x += w + 3; return o; }), ancho = x + 26;
+  const punta = (der) => `<svg class="fierro" viewBox="0 0 ${ancho} 190" style="width:auto">${(() => { const X = (v, w) => (der ? v : ancho - v - w);
+    return `<path class="b" d="M${X(0, ancho)} 88h${ancho}v14h${-ancho}z"/><path class="b" d="M${X(20, 11)} 74h11v42h-11z"/>` + p.map(([k, r, w, v]) => `<rect class="a" x="${X(v, w)}" y="${95 - r}" width="${w}" height="${2 * r}" rx="3"/><text class="n chico" transform="translate(${X(v, w) + w / 2} 95) rotate(${der ? 90 : -90})" y="6" text-anchor="middle">${num(k)}</text>`).join(""); })()}</svg>`;
+  return `<div class="barra-ancha" aria-hidden="true">${punta(false)}<i></i>${punta(true)}</div>`;
+}
+/** Dibuja un ícono en un canvas (imágenes para compartir). */
+function pintarFierro(x, k, px, py, tam, c1 = "#ffd400", c2 = "#f6f5ef") {
+  x.save(); x.translate(px, py); x.scale(tam / 48, tam / 48);
+  for (const [, c, d] of FIERRO[k].matchAll(/<path class="([ab])" d="([^"]+)"/g)) { x.fillStyle = c === "a" ? c1 : c2; x.fill(new Path2D(d), "evenodd"); }
+  x.restore();
+}
+const NAV = { inicio: "casa", entrenar: "barra", rutinas: "rutina", historial: "historial", mejoras: "silbato", perfil: "persona" };
 // Logo: pesa rusa (kettlebell)
 const LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true">
   <path d="M21 28V19.5a11 11 0 0 1 22 0V28" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
@@ -1994,11 +2095,6 @@ const LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true">
 const IC = {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
   compartir: '<path d="M12 4v11M8 8l4-4 4 4"/><path d="M5 12v8h14v-8"/>',
-  reloj: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
-  fuego: '<path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-9-1 3-3 4-4 4 0-3-1-5-3-7-1 4-5 7-5 12 0 4 3 7 9 7z"/>',
-  balanza: '<path d="M5 20h14l-1.5-12h-11z"/><path d="M9 8a3 3 0 0 1 6 0M12 12l2-2"/>',
-  campana: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
-  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   play: '<path d="M7 5v14l11-7z"/>', plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="M5 12l5 5L20 7"/>',
   pause: '<path d="M9 5v14M15 5v14"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -2007,15 +2103,16 @@ const IC = {
   bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
   power: '<path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
   descarga: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
-  trofeo: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
   ojo: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   ojoNo: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
 };
-const ic = (k) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+// Los que nombran una función usan los íconos propios; los de acción (editar, cerrar, flechas) siguen en línea.
+const IC_FIERRO = { bulb: "silbato", trofeo: "podio", camera: "foto", reloj: "reloj", fuego: "cadena", balanza: "pesa", campana: "campana", chart: "grafico", calendar: "calendario" };
+const ic = (k) => IC_FIERRO[k] ? fierro(IC_FIERRO[k], "ic mono") : `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 const MARCA_TXT = '<span class="marca-txt"><span class="marca-nombre">Mi <b>Rutina</b></span><small class="lema">Nunca es tarde para comenzar a entrenar. ¡No te rindas!</small></span>';
 const pesa = (cls) => `<span class="pesa ${cls}" aria-hidden="true">${LOGO}</span>`;
 const SECCIONES = [["inicio", "Inicio"], ["entrenar", "Entrenar"], ["rutinas", "Rutinas"], ["historial", "Historial"], ["mejoras", "Mejoras"], ["perfil", "Perfil"]];
-const icono = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS[k]}</svg>`;
+const icono = (k) => fierro(NAV[k], "mono");
 const seccionActual = () => { const h = location.hash.slice(1); return SECCIONES.some(([k]) => k === h) ? h : "inicio"; };
 function ir(seccion) { if (location.hash.slice(1) === seccion) render(); else location.hash = seccion; window.scrollTo(0, 0); }
 
@@ -2229,7 +2326,7 @@ function vistaInicio() {
   ${b ? `<div class="card destacada"><div class="card-head"><div><p class="eyebrow">Entrenamiento sin finalizar</p><h2>${esc(fechaLarga(b.fecha))}</h2></div>
       <button class="primario" data-action="ir" data-a="entrenar">${ic("play")}Retomar</button></div>
       <p class="muted">${b.registros.length} ejercicio(s) registrados. Tu avance está guardado.</p></div>`
-    : `<div class="card destacada" id="tarjetaHoy"><div class="card-head"><div><p class="eyebrow ${recHoy ? "con-ic" : ""}">${recHoy ? ic("campana") + "Hoy toca entrenar" : "Hoy"}</p><h2>${entrenoHoy ? "¡Ya entrenaste hoy! 💪" : "¿Listo para entrenar?"}</h2></div>
+    : `<div class="card destacada" id="tarjetaHoy"><div class="card-head"><div><p class="eyebrow ${recHoy ? "con-ic" : ""}">${recHoy ? ic("campana") + "Hoy toca entrenar" : "Hoy"}</p><h2>${entrenoHoy ? "¡Ya entrenaste hoy!" : "¿Listo para entrenar?"}</h2></div>
       <button class="primario" data-action="ir" data-a="entrenar">${ic("play")}${entrenoHoy ? "Otro entrenamiento" : "Comenzar entrenamiento"}</button></div>
       <p class="muted">${recHoy && !entrenoHoy ? "Tu recordatorio es a las " + esc(Recordatorio.conf().hora) + ". " : ""}${estado.rutinas.length ? "Tienes " + estado.rutinas.length + " rutina(s) lista(s)." : "Primero crea una rutina."}</p></div>`}
   ${Meta.html()}
@@ -2906,12 +3003,12 @@ const Descanso = {
            <button type="button" class="chico" data-action="descanso-sumar" aria-label="Sumar 15 segundos">+15 s</button>
            <button type="button" class="chico" data-action="descanso-saltar">${ic("x")}Saltar</button><span class="d-barra" aria-hidden="true"><i id="dBarra"></i></span>`
         : modo === "listo"
-        ? `<span class="d-tiempo" role="status">¡A la siguiente serie! 💪</span><button type="button" class="chico" data-action="descanso-saltar" aria-label="Cerrar">${ic("x")}</button>`
+        ? `<span class="d-tiempo" role="status">¡A la siguiente serie!</span><button type="button" class="chico" data-action="descanso-saltar" aria-label="Cerrar">${ic("x")}</button>`
         : `${info(this.mmss(c.seg))}
            <button type="button" class="chico redondo" data-action="descanso-menos" aria-label="15 segundos menos de descanso">−</button>
            <button type="button" class="chico redondo" data-action="descanso-mas" aria-label="15 segundos más de descanso">+</button>
            <button type="button" class="chico primario" data-action="descanso-iniciar">${ic("play")}Iniciar</button>
-           <label class="d-auto" title="Inicia el descanso solo al guardar un ejercicio o al tocar ⏱ en una serie"><input type="checkbox" id="descansoAuto" ${c.auto ? "checked" : ""}>Auto</label>`;
+           <label class="d-auto" title="Inicia el descanso solo al guardar un ejercicio o al tocar «Descanso» en una serie"><input type="checkbox" id="descansoAuto" ${c.auto ? "checked" : ""}>Auto</label>`;
       this.ubicar();
     }
     if (modo === "corriendo") { const t = this.restante(), dt = document.getElementById("dTiempo"), b = document.getElementById("dBarra");
@@ -2953,8 +3050,8 @@ const Meta = {
     const ok = r.hechos >= r.meta, falta = r.meta - r.hechos;
     return `<div class="card" id="metaSemanal"><div class="card-head"><div><p class="eyebrow con-ic">${ic("fuego")}Meta semanal · ${r.meta} día${r.meta > 1 ? "s" : ""}</p>
       <h3>${ok ? "¡Meta cumplida! " : "Esta semana: "}${r.hechos} de ${r.meta} día${r.meta > 1 ? "s" : ""}</h3></div>
-      <div class="racha ${r.racha ? "" : "cero"}" role="img" aria-label="Racha: ${r.racha} semana${r.racha === 1 ? "" : "s"} seguidas"><b>${r.racha ? "🔥 " : ""}${r.racha}</b><small>semana${r.racha === 1 ? "" : "s"} seguida${r.racha === 1 ? "" : "s"}</small></div></div>
-      <div class="semana-dias">${r.dias.map((d) => `<span class="${d.hecho ? "hecho" : ""} ${d.hoy ? "hoy" : ""}" title="${esc(fechaLarga(d.f))}${d.hecho ? ": entrenaste" : ""}"><i>${d.hecho ? "✓" : ""}</i>${d.letra}</span>`).join("")}</div>
+      <div class="racha ${r.racha ? "" : "cero"}" role="img" aria-label="Racha: ${r.racha} semana${r.racha === 1 ? "" : "s"} seguidas">${fierro("cadena", "mono")}<b>${r.racha}</b><small>semana${r.racha === 1 ? "" : "s"} seguida${r.racha === 1 ? "" : "s"}</small></div></div>
+      <div class="semana-dias">${r.dias.map((d) => `<span class="${d.hecho ? "hecho" : ""} ${d.hoy ? "hoy" : ""}" title="${esc(fechaLarga(d.f))}${d.hecho ? ": entrenaste" : ""}"><i></i>${d.letra}</span>`).join("")}</div>
       <div class="progreso" aria-hidden="true"><i style="width:${Math.min(100, (r.hechos / r.meta) * 100)}%"></i></div>
       <p class="muted" style="margin:0">${r.racha ? `Llevas ${r.racha} semana${r.racha > 1 ? "s" : ""} seguida${r.racha > 1 ? "s" : ""} cumpliendo tu meta.` : "Cumple tu meta esta semana para empezar una racha."}
         ${r.mejor > r.racha ? ` Tu mejor racha: ${r.mejor} semanas.` : ""}
@@ -2978,7 +3075,7 @@ const Recordatorio = {
     const f = Progreso.iso(d).replace(/-/g, ""), hm = r.hora.replace(":", ""), sello = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
     return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Mi Rutina//mirutinaapp.cl//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
       "UID:recordatorio-" + nuevoId() + "@mirutinaapp.cl", "DTSTAMP:" + sello, "DTSTART:" + f + "T" + hm + "00", "DURATION:PT1H",
-      "RRULE:FREQ=WEEKLY;BYDAY=" + r.dias.map((x) => this.ICAL[x]).join(","), "SUMMARY:Entrenar 💪 · Mi Rutina",
+      "RRULE:FREQ=WEEKLY;BYDAY=" + r.dias.map((x) => this.ICAL[x]).join(","), "SUMMARY:Entrenar · Mi Rutina",
       "DESCRIPTION:Nunca es tarde para comenzar a entrenar. ¡No te rindas!\\nAbre Mi Rutina: https://mirutinaapp.cl", "URL:https://mirutinaapp.cl",
       "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Hora de entrenar con Mi Rutina", "TRIGGER:PT0M", "END:VALARM", "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
   },
@@ -3088,7 +3185,7 @@ const Compartir = {
       this.cifra(x, String(Ses.series(s)), "series", 540, 900);
       this.cifra(x, cardio && !Ses.vol(s) ? num(cardio) : miles(Ses.vol(s)), cardio && !Ses.vol(s) ? "min cardio" : "kg totales", 850, 900);
       let y = 1100; x.fillStyle = "#2f2e29"; x.fillRect(80, y - 70, 920, 3);
-      if (nuevos.length) { x.fillStyle = "#ffd400"; x.font = "700 46px Oswald, Impact, sans-serif"; x.fillText("🏆 NUEVO" + (nuevos.length > 1 ? "S RÉCORDS" : " RÉCORD"), 80, y); y += 74;
+      if (nuevos.length) { x.fillStyle = "#ffd400"; x.font = "700 46px Oswald, Impact, sans-serif"; pintarFierro(x, "podio", 80, y - 46, 54); x.fillStyle = "#ffd400"; x.fillText("NUEVO" + (nuevos.length > 1 ? "S RÉCORDS" : " RÉCORD"), 152, y); y += 74;
         for (const r of nuevos.slice(0, 3)) { x.fillStyle = "#f6f5ef"; this.ajustar(x, r.nombre.toUpperCase() + "  " + num(r.kg) + " KG × " + r.reps, 920, 48, 600); x.fillText(r.nombre.toUpperCase() + "  " + num(r.kg) + " KG × " + r.reps, 80, y); y += 66; }
         y += 20; }
       for (const r of regs.slice(0, nuevos.length ? 6 - Math.min(3, nuevos.length) : 7)) {
@@ -3100,14 +3197,18 @@ const Compartir = {
   },
   record(rec) {
     return this.lienzo((x) => {
-      x.textAlign = "center"; x.font = "180px serif"; x.fillText("🏆", 540, 560);
-      x.fillStyle = "#ffd400"; x.font = "700 70px Oswald, Impact, sans-serif"; x.fillText("RÉCORD PERSONAL", 540, 700);
-      x.fillStyle = "#f6f5ef"; this.ajustar(x, rec.nombre.toUpperCase(), 920, 120); x.fillText(rec.nombre.toUpperCase(), 540, 860);
-      x.fillStyle = "#ffd400"; this.ajustar(x, num(rec.kg) + " KG × " + rec.reps, 920, 190); x.fillText(num(rec.kg) + " KG × " + rec.reps, 540, 1100);
-      x.fillStyle = "#a6a499"; x.font = "600 44px Montserrat, Arial, sans-serif"; x.fillText("1RM estimado: " + num(Math.round(rec.rm * 10) / 10) + " kg", 540, 1210);
-      const origen = Records.origenRm(rec); let y = 1290;
-      if (origen) { x.font = "500 36px Montserrat, Arial, sans-serif"; x.fillText("(" + origen + ")", 540, 1264); y = 1344; }
-      x.font = "500 40px Montserrat, Arial, sans-serif"; x.fillText(fechaLarga(rec.fecha), 540, y); x.textAlign = "left";
+      // el récord va estampado en un disco, como los del gimnasio
+      const cx = 540, cy = 630, R = 310, aro = (r, c) => { x.fillStyle = c; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); };
+      x.fillStyle = "#f6f5ef"; x.fillRect(0, cy - 13, 1080, 26); aro(R + 16, "#0a0a0a"); aro(R, "#ffd400"); aro(R - 30, "#0a0a0a"); aro(R - 40, "#ffd400");
+      x.textAlign = "center"; x.fillStyle = "#0a0a0a"; this.ajustar(x, num(rec.kg), 430, 250); x.fillText(num(rec.kg), cx, cy + 70);
+      x.font = "700 78px Oswald, Impact, sans-serif"; x.fillText("KG", cx, cy + 178);
+      x.fillStyle = "#ffd400"; x.font = "700 64px Oswald, Impact, sans-serif"; x.fillText("RÉCORD PERSONAL", cx, 1070);
+      x.fillStyle = "#f6f5ef"; this.ajustar(x, rec.nombre.toUpperCase(), 920, 116); x.fillText(rec.nombre.toUpperCase(), cx, 1200);
+      x.font = "600 70px Oswald, Impact, sans-serif"; x.fillText(num(rec.kg) + " KG × " + rec.reps, cx, 1300);
+      x.fillStyle = "#a6a499"; x.font = "600 42px Montserrat, Arial, sans-serif"; x.fillText("1RM estimado: " + num(Math.round(rec.rm * 10) / 10) + " kg", cx, 1400);
+      const origen = Records.origenRm(rec); let y = 1470;
+      if (origen) { x.font = "500 36px Montserrat, Arial, sans-serif"; x.fillText("(" + origen + ")", cx, 1452); y = 1530; }
+      x.font = "500 40px Montserrat, Arial, sans-serif"; x.fillText(fechaLarga(rec.fecha), cx, y); x.textAlign = "left";
     });
   },
   async mostrar(promesa, nombre) {
@@ -4157,62 +4258,61 @@ const Instalar = (() => {
   };
 })();
 // ---------------------------------------------------------------------
-// PORTADA: presentación de la app + tutorial interactivo con emojis.
+// PORTADA: presentación de la app + tutorial interactivo.
 // Se arma una vez con vistaAcceso(); los clics actualizan solo las partes que cambian
 // (DOM directo), así no se pierde lo que la persona escribió en el formulario.
 // ---------------------------------------------------------------------
 const Portada = (() => {
-  const emo = (e, clase = "") => `<i class="emo ${clase}" aria-hidden="true">${e}</i>`;
   const escritorio = () => Boolean(window.javaApp || Disco.escritorio); // en la app de escritorio no hay suscripción
   const FUNCIONES = [
-    ["🗓️", "Rutinas a tu pinta", "Pesas, cardio o las dos. Tú eliges los ejercicios, las series y las repeticiones.", "Por ejemplo, PIERNAS con sentadilla 4×10 y prensa 3×12. Crea todas las que quieras y cámbialas cuando te aburras."],
-    ["🏋️", "Entrena sin perder la cuenta", "Anota repeticiones y kilos serie por serie, con tu rutina o en modo libre.", "¿Te interrumpieron? Pausa y sigue después. ¿Te saltaste un ejercicio? Marca «No lo hice» y a lo que sigue."],
-    ["⏱️", "Descansa lo justo", "Un temporizador entre series te avisa cuando toca volver.", "Ajusta el tiempo, déjalo en automático y arrástralo donde no te estorbe. Se acabaron los descansos de diez minutos mirando el celular."],
-    ["🔥", "No cortes la racha", "Elige cuántos días quieres entrenar por semana y suma semanas cumplidas.", "Ves qué días entrenaste, cuántos te faltan y cuál ha sido tu mejor racha. Ojo, que engancha."],
-    ["🏆", "Rompe tus récords", "Tu mejor marca de cada ejercicio queda guardada sin que la busques.", "También calcula tu 1RM estimado: el peso máximo que podrías levantar una sola vez, según tu mejor serie."],
-    ["📈", "Mira cómo avanzas", "Tu historial completo y un resumen por músculo de la semana y del mes.", "Busca cualquier fecha y compara periodos. Cuando termina la semana o el mes, el resumen se guarda solo."],
-    ["📸", "Presume un poco", "Convierte un entrenamiento o un récord en una imagen para tus historias.", "Queda lista para Instagram o WhatsApp, con tus números y sin diseñar nada. Te lo ganaste."],
-    ["☁️", "Cambia de celular tranquilo", "Entra con tu cuenta desde cualquier dispositivo y encuentra todo ahí.", "Tus datos se cifran antes de subir a la nube, así que ni nosotros podemos leerlos. Ponle tu nombre y tu foto para que se sienta tuya."],
+    ["rutina", "Rutinas a tu pinta", "Pesas, cardio o las dos. Tú eliges los ejercicios, las series y las repeticiones.", "Por ejemplo, PIERNAS con sentadilla 4×10 y prensa 3×12. Crea todas las que quieras y cámbialas cuando te aburras."],
+    ["barra", "Entrena sin perder la cuenta", "Anota repeticiones y kilos serie por serie, con tu rutina o en modo libre.", "¿Te interrumpieron? Pausa y sigue después. ¿Te saltaste un ejercicio? Marca «No lo hice» y a lo que sigue."],
+    ["reloj", "Descansa lo justo", "Un temporizador entre series te avisa cuando toca volver.", "Ajusta el tiempo, déjalo en automático y arrástralo donde no te estorbe. Se acabaron los descansos de diez minutos mirando el celular."],
+    ["cadena", "No cortes la racha", "Elige cuántos días quieres entrenar por semana y suma semanas cumplidas.", "Ves qué días entrenaste, cuántos te faltan y cuál ha sido tu mejor racha. Ojo, que engancha."],
+    ["podio", "Rompe tus récords", "Tu mejor marca de cada ejercicio queda guardada sin que la busques.", "También calcula tu 1RM estimado: el peso máximo que podrías levantar una sola vez, según tu mejor serie."],
+    ["avance", "Mira cómo avanzas", "Tu historial completo y un resumen por músculo de la semana y del mes.", "Busca cualquier fecha y compara periodos. Cuando termina la semana o el mes, el resumen se guarda solo."],
+    ["foto", "Presume un poco", "Convierte un entrenamiento o un récord en una imagen para tus historias.", "Queda lista para Instagram o WhatsApp, con tus números y sin diseñar nada. Te lo ganaste."],
+    ["nube", "Cambia de celular tranquilo", "Entra con tu cuenta desde cualquier dispositivo y encuentra todo ahí.", "Tus datos se cifran antes de subir a la nube, así que ni nosotros podemos leerlos. Ponle tu nombre y tu foto para que se sienta tuya."],
   ];
   const PLUS = [
-    ["💡", "Mi Coach", "Recuerda qué hiciste la última vez y te sugiere subir, mantener o bajar el peso."],
-    ["🤖", "Mejoras con Claude", "Una inteligencia artificial revisa tus rutinas o tu historial y te escribe un informe."],
-    ["📊", "Gráficos de progreso", "La curva de cada ejercicio y de cada grupo muscular."],
-    ["⚖️", "Peso corporal", "Regístralo cuando quieras y mira cómo cambia en el tiempo."],
-    ["⏰", "Recordatorio", "Tus días y tu hora de entrenar, también en el calendario del celular."],
-    ["📄", "PDF y Excel", "Tu historial y tus informes, listos para guardar o enviar."],
+    ["silbato", "Mi Coach", "Recuerda qué hiciste la última vez y te sugiere subir, mantener o bajar el peso."],
+    ["informe", "Mejoras con Claude", "Una inteligencia artificial revisa tus rutinas o tu historial y te escribe un informe."],
+    ["grafico", "Gráficos de progreso", "La curva de cada ejercicio y de cada grupo muscular."],
+    ["pesa", "Peso corporal", "Regístralo cuando quieras y mira cómo cambia en el tiempo."],
+    ["campana", "Recordatorio", "Tus días y tu hora de entrenar, también en el calendario del celular."],
+    ["hoja", "PDF y Excel", "Tu historial y tus informes, listos para guardar o enviar."],
   ];
   const PASOS = [
-    { e: "👤", corto: "Cuenta", titulo: "Crea tu cuenta",
+    { e: "persona", corto: "Cuenta", titulo: "Crea tu cuenta",
       texto: "Escribe tu correo o tu número de celular y elige una contraseña. Con esa misma cuenta entras después desde cualquier dispositivo.",
-      tips: [["🔑", "Guarda el código de recuperación que te mostramos: te salva si olvidas la contraseña."], ["🔒", "Tus datos se cifran en tu dispositivo. Solo los abren tu contraseña o ese código."]],
+      tips: [["llave", "Guarda el código de recuperación que te mostramos: te salva si olvidas la contraseña."], ["candado", "Tus datos se cifran en tu dispositivo. Solo los abren tu contraseña o ese código."]],
       demo: `<div class="titulo-d">Entra o crea tu perfil</div><div class="falso-input">ana@correo.cl</div><span class="falso-btn">Continuar</span>` },
-    { e: "📝", corto: "Rutina", titulo: "Arma tu rutina",
+    { e: "rutina", corto: "Rutina", titulo: "Arma tu rutina",
       texto: "En Rutinas toca «Nueva rutina», ponle nombre y agrega tus ejercicios con las series y repeticiones que quieres lograr.",
-      tips: [["💪", "Agrupa por día: PIERNAS, PECHO Y TRÍCEPS, ESPALDA…"], ["🏃", "El cardio también entra: se planifica en minutos."]],
+      tips: [["calendario", "Agrupa por día: PIERNAS, PECHO Y TRÍCEPS, ESPALDA…"], ["corazon", "El cardio también entra: se planifica en minutos."]],
       demo: `<div class="titulo-d">Piernas</div><div class="fila"><b>Sentadilla</b><span class="chip-d">4 × 10</span></div><div class="fila"><b>Prensa</b><span class="chip-d">3 × 12</span></div><div class="fila"><b>Trotadora</b><span class="chip-d">15 min</span></div>` },
-    { e: "🏋️", corto: "Entrena", titulo: "Entrena y anota",
+    { e: "barra", corto: "Entrena", titulo: "Entrena y anota",
       texto: "En Entrenar elige tu rutina, anota las repeticiones y los kilos de cada serie y toca «Guardar ejercicio». El temporizador se encarga del descanso.",
-      tips: [["🧩", "¿Sin rutina? Usa el Entrenamiento libre y guárdalo como rutina después."], ["⏱️", "Arrastra el temporizador donde te acomode. Si tocas el tiempo, se achica."], ["✅", "Al terminar, guarda tu entrenamiento en el historial."]],
-      demo: `<div class="fila"><b>Sentadilla</b><span class="chip-d">Plan 4 × 10</span></div><div class="fila"><span>Serie 1 · 10 reps</span><b>60 kg</b></div><div class="fila"><span>Serie 2 · 10 reps</span><b>60 kg</b></div><div class="fila"><span>⏱️ Descanso</span><b class="d-reloj">1:30</b></div><span class="falso-btn">Guardar ejercicio</span>` },
-    { e: "🔥", corto: "Avanza", titulo: "Mira cómo avanzas",
+      tips: [["libre", "¿Sin rutina? Usa el Entrenamiento libre y guárdalo como rutina después."], ["reloj", "Arrastra el temporizador donde te acomode. Si tocas el tiempo, se achica."], ["listo", "Al terminar, guarda tu entrenamiento en el historial."]],
+      demo: `<div class="fila"><b>Sentadilla</b><span class="chip-d">Plan 4 × 10</span></div><div class="fila"><span>Serie 1 · 10 reps</span><b>60 kg</b></div><div class="fila"><span>Serie 2 · 10 reps</span><b>60 kg</b></div><div class="fila"><span>Descanso</span><b class="d-reloj">1:30</b></div><span class="falso-btn">Guardar ejercicio</span>` },
+    { e: "avance", corto: "Avanza", titulo: "Mira cómo avanzas",
       texto: "En Inicio ves tu meta semanal, tu racha y el resumen por músculo. En Historial están tus récords y todos tus entrenamientos por fecha.",
-      tips: [["🏆", "Cada récord se detecta solo al guardar tu entrenamiento."], ["📸", "Toca «Compartir» y tendrás una imagen lista para tus historias."]],
-      demo: `<div class="fila"><span>Meta semanal</span><b>3 de 3 días ✓</b></div><div class="fila"><span>Racha</span><b>🔥 4 semanas</b></div><div class="fila"><span>🏆 Press banca</span><b>54 kg × 9</b></div><span class="falso-btn">Compartir</span>` },
-    { e: "💡", corto: "Mejora", titulo: "Da el siguiente paso",
+      tips: [["podio", "Cada récord se detecta solo al guardar tu entrenamiento."], ["foto", "Toca «Compartir» y tendrás una imagen lista para tus historias."]],
+      demo: `<div class="fila"><span>Meta semanal</span><b>3 de 3 días</b></div><div class="fila"><span>Racha</span><b>4 semanas</b></div><div class="fila"><span>Récord en press banca</span><b>54 kg × 9</b></div><span class="falso-btn">Compartir</span>` },
+    { e: "silbato", corto: "Mejora", titulo: "Da el siguiente paso",
       texto: "Activa Mi Coach en Mejoras: mientras entrenas te muestra qué hiciste la última vez y te dice si conviene subir la carga.",
-      tips: [["🤖", "Son sugerencias basadas en tus registros y no reemplazan a un profesional."], ["🎯", "Sube de a poco. La constancia gana."]],
+      tips: [["informe", "Son sugerencias basadas en tus registros y no reemplazan a un profesional."], ["blanco", "Sube de a poco. La constancia gana."]],
       plus: "Mi Coach es parte de Mi Rutina Plus, con 7 días de prueba gratis.",
       demo: `<div class="consejo-d"><b>Mi Coach:</b> Última vez: 4 × 10 con 60 kg. Completaste todas las repeticiones: prueba con 62,5 kg.</div><div class="fila"><b>Sentadilla</b><span class="chip-d">62,5 kg ↑</span></div>` },
   ];
   const ENERGIA = [
-    ["😴", "Cansado", "Hoy cuenta igual. Haz una rutina corta, con menos carga, y vuelve a casa con el día sumado. ¡No te rindas!"],
-    ["🙂", "Normal", "Buen día para seguir tu plan tal cual. Anota cada serie y deja que la racha crezca."],
-    ["💪", "Con ganas", "Aprovéchalo: si la última vez completaste todo, prueba subir un poco la carga."],
-    ["🔥", "A tope", "Hoy puede caer un récord. Calienta bien antes y cuida la técnica en las series pesadas."],
+    ["Cansado", "Hoy cuenta igual. Haz una rutina corta, con menos carga, y vuelve a casa con el día sumado. ¡No te rindas!"],
+    ["Normal", "Buen día para seguir tu plan tal cual. Anota cada serie y deja que la racha crezca."],
+    ["Con ganas", "Aprovéchalo: si la última vez completaste todo, prueba subir un poco la carga."],
+    ["A tope", "Hoy puede caer un récord. Calienta bien antes y cuida la técnica en las series pesadas."],
   ];
   // Comparaciones aproximadas para el juego del 1RM (hasta cuántos kilos, con qué se compara)
-  const COMPARA = [[8, "🐈", "un gato bien regalón"], [15, "🐕", "un perro mediano"], [30, "🧳", "una maleta de viaje bien llena"], [60, "🧱", "dos sacos de cemento de 25 kilos"], [95, "🧍", "una persona adulta"], [150, "🛵", "una moto scooter"], [Infinity, "🎹", "un piano vertical"]];
+  const COMPARA = [[8, "un gato bien regalón"], [15, "un perro mediano"], [30, "una maleta de viaje bien llena"], [60, "dos sacos de cemento de 25 kilos"], [95, "una persona adulta"], [150, "una moto scooter"], [Infinity, "un piano vertical"]];
   const PREGUNTAS = [
     ["¿Cuánto cuesta?", () => "Crear rutinas, entrenar, usar el temporizador, ver tu racha, tus récords y tu historial, y compartir es gratis." + (escritorio() ? "" : ` Mi Rutina Plus es opcional: ${Plus.precioTexto("mensual")} al mes o ${Plus.precioTexto("anual")} al año.`)],
     ["¿Necesito internet en el gimnasio?", () => "No para entrenar: la app funciona sin conexión y sincroniza cuando vuelve la señal. Sí la necesitas para entrar por primera vez en otro dispositivo, suscribirte o pedir un informe a Claude."],
@@ -4227,16 +4327,16 @@ const Portada = (() => {
     return `<div class="panel-paso entra" id="panelPaso" role="tabpanel" aria-labelledby="pasoTab${i}">
       <div class="d-flex flex-column gap-3">
         <p class="eyebrow">Paso ${i + 1} de ${total}</p>
-        <h3>${emo(p.e)}${esc(p.titulo)}</h3>
+        <h3>${fierro(p.e)}${esc(p.titulo)}</h3>
         <p class="muted">${esc(p.texto)}</p>
-        <ul>${[...p.tips, ...(p.plus && !escritorio() ? [["✨", p.plus]] : [])].map(([e, t]) => `<li>${emo(e)}<span>${esc(t)}</span></li>`).join("")}</ul>
+        <ul>${[...p.tips, ...(p.plus && !escritorio() ? [["etiqueta", p.plus]] : [])].map(([e, t]) => `<li>${fierro(e)}<span>${esc(t)}</span></li>`).join("")}</ul>
       </div>
       <div class="demo" aria-hidden="true">${p.demo}</div>
     </div>`;
   };
   const navegacion = (i) => `<button type="button" data-action="tutorial-anterior" ${i === 0 ? "disabled" : ""}>← Anterior</button>
       ${i < total - 1 ? `<button type="button" class="primario" data-action="tutorial-siguiente">Siguiente →</button>`
-        : `<button type="button" class="primario" data-action="tutorial-fin">${emo("🎉")} ¡Listo, quiero empezar!</button>`}`;
+        : `<button type="button" class="primario" data-action="tutorial-fin">${ic("check")}¡Listo, quiero empezar!</button>`}`;
   const progreso = (i) => `<div class="progress" role="progressbar" aria-label="Avance del tutorial" aria-valuemin="1" aria-valuemax="${total}" aria-valuenow="${i + 1}" id="tutorialProgreso"><div class="progress-bar" style="width:${((i + 1) / total) * 100}%"></div></div>`;
   return {
     html(formulario, despues = "") {
@@ -4249,20 +4349,22 @@ const Portada = (() => {
       <h1 id="tituloPortada">Nunca es tarde para comenzar a entrenar. <span class="acento">¡No te rindas!</span></h1>
       <p class="bajada">¿Cuánto levantaste la semana pasada? Con Mi Rutina no necesitas acordarte. Arma tus rutinas, anota cada serie y mira cómo suben tus kilos semana a semana. Entrenas con <b>total autonomía</b>: tú pones los objetivos y la app lleva la cuenta. Y cuando quieras un empujón extra, <b>Mi Coach</b> te sugiere el próximo paso.</p>
       <div class="d-flex flex-wrap gap-2">
-        <span class="sello">${emo("✨")}Lo esencial es gratis</span><span class="sello">${emo("📶")}Funciona sin internet</span>
-        <span class="sello">${emo("🔒")}Datos cifrados</span><span class="sello">${emo("📱")}Android, iPhone y computador</span></div>
+        <span class="sello">${fierro("etiqueta")}Lo esencial es gratis</span><span class="sello">${fierro("senal")}Funciona sin internet</span>
+        <span class="sello">${fierro("candado")}Datos cifrados</span><span class="sello">${fierro("celular")}Android, iPhone y computador</span></div>
       <div class="acciones"><button type="button" class="primario" data-action="ir-acceso">${ic("arrow")}Empezar gratis</button>
-        <button type="button" data-action="ver-tutorial">${emo("👀")} Ver cómo se usa</button></div>
+        <button type="button" data-action="ver-tutorial">${fierro("ojo", "ic mono")}Ver cómo se usa</button></div>
     </div>
     <div class="col-lg-5 d-flex flex-column gap-3">${formulario}${despues}</div>
   </section>
+
+  ${barraAncha(180)}
 
   <section aria-labelledby="tituloFunciones">
     <div class="seccion-titulo"><p class="eyebrow">Gratis para todos</p><h2 id="tituloFunciones">Tú pones las ganas, la app lleva la cuenta</h2>
       <p class="muted">Toca cada tarjeta para saber más.</p></div>
     <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
       ${FUNCIONES.map(([em, t, d, x], k) => `<div class="col"><button type="button" class="funcion" data-action="funcion" data-k="${k}" aria-expanded="false">
-        ${emo(em)}<b>${esc(t)}</b><span>${esc(d)}</span><span class="extra" hidden>${esc(x)}</span></button></div>`).join("")}
+        ${fierro(em)}<b>${esc(t)}</b><span>${esc(d)}</span><span class="extra" hidden>${esc(x)}</span></button></div>`).join("")}
     </div>
   </section>
 
@@ -4280,7 +4382,7 @@ const Portada = (() => {
   <section class="mas-plus" id="masPlus" aria-labelledby="tituloPlus">
     <div class="seccion-titulo"><p class="eyebrow">${escritorio() ? "Y además" : "Mi Rutina Plus"}</p><h2 id="tituloPlus">¿Quieres ir por más?</h2>
       <p class="muted">Cuando anotar ya es un hábito, esto te ayuda a decidir qué sigue.</p></div>
-    <ul class="plus-grilla">${PLUS.map(([em, t, d]) => `<li>${emo(em)}<div><b>${esc(t)}</b><span>${esc(d)}</span></div></li>`).join("")}</ul>
+    <ul class="plus-grilla">${PLUS.map(([em, t, d]) => `<li>${fierro(em)}<div><b>${esc(t)}</b><span>${esc(d)}</span></div></li>`).join("")}</ul>
     ${escritorio() ? "" : `<div class="plus-precio"><div><b>${Plus.DIAS_PRUEBA} días gratis para probarlo</b>
       <span>Después, ${Plus.precioTexto("mensual")} al mes o ${Plus.precioTexto("anual")} al año con Mercado Pago. Si cancelas antes de que termine la prueba, no se cobra nada. Hay una prueba por cuenta de Mercado Pago.</span></div>
       <button type="button" data-action="ir-acceso">${ic("arrow")}Crear mi cuenta</button></div>`}
@@ -4288,11 +4390,11 @@ const Portada = (() => {
 
   <section id="tutorial" aria-labelledby="tituloTutorial">
     <div class="seccion-titulo"><p class="eyebrow">Tutorial</p><h2 id="tituloTutorial">De cero a tu primer récord en 5 pasos</h2>
-      <p class="muted">Toca cada emoji o usa los botones para avanzar.</p></div>
+      <p class="muted">Toca cada paso o usa los botones para avanzar.</p></div>
     <div class="tutorial">
-      <div class="pasos-emoji" role="tablist" aria-label="Pasos del tutorial">
+      <div class="pasos-tutorial" role="tablist" aria-label="Pasos del tutorial">
         ${PASOS.map((p, k) => `<button type="button" class="paso-tab ${vistos.has(k) ? "visto" : ""}" role="tab" id="pasoTab${k}" data-action="tutorial-paso" data-k="${k}"
-          aria-selected="${k === i}" aria-controls="panelPaso" tabindex="${k === i ? 0 : -1}"><span class="num">${k + 1}</span>${emo(p.e)}<small>${esc(p.corto)}</small></button>`).join("")}
+          aria-selected="${k === i}" aria-controls="panelPaso" tabindex="${k === i ? 0 : -1}"><span class="num">${k + 1}</span>${fierro(p.e)}<small>${esc(p.corto)}</small></button>`).join("")}
       </div>
       ${progreso(i)}
       <div id="panelPasoCaja">${panel(i)}</div>
@@ -4303,9 +4405,9 @@ const Portada = (() => {
   <section class="energia" aria-labelledby="tituloEnergia">
     <div class="seccion-titulo align-items-center mb-0"><p class="eyebrow">Antes de partir</p><h2 id="tituloEnergia">¿Con qué energía llegas hoy?</h2></div>
     <div class="opciones" role="group" aria-label="Tu energía de hoy">
-      ${ENERGIA.map(([em, t], k) => `<button type="button" data-action="energia" data-k="${k}" aria-pressed="${e === k}">${emo(em)}<span>${esc(t)}</span></button>`).join("")}
+      ${ENERGIA.map(([t], k) => `<button type="button" data-action="energia" data-k="${k}" aria-pressed="${e === k}">${fierroBarra(k)}<span>${esc(t)}</span></button>`).join("")}
     </div>
-    <p class="respuesta" id="respuestaEnergia" aria-live="polite">${e != null ? esc(ENERGIA[e][2]) : ""}</p>
+    <p class="respuesta" id="respuestaEnergia" aria-live="polite">${e != null ? esc(ENERGIA[e][1]) : ""}</p>
   </section>
 
   <section class="preguntas" aria-labelledby="tituloPreguntas">
@@ -4323,12 +4425,11 @@ const Portada = (() => {
     /** Juego de la portada: 1RM estimado con la misma fórmula de los récords y una comparación. */
     juego() {
       const k = $("#juegoKg"), r = $("#juegoReps"); if (!k || !r) return;
-      const kgs = Number(k.value), reps = Number(r.value), rm = Records.rm(kgs, reps), [, em, que] = COMPARA.find(([hasta]) => rm <= hasta);
+      const kgs = Number(k.value), reps = Number(r.value), rm = Records.rm(kgs, reps), [, que] = COMPARA.find(([hasta]) => rm <= hasta);
       ui.juego = [kgs, reps];
       $("#juegoKgTxt").textContent = num(kgs) + " kg"; $("#juegoRepsTxt").textContent = reps;
       k.setAttribute("aria-valuetext", num(kgs) + " kilos"); r.setAttribute("aria-valuetext", reps + (reps === 1 ? " repetición" : " repeticiones"));
-      const antes = $("#juegoRes .emo")?.textContent;
-      $("#juegoRes").innerHTML = `${emo(em, antes && antes !== em ? "salta" : "")}<span>${reps === 1 ? "Tu máximo es" : "Podrías levantar una vez cerca de"}</span><b>${num(Math.round(rm * 10) / 10)} kg</b><span>Es como levantar ${esc(que)}.</span><small>Es una estimación, no una meta. Se llama 1RM y la app la calcula sola con tus series.</small>`;
+      $("#juegoRes").innerHTML = `${barraCargada(kgs)}<span class="carga-txt">${esc(textoCarga(kgs))}</span><span>${reps === 1 ? "Tu máximo es" : "Podrías levantar una vez cerca de"}</span><b>${num(Math.round(rm * 10) / 10)} kg</b><span>Es como levantar ${esc(que)}.</span><small>Es una estimación, no una meta. Se llama 1RM y la app la calcula sola con tus series.</small>`;
     },
     /** Muestra un paso del tutorial actualizando solo el panel, la barra y los botones. */
     ir(i, enfocar) {
@@ -4337,7 +4438,7 @@ const Portada = (() => {
       document.querySelectorAll(".paso-tab").forEach((b, k) => {
         const sel = k === i; b.setAttribute("aria-selected", sel); b.tabIndex = sel ? 0 : -1;
         b.classList.toggle("visto", ui.tutorialVistos.has(k));
-        if (sel) { const em = b.querySelector(".emo"); em.classList.remove("salta"); void em.offsetWidth; em.classList.add("salta"); if (enfocar) b.focus(); }
+        if (sel) { const em = b.querySelector(".fierro"); em.classList.remove("salta"); void em.offsetWidth; em.classList.add("salta"); if (enfocar) b.focus(); }
       });
       const barra = $("#tutorialProgreso"); if (barra) { barra.setAttribute("aria-valuenow", i + 1); barra.firstElementChild.style.width = ((i + 1) / total) * 100 + "%"; }
       const caja = $("#panelPasoCaja"); if (caja) caja.innerHTML = panel(i);
@@ -4346,23 +4447,23 @@ const Portada = (() => {
     funcion(b) {
       const abierto = b.getAttribute("aria-expanded") === "true";
       b.setAttribute("aria-expanded", !abierto); b.querySelector(".extra").hidden = abierto;
-      const em = b.querySelector(".emo"); em.classList.remove("salta"); void em.offsetWidth; em.classList.add("salta");
+      const em = b.querySelector(".fierro"); em.classList.remove("salta"); void em.offsetWidth; em.classList.add("salta");
     },
     energia(k) {
       ui.energia = k;
       document.querySelectorAll(".energia [data-action=energia]").forEach((b, j) => {
         b.setAttribute("aria-pressed", j === k);
-        if (j === k) { const em = b.querySelector(".emo"); em.classList.remove("salta"); void em.offsetWidth; em.classList.add("salta"); }
+        if (j === k) { const em = b.querySelector(".fierro"); em.classList.remove("salta"); void em.offsetWidth; em.classList.add("salta"); }
       });
-      $("#respuestaEnergia").textContent = ENERGIA[k][2];
+      $("#respuestaEnergia").textContent = ENERGIA[k][1];
     },
-    /** Lluvia de emojis al terminar el tutorial (se omite si la persona prefiere menos movimiento). */
+    /** Lluvia de discos al terminar el tutorial (se omite si la persona prefiere menos movimiento). */
     celebrar() {
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const capa = document.createElement("div"); capa.className = "confeti"; capa.setAttribute("aria-hidden", "true");
-      const lista = ["🎉", "💪", "🏋️", "🔥", "⭐", "🥇"];
+      const lista = ["disco", "blanco", "disco", "barra"];
       for (let k = 0; k < 28; k++) {
-        const s = document.createElement("i"); s.className = "emo"; s.textContent = lista[k % lista.length];
+        const s = document.createElement("i"); s.innerHTML = fierro(lista[k % lista.length], k % 3 ? "" : "claro");
         s.style.left = Math.random() * 100 + "vw"; s.style.animationDelay = Math.random() * 0.5 + "s";
         capa.appendChild(s);
       }
@@ -4389,15 +4490,15 @@ document.addEventListener("keydown", (e) => {
 // ---------------------------------------------------------------------
 const Tour = (() => {
   const PASOS = [
-    { s: "inicio", o: ["#resumenInicio"], e: "🏠", t: "Tu inicio",
+    { s: "inicio", o: ["#resumenInicio"], e: "casa", t: "Tu inicio",
       x: "Aquí eliges tu meta semanal, ves tu racha y el resumen por músculo de la semana y del mes. Se llena solo a medida que entrenas. Usa el menú para moverte entre secciones." },
-    { s: "rutinas", o: ["[data-action=nueva-rutina]", "#formRutina", "#vista .encabezado"], e: "📝", t: "Primero, tu rutina",
+    { s: "rutinas", o: ["[data-action=nueva-rutina]", "#formRutina", "#vista .encabezado"], e: "rutina", t: "Primero, tu rutina",
       x: "Toca «Nueva rutina», ponle nombre (por ejemplo PIERNAS) y agrega ejercicios con sus series y repeticiones objetivo." },
-    { s: "entrenar", o: ["#formInicioSesion", "#vista .vacio", "#vista .card"], e: "🏋️", t: "Entrena y anota",
+    { s: "entrenar", o: ["#formInicioSesion", "#vista .vacio", "#vista .card"], e: "barra", t: "Entrena y anota",
       x: "En el gimnasio entra aquí: toca «Comenzar entrenamiento» y elige tu rutina o el Entrenamiento libre, y anota repeticiones y kilos. El temporizador te avisa cuándo volver, y puedes arrastrarlo donde quieras. Al finalizar, todo queda en tu Historial." },
-    { s: "mejoras", o: ["#vista .card"], e: "💡", t: "Mejora con Mi Coach",
+    { s: "mejoras", o: ["#vista .card"], e: "silbato", t: "Mejora con Mi Coach",
       x: () => "Genera un informe y activa Mi Coach: mientras entrenas te dirá qué hiciste la última vez y si te conviene subir la carga." + (Plus.aplica() ? " Es parte de Mi Rutina Plus." : "") },
-    { s: "perfil", o: ["#formPerfil"], e: "👤", t: "Tu perfil",
+    { s: "perfil", o: ["#formPerfil"], e: "persona", t: "Tu perfil",
       x: "Ponle tu nombre y tu foto, y agrega tu peso y altura si quieres. Aquí también cambias tu contraseña, descargas tus datos e instalas la app en tu celular." },
   ];
   let i = -1, capa = null, previo = null, origen = null;
@@ -4408,7 +4509,7 @@ const Tour = (() => {
   function dibujar() {
     const p = PASOS[i], ultimo = i === PASOS.length - 1;
     capa.querySelector(".tour-globo").innerHTML = `
-      <div class="tour-cab"><i class="tour-emo ${movimiento() ? "salta" : ""}" aria-hidden="true">${p.e}</i>
+      <div class="tour-cab">${fierro(p.e, movimiento() ? "salta" : "")}
         <div class="tour-puntos" aria-hidden="true">${PASOS.map((_, k) => `<i class="${k === i ? "sel" : k < i ? "hecho" : ""}"></i>`).join("")}</div></div>
       <p class="eyebrow" id="tourPaso">Paso ${i + 1} de ${PASOS.length}</p>
       <h3 id="tourTitulo">${esc(p.t)}</h3><p id="tourTexto">${esc(typeof p.x === "function" ? p.x() : p.x)}</p>
@@ -4458,7 +4559,7 @@ const Tour = (() => {
     window.removeEventListener("resize", reubicar); window.removeEventListener("scroll", reubicar, true);
     document.removeEventListener("keydown", tecla, true);
     if (estado && estado.tour !== "visto") { estado.tour = "visto"; guardar(); }
-    if (completo) { aviso("¡Listo! Crea tu primera rutina para empezar 💪"); ir("rutinas"); }
+    if (completo) { aviso("¡Listo! Crea tu primera rutina para empezar"); ir("rutinas"); }
     else if (estado && origen && seccionActual() !== origen) ir(origen); // al saltarlo vuelves a donde estabas
     else previo?.focus?.();
   }
@@ -4635,7 +4736,7 @@ function vistaPerfil() {
       <button class="texto" data-action="ver-legal" data-doc="privacidad">Política de privacidad</button>
       <button class="texto" data-action="ver-legal" data-doc="terminos">Términos de uso</button></div></div>
   <div class="card"><h3>¿Cómo se usa?</h3><p class="muted">Repasa en 5 pasos las secciones principales de Mi Rutina.</p>
-    <div><button data-action="ver-recorrido"><span aria-hidden="true">🧭</span>Ver el recorrido de la app</button></div></div>
+    <div><button data-action="ver-recorrido">${fierro("bandera", "ic mono")}Ver el recorrido de la app</button></div></div>
   <div class="card"><h3>Eliminar mi perfil</h3><p class="muted">Borra este perfil, su contraseña y todos sus registros de este dispositivo; así también retiras tu consentimiento. Los demás perfiles no se tocan.</p>
     <div><button class="peligro" data-action="eliminar-perfil">${ic("trash")}Eliminar mi perfil</button></div></div>`;
 }
@@ -4691,7 +4792,7 @@ const acciones = {
     const antes = Records.calcular(estado.historial);
     s.archivo = nombreArchivo(s); estado.historial.push(s); estado.borrador = null; ui.rutinaActiva = null; guardar();
     const nuevos = Records.nuevos(s, antes);
-    if (nuevos.length) setTimeout(() => aviso("🏆 ¡Nuevo récord" + (nuevos.length > 1 ? "s" : "") + "! " + nuevos.slice(0, 3).map((x) => x.nombre + ": " + num(x.kg) + " kg × " + x.reps).join(" · ")), 2600);
+    if (nuevos.length) setTimeout(() => aviso("¡Nuevo récord" + (nuevos.length > 1 ? "s" : "") + "! " + nuevos.slice(0, 3).map((x) => x.nombre + ": " + num(x.kg) + " kg × " + x.reps).join(" · ")), 2600);
     ui.abiertos.add(s.id); ui.filtroFecha = "";
     aviso("Entrenamiento guardado: " + s.archivo); ir("historial");
   },
@@ -4866,7 +4967,7 @@ const acciones = {
   "tutorial-paso": (b) => Portada.ir(Number(b.dataset.k)),
   "tutorial-anterior": () => Portada.ir((ui.tutorialPaso || 0) - 1),
   "tutorial-siguiente": () => Portada.ir((ui.tutorialPaso || 0) + 1),
-  "tutorial-fin": () => { Portada.celebrar(); aviso("¡Listo! Crea tu perfil y empieza a entrenar 💪"); Portada.irAlFormulario(); },
+  "tutorial-fin": () => { Portada.celebrar(); aviso("¡Listo! Crea tu perfil y empieza a entrenar"); Portada.irAlFormulario(); },
   funcion: (b) => Portada.funcion(b),
   energia: (b) => Portada.energia(Number(b.dataset.k)),
   "copiar-enlace": () => Instalar.copiarEnlace(),

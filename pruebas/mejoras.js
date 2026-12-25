@@ -160,6 +160,7 @@ module.exports = async (BASE, FOTOS) => {
   await ir('historial');
   ok('Cada récord se puede compartir', await p.evaluate(() => document.querySelectorAll('#records [data-action=compartir-record]').length > 0));
   await p.click('#records [data-action=compartir-record]'); await p.waitForSelector('#imgCompartir');
+  require('fs').writeFileSync(FOTOS + '/mejoras-6-record.png', Buffer.from((await p.getAttribute('#imgCompartir', 'src')).split(',')[1], 'base64'));
   ok('El récord abre su tarjeta para compartir', await p.evaluate(() => /Comparte tu logro/.test(document.querySelector('.modal').textContent)));
   // 1RM estimado: indica de qué serie sale, y los decimales van con coma
   const rm = await p.evaluate(() => {

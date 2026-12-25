@@ -128,7 +128,7 @@ module.exports = async (_BASE, FOTOS) => {
     ok('En otro dispositivo encuentra la cuenta y pide solo la contraseña', /Encontramos tu cuenta/.test(await web.textContent('#formNube')));
     await web.screenshot({ path: FOTOS + '/cuenta-2-entrar.png' });
     await web.fill('#clave', 'Equivocada2026'); await web.click('#formNube button[type=submit]');
-    await web.waitForFunction(() => /incorrecta/.test(document.querySelector('#errAcceso').textContent), null, { timeout: 15000 });
+    await web.waitForFunction(() => /incorrecta/.test(document.querySelector('#errAcceso')?.textContent), null, { timeout: 15000 });
     ok('Con una contraseña equivocada no entra', await web.evaluate(() => !estado));
     await web.fill('#clave', CLAVE); await web.click('#formNube button[type=submit]');
     await web.waitForSelector('#formTerminos', { timeout: 15000 }); await aceptarTerminos(web);
@@ -166,13 +166,13 @@ module.exports = async (_BASE, FOTOS) => {
     await cel.evaluate(() => { location.hash = 'perfil'; render(); });
     await cel.fill('#cActual', CLAVE); await cel.fill('#cNueva', CLAVE2); await cel.fill('#cNueva2', CLAVE2);
     await cel.click('#formClave button[type=submit]');
-    await cel.waitForFunction(() => /todos tus dispositivos/.test(document.body.innerText), null, { timeout: 15000 });
+    await cel.waitForFunction(() => /Contraseña actualizada en todos tus dispositivos/.test(document.body.innerText), null, { timeout: 15000 });
     ok('Cambiar la contraseña la cambia en la cuenta', true);
     // El computador (tenía el perfil guardado con la contraseña anterior): al cerrar sesión y volver a entrar vale la NUEVA
     await web.evaluate(() => cerrarSesion());
     await web.fill('#acceso', CORREO); await web.click('#formAcceso button[type=submit]'); await web.waitForSelector('#formEntrar');
     await web.fill('#clave', CLAVE); await web.click('#formEntrar button[type=submit]');
-    await web.waitForFunction(() => /incorrecta/.test(document.querySelector('#errAcceso').textContent), null, { timeout: 15000 });
+    await web.waitForFunction(() => /incorrecta/.test(document.querySelector('#errAcceso')?.textContent), null, { timeout: 15000 });
     ok('En otro dispositivo, la contraseña anterior ya no sirve para entrar', await web.evaluate(() => !estado));
     await web.fill('#clave', CLAVE2); await web.click('#formEntrar button[type=submit]');
     await web.waitForFunction(() => estado && Nube.vinculado(), null, { timeout: 20000 }); await continuar(web);
@@ -190,7 +190,7 @@ module.exports = async (_BASE, FOTOS) => {
     const pc = await abrir(false);
     await pc.fill('#acceso', CORREO); await pc.click('#formAcceso button[type=submit]'); await pc.waitForSelector('#formNube');
     await pc.fill('#clave', CLAVE); await pc.click('#formNube button[type=submit]');
-    await pc.waitForFunction(() => /incorrecta/.test(document.querySelector('#errAcceso').textContent), null, { timeout: 15000 });
+    await pc.waitForFunction(() => /incorrecta/.test(document.querySelector('#errAcceso')?.textContent), null, { timeout: 15000 });
     await pc.fill('#clave', CLAVE2); await pc.click('#formNube button[type=submit]');
     await pc.waitForSelector('#formTerminos', { timeout: 15000 }); await aceptarTerminos(pc);
     await pc.waitForFunction(() => estado && estado.historial.length === 3, null, { timeout: 15000 });
@@ -202,7 +202,7 @@ module.exports = async (_BASE, FOTOS) => {
     await nuevo.click('[data-action=nube-olvide]'); await nuevo.waitForSelector('#formNubeRecuperar');
     await nuevo.fill('#codigoRec', 'AAAA-BBBB-CCCC'); await nuevo.fill('#clave', CLAVE3); await nuevo.fill('#clave2', CLAVE3);
     await nuevo.click('#formNubeRecuperar button[type=submit]');
-    await nuevo.waitForFunction(() => /incorrecto/.test(document.querySelector('#errAcceso').textContent), null, { timeout: 15000 });
+    await nuevo.waitForFunction(() => /incorrecto/.test(document.querySelector('#errAcceso')?.textContent), null, { timeout: 15000 });
     ok('Con un código equivocado no recupera', await nuevo.evaluate(() => !estado));
     await nuevo.fill('#codigoRec', CODIGO.toLowerCase()); await nuevo.click('#formNubeRecuperar button[type=submit]');
     await nuevo.waitForSelector('#codigoMostrado', { timeout: 20000 });
@@ -329,7 +329,7 @@ module.exports = async (_BASE, FOTOS) => {
     ok('Con la contraseña anterior se unen a la cuenta (no se borra nada)', (await ids(opera)) === 'op-1,ph-0,ph-1' && await opera.evaluate(() => estado.usuario.nombre === 'Alex'));
     await opera.evaluate(() => cerrarSesion());
     await entrar(opera, 'opera@correo.cl', 'Anterior2026clave');
-    await opera.waitForFunction(() => /incorrecta/.test(document.querySelector('#errAcceso').textContent), null, { timeout: 15000 });
+    await opera.waitForFunction(() => /incorrecta/.test(document.querySelector('#errAcceso')?.textContent), null, { timeout: 15000 });
     ok('Después, en ese navegador la contraseña anterior ya no sirve', await opera.evaluate(() => !estado));
 
     const igual = await crearLocal('igual@correo.cl', 'Misma2026clave', 'ig-1');

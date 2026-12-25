@@ -1,4 +1,4 @@
-// Pruebas de la portada: presentación, tutorial interactivo con emojis, Bootstrap local y diseño en celular.
+// Pruebas de la portada: presentación, tutorial interactivo, íconos propios (sin emoticones), Bootstrap local y diseño en celular.
 const { chromium, devices } = require('playwright');
 
 module.exports = async (BASE, FOTOS) => {
@@ -16,13 +16,21 @@ module.exports = async (BASE, FOTOS) => {
   ok('Presenta las funciones actuales', await p.evaluate(() => { const t = document.querySelector('.portada').textContent; return ['temporizador', 'racha', 'récords', '1RM', 'historias', 'Mi Coach', 'Claude', 'Peso corporal', 'Recordatorio', 'PDF y Excel'].every((x) => t.includes(x)); }));
   ok('Ya no dice que los datos no pasan por un servidor', !(await p.content()).includes('no en un servidor'));
   ok('Muestra el precio y la prueba de Plus según la app', await p.evaluate(() => { const t = document.querySelector('#masPlus').textContent; return t.includes(Plus.precioTexto('mensual')) && t.includes(Plus.precioTexto('anual')) && t.includes(Plus.DIAS_PRUEBA + ' días gratis'); }));
+  // Identidad: íconos propios, sin emoticones
+  const fs = require('fs'), path = require('path'), EMO = /[\u{1F000}-\u{1FAFF}\u2600-\u26FF\u2705\u274C\u23E9-\u23FA\u2B50\u231A\u231B\uFE0F]/u;
+  const conEmo = ['index.html', 'manifest.webmanifest', 'privacidad.html', 'terminos.html', 'eliminar-datos.html', 'sw.js', 'functions/api/[[ruta]].js'].filter((f) => EMO.test(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')));
+  ok('No queda ningún emoticón en la app', !conEmo.length, conEmo.join(', '));
+  ok('Todos los íconos que se piden existen', await p.evaluate(() => !/undefined/.test(document.querySelector('.portada').innerHTML) && Object.keys(IC_FIERRO).every((k) => FIERRO[IC_FIERRO[k]]) && SECCIONES.every(([k]) => FIERRO[NAV[k]])));
+  ok('La barra se carga con los discos exactos en todo el rango', await p.evaluate(() => { for (let k = 20; k <= 200; k += 2.5) { const s = discosPorLado(k).reduce((a, d) => a + d[0], 0); if (Math.abs(20 + 2 * s - k) > 1e-9) return false; } return true; }));
   // Juego del 1RM
   await p.fill('#juegoKg', '52.5'); await p.fill('#juegoReps', '12');
   ok('El juego calcula el 1RM con la fórmula de los récords', await p.evaluate(() => /73,5 kg/.test(document.querySelector('#juegoRes').textContent) && document.querySelector('#juegoKgTxt').textContent === '52,5 kg'), await p.textContent('#juegoRes b'));
+  ok('Dibuja la barra con los discos y lo explica', /Barra de 20 kg y, por lado: 15 \+ 1,25 kg/.test(await p.textContent('#juegoRes')) && await p.locator('#juegoRes .carga rect').count() === 4);
   await p.fill('#juegoReps', '1');
   ok('Con una repetición dice que ese es tu máximo', /Tu máximo es52,5 kg/.test(await p.textContent('#juegoRes')));
   ok('El juego cubre todo el rango sin errores', await p.evaluate(() => { const k = document.querySelector('#juegoKg'), n = document.querySelector('#juegoReps'); return [[5, 1], [5, 12], [200, 1], [200, 12]].every(([a, b]) => { k.value = a; n.value = b; Portada.juego(); return /kg/.test(document.querySelector('#juegoRes b').textContent); }); }));
-  await p.fill('#juegoKg', '60'); await p.fill('#juegoReps', '8');
+  await p.fill('#juegoKg', '12.5'); ok('Bajo 20 kg dibuja una mancuerna', /Una mancuerna de 12,5 kg/.test(await p.textContent('#juegoRes')));
+  await p.fill('#juegoKg', '80'); await p.fill('#juegoReps', '8');
   // Preguntas frecuentes
   await p.click('.preguntas summary >> nth=0');
   ok('Las preguntas frecuentes se abren', await p.isVisible('.preguntas details[open] p') && await p.locator('.preguntas details').count() === 5);
@@ -32,10 +40,10 @@ module.exports = async (BASE, FOTOS) => {
   ok('Bootstrap (local) aplica la rejilla', await p.evaluate(() => getComputedStyle(document.querySelector('.portada .row')).display === 'flex'));
   ok('Bootstrap no altera los botones de la app', await p.evaluate(() => getComputedStyle(document.querySelector('#formAcceso .primario')).backgroundColor === 'rgb(255, 212, 0)'));
 
-  // Tutorial: clic en un emoji, botones y teclado
+  // Tutorial: clic en un paso, botones y teclado
   await p.fill('#acceso', 'escribiendo@correo.cl');
   await p.click('#pasoTab3');
-  ok('Tocar un emoji muestra su paso', (await p.textContent('#panelPaso')).includes('Mira cómo avanzas') && await p.getAttribute('#pasoTab3', 'aria-selected') === 'true');
+  ok('Tocar un paso lo muestra', (await p.textContent('#panelPaso')).includes('Mira cómo avanzas') && await p.getAttribute('#pasoTab3', 'aria-selected') === 'true');
   ok('La barra de avance se mueve', await p.getAttribute('#tutorialProgreso', 'aria-valuenow') === '4');
   await p.click('[data-action=tutorial-siguiente]');
   ok('«Siguiente» avanza al último paso', (await p.textContent('#panelPaso')).includes('Da el siguiente paso') && await p.isVisible('[data-action=tutorial-fin]'));
@@ -64,7 +72,7 @@ module.exports = async (BASE, FOTOS) => {
   const c0 = await m.evaluate(() => document.querySelector('#juegoKg').getBoundingClientRect().width);
   ok('Celular: los controles del juego caben y son cómodos', c0 > 250 && await m.evaluate(() => document.querySelector('#juegoKg').getBoundingClientRect().height >= 30));
   await m.click('#pasoTab2');
-  ok('Celular: los emojis del tutorial responden al toque', (await m.textContent('#panelPaso')).includes('Entrena y anota'));
+  ok('Celular: los pasos del tutorial responden al toque', (await m.textContent('#panelPaso')).includes('Entrena y anota'));
   await m.screenshot({ path: FOTOS + '/41-portada-celular.png', fullPage: true });
 
   // Al entrar a un perfil la portada no estorba

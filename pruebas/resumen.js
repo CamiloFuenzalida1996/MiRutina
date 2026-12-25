@@ -48,12 +48,12 @@ module.exports = async (BASE) => {
   });
   await inicio();
   const sem = await filas();
-  ok('Semana: pecho suma rutina + entrenamiento libre (5 series, 54 reps, 32,22 kg prom.)', sem[0] === 'PECHO|5|54|32.2', sem[0]);
+  ok('Semana: pecho suma rutina + entrenamiento libre (5 series, 54 reps, 32,22 kg prom.)', sem[0] === 'PECHO|5|54|32,2', sem[0]);
   ok('Semana: espalda 2 series, 16 reps, 30 kg prom.', sem[1] === 'ESPALDA|2|16|30', sem[1]);
   ok('Semana: un músculo de la rutina sin entrenar aparece en cero y atenuado', sem[2] === 'HOMBROS|0|0|–' && await p.evaluate(() => document.querySelectorAll('#resumenInicio > .musculos li.sin-datos').length === 1), sem[2]);
   ok('Semana: marca el más y el menos trabajado', await p.evaluate(() => { const t = [...document.querySelectorAll('#resumenInicio > .musculos li')].map((x) => x.innerText); return /El más trabajado/i.test(t[1]) && /El menos trabajado/i.test(t[3]); }));
   ok('Semana: cuenta 2 entrenamientos e indica el total', await p.evaluate(() => document.querySelector('#resumenEntrenamientos b').textContent === '2' && /3 en total/.test(document.querySelector('#resumenEntrenamientos').innerText)));
-  ok('Cardio aparte, con sus propios datos: 2 entrenamientos, 35 min, 2,5 km', await p.evaluate(() => { const t = document.querySelector('#resumenCardio').innerText; return /2 entrenamiento\(s\) con cardio · 35 min · 2\.5 km/.test(t.replace(/\s+/g, ' ')) && /BICICLETA/.test(t) && /TROTADORA/.test(t); }));
+  ok('Cardio aparte, con sus propios datos: 2 entrenamientos, 35 min, 2,5 km', await p.evaluate(() => { const t = document.querySelector('#resumenCardio').innerText; return /2 entrenamiento\(s\) con cardio · 35 min · 2,5 km/.test(t.replace(/\s+/g, ' ')) && /BICICLETA/.test(t) && /TROTADORA/.test(t); }));
   ok('El cardio no altera series ni repeticiones de los músculos', !sem.some((x) => /CARDIO|TROTADORA|BICICLETA/.test(x)));
 
   await p.click('[data-action=periodo-resumen][data-p=todo]');
@@ -73,7 +73,7 @@ module.exports = async (BASE) => {
   ok('El Historial muestra «Resumen de mis entrenamientos» con ambos', await p.evaluate(() => /Resumen de mis entrenamientos/i.test(document.querySelector('#resumenesGuardados').innerText) && document.querySelectorAll('#resumenesGuardados .resumen-guardado').length === 2));
   const idSem = await p.evaluate(() => estado.resumenes.find((x) => x.tipo === 'semana').id);
   await p.click(`#r-${idSem} .sesion-cab`);
-  ok('Al abrirlo se ven los músculos y el cardio de esa semana', await p.evaluate((id) => { const t = document.querySelector('#r-' + id).innerText.replace(/\s+/g, ' '); return /PECHO.*5 54 32\.2/.test(t) && /TROTADORA/.test(t) && /35 min/.test(t); }, idSem));
+  ok('Al abrirlo se ven los músculos y el cardio de esa semana', await p.evaluate((id) => { const t = document.querySelector('#r-' + id).innerText.replace(/\s+/g, ' '); return /PECHO.*5 54 32,2/.test(t) && /TROTADORA/.test(t) && /35 min/.test(t); }, idSem));
   // El resumen guardado es una foto: no cambia si después se borra un entrenamiento
   await p.evaluate(() => { estado.historial = estado.historial.filter((s) => s.id !== 'b'); return guardar(); });
   await p.evaluate(() => { location.hash = 'historial'; render(); });

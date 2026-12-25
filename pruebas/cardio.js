@@ -68,9 +68,9 @@ module.exports = async (BASE, FOTOS) => {
   // Historial
   await p.click('[data-action=finalizar]'); await p.click('#mSi'); await p.waitForFunction(() => location.hash === '#historial');
   const item = await p.textContent('.sesion-item');
-  ok('El historial muestra los minutos de cardio de la sesión', item.includes('37.5 min de cardio'));
-  ok('El detalle muestra tiempo, distancia e intensidad', item.includes('22.5 min · 3.8 km · intensidad media') && item.includes('Cardio (min)'));
-  ok('El archivo de texto incluye el cardio', await p.evaluate(() => { const t = textoSesion(estado.historial[0]); return t.includes('Cardio: 22.5 min') && t.includes('CARDIO (MIN)'); }));
+  ok('El historial muestra los minutos de cardio de la sesión', item.includes('37,5 min de cardio'));
+  ok('El detalle muestra tiempo, distancia e intensidad', item.includes('22,5 min · 3,8 km · intensidad media') && item.includes('Cardio (min)'));
+  ok('El archivo de texto incluye el cardio', await p.evaluate(() => { const t = textoSesion(estado.historial[0]); return t.includes('Cardio: 22,5 min') && t.includes('CARDIO (MIN)'); }));
   ok('El progreso por periodo suma el cardio', (await p.textContent('#progresoPeriodo')).includes('min cardio'));
 
   // Guardar el libre como rutina conserva el cardio
@@ -80,7 +80,7 @@ module.exports = async (BASE, FOTOS) => {
   ok('Se puede tener una rutina solo de cardio', await p.evaluate(() => estado.rutinas[1].ejercicios.length === 1 && estado.rutinas[1].ejercicios[0].tipo === 'cardio'));
 
   // Mi Coach
-  ok('Mi Coach sugiere según el último cardio', await p.evaluate(() => { const s = sugerencia(estado.rutinas[0].ejercicios[1]); return s.ultimo.includes('22.5 min') && s.accion.includes('22.5 de 25 min'); }));
+  ok('Mi Coach sugiere según el último cardio', await p.evaluate(() => { const s = sugerencia(estado.rutinas[0].ejercicios[1]); return s.ultimo.includes('22,5 min') && s.accion.includes('22,5 de 25 min'); }));
   ok('El informe de Mi Coach incluye el cardio sin errores', await p.evaluate(() => { const t = informeSesiones(estado.historial) + informeRutinas(estado.rutinas); return t.includes('Trotadora') && t.includes('Cardio: 25 min') && !t.includes('undefined') && !t.includes('NaN'); }));
 
   // «No lo hice» en cardio

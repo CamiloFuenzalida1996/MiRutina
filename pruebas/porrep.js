@@ -38,7 +38,7 @@ module.exports = async (BASE) => {
   const reg = await p.evaluate(() => estado.borrador.registros[0]);
   ok('Guarda el peso de cada repetición y el promedio por serie', reg.reps === '3,2' && reg.pesosRep === '50/47.5/45,60/55' && reg.pesos === '47.5,57.5', JSON.stringify(reg));
   ok('Kilos levantados = suma de cada repetición (257,5) y peso máximo 60', await p.evaluate(() => Reg.volumen(estado.borrador.registros[0]) === 257.5 && Reg.pesoMax(estado.borrador.registros[0]) === 60));
-  ok('El texto del registro muestra los kilos de cada repetición', await p.evaluate(() => Reg.esfuerzo(estado.borrador.registros[0]) === '2 series | reps: 3/2 | kg: 50-47.5-45/60-55'));
+  ok('El texto del registro muestra los kilos de cada repetición', await p.evaluate(() => Reg.esfuerzo(estado.borrador.registros[0]) === '2 series | reps: 3/2 | kg: 50-47,5-45/60-55'));
 
   // Un ejercicio normal después sigue igual (sin pesosRep)
   await p.uncheck('#porRep');
@@ -47,7 +47,7 @@ module.exports = async (BASE) => {
   ok('Sin la opción marcada el registro queda como siempre', await p.evaluate(() => { const x = estado.borrador.registros[1]; return x.pesos === '40,40,40' && !('pesosRep' in x) && Reg.volumen(x) === 960; }));
 
   await p.click('[data-action=finalizar]'); await p.click('#mSi'); await p.waitForFunction(() => location.hash === '#historial');
-  ok('El historial muestra los kilos por repetición', await p.evaluate(() => /50-47\.5-45 \/ 60-55 kg/.test(document.querySelector('#vista').innerText.replace(/\s+/g, ' '))));
+  ok('El historial muestra los kilos por repetición', await p.evaluate(() => /50-47,5-45 \/ 60-55 kg/.test(document.querySelector('#vista').innerText.replace(/\s+/g, ' '))));
   await p.evaluate(() => { estado.periodoResumen = 'todo'; location.hash = 'inicio'; render(); });
   ok('El resumen de Inicio promedia bien: pecho 5 series, 29 reps, 41,98 kg prom.', await p.evaluate(() => { const g = Resumen.calcular('todo').grupos[0]; return g.grupo === 'PECHO' && g.series === 5 && g.reps === 29 && g.prom === 42; }), await p.evaluate(() => JSON.stringify(Resumen.calcular('todo').grupos[0])));
 

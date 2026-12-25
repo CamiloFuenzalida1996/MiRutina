@@ -125,6 +125,19 @@ module.exports = async (BASE, FOTOS) => {
   ok('Cada récord se puede compartir', await p.evaluate(() => document.querySelectorAll('#records [data-action=compartir-record]').length > 0));
   await p.click('#records [data-action=compartir-record]'); await p.waitForSelector('#imgCompartir');
   ok('El récord abre su tarjeta para compartir', await p.evaluate(() => /Comparte tu logro/.test(document.querySelector('.modal').textContent)));
+  // 1RM estimado: indica de qué serie sale, y los decimales van con coma
+  const rm = await p.evaluate(() => {
+    const ej = { grupo: 'PECHO', nombre: 'PRESS BANCA EN MAQUINA', series: '2', objetivo: '10' };
+    const h = [{ id: 'r1', fecha: '2026-12-20', archivo: 'x', registros: [{ rutina: 'X', ej, series: 1, reps: '12', pesos: '52' }] },
+      { id: 'r2', fecha: '2026-12-24', archivo: 'x', registros: [{ rutina: 'X', ej, series: 1, reps: '9', pesos: '54' }] }];
+    const x = Records.calcular(h).get('PRESS BANCA EN MAQUINA');
+    const solo = Records.calcular([h[1]]).get('PRESS BANCA EN MAQUINA');
+    return { kg: x.kg, reps: x.reps, rm: Math.round(x.rm * 10) / 10, origen: Records.origenRm(x), sinOrigen: Records.origenRm(solo), html: Records.html(h) };
+  });
+  ok('El récord es el peso máximo (54 kg × 9) y el 1RM sale de la mejor serie (52 kg × 12)', rm.kg === 54 && rm.reps === 9 && rm.rm === 72.8 && rm.origen === 'de tu serie de 52 kg × 12', JSON.stringify([rm.kg, rm.reps, rm.rm, rm.origen]));
+  ok('Si el 1RM sale de la misma serie del récord, no se repite', rm.sinOrigen === '');
+  ok('La lista de récords explica de qué serie sale el 1RM, con coma decimal', /1RM est\. 72,8 kg \(de tu serie de 52 kg × 12\)/.test(rm.html));
+  ok('Los decimales se muestran con coma (72,8) y los datos se guardan con punto', await p.evaluate(() => num(72.8) === '72,8' && num(70) === '70' && V.pesos(['40,5'], 2) === '40.5,40.5' && kg(62.5) === '62,5 kg'));
   await p.keyboard.press('Escape');
   ok('Escape cierra la ventana de compartir', await p.evaluate(() => !document.querySelector('#imgCompartir')));
   // Un nombre de ejercicio con código no se ejecuta en los récords ni en la tarjeta

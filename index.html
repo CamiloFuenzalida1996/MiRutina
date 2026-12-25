@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-l5wTHG/buNHrOaVq/KXBS3kFE1WOCgX1cdZvBt1acds=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-jqE/RGaIoiaaP6heP3Oj267QS6LDmJ5FC9qPtJviWgs=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -472,7 +472,8 @@ tr.total td{font-weight:700;background:var(--bg);color:var(--accent)}
 .record-ej{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
 .record-ej b{font-weight:600;overflow-wrap:anywhere}
 .record-ej small,.record-dato small{flex-basis:100%;color:var(--muted);font-size:.8rem}
-.record-dato{text-align:right;display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+.record-dato{text-align:right;display:flex;flex-direction:column;gap:2px;flex-shrink:1;min-width:0;max-width:58%}
+.record-dato small{overflow-wrap:anywhere}
 .record-dato b{font-size:1rem;white-space:nowrap}
 .chip.nuevo{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .graf-bloque{display:grid;gap:10px;margin-top:12px}
@@ -673,7 +674,10 @@ const Disco = (() => {
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const num = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0+$/, ""));
+/** Número para guardar en los datos (punto decimal: las listas de pesos se separan con comas). */
+const numDato = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0+$/, ""));
+/** Número para mostrar, con coma decimal como se escribe en Chile (72,8). */
+const num = (n) => numDato(n).replace(".", ",");
 const miles = (n) => Math.round(n).toLocaleString("es-CL");
 const fallo = (m) => { throw new Error(m); };
 function hoy() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
@@ -733,7 +737,7 @@ const V = {
         if (p < 0 || p > 1000) fallo("Serie " + (i + 1) + ": cada peso debe estar entre 0 y 1000 kg.");
         return Math.round(p * 100) / 100;
       });
-      det.push(v.map(num).join("/")); prom.push(num(v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) / 100 : 0));
+      det.push(v.map(numDato).join("/")); prom.push(numDato(v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) / 100 : 0));
     });
     return { pesos: prom.join(","), pesosRep: det.join(",") };
   },
@@ -743,7 +747,7 @@ const V = {
       const p = Number(t);
       if (t === "" || !isFinite(p)) fallo(valores.length > 1 ? "Serie " + (i + 1) + ": ingresa el peso en kg (0 = peso corporal)." : "Ingresa el peso en kg (0 = peso corporal).");
       if (p < 0 || p > 1000) fallo("Cada peso debe estar entre 0 y 1000 kg.");
-      return num(p);
+      return numDato(p);
     });
     return (n.length === 1 ? Array(series).fill(n[0]) : n).join(",");
   },
@@ -800,7 +804,7 @@ const Reg = {
   /** Peso de cada repetición (si se registró así): una lista por serie. pesosRep = "50/50/45,60/55". */
   porRep: (r) => (typeof r.pesosRep === "string" && r.pesosRep ? r.pesosRep.split(",").map((s) => s.split("/").filter((x) => x !== "" && isFinite(Number(x))).map(Number)) : null),
   /** Kilos como texto: "50 / 55" por serie o, con peso por repetición, "50-50-45 / 60-55". */
-  kgTexto(r, sep = "/") { const pr = Reg.porRep(r); return pr ? pr.map((s) => (s.length ? s.map(num).join("-") : "-")).join(sep) : r.pesos.replace(/,/g, sep); },
+  kgTexto(r, sep = "/") { const pr = Reg.porRep(r); return pr ? pr.map((s) => (s.length ? s.map(num).join("-") : "-")).join(sep) : r.pesos.split(",").map((x) => (x.trim() !== "" && isFinite(Number(x)) ? num(Number(x)) : x)).join(sep); },
   volumen(r) { const pr = Reg.porRep(r); if (pr) return pr.reduce((a, s) => a + s.reduce((b, x) => b + x, 0), 0);
     const re = nums(r.reps), p = nums(r.pesos); if (!re.length || !p.length) return 0; return re.reduce((a, x, i) => a + x * (i < p.length ? p[i] : p[p.length - 1]), 0); },
   pesoMax: (r) => { const pr = Reg.porRep(r), p = pr ? pr.flat() : nums(r.pesos); return p.length ? Math.max(...p) : -1; },
@@ -973,7 +977,7 @@ function EJEMPLO(usuario) {
       if (e.nombre === "PESO MUERTO RUMANO" && k >= 2) { peso = 60; reps = [8, 8, 7, 7]; }
       if (e.nombre === "REMO CON BARRA" && fecha === "2026-11-03") peso -= 5;
       if (e.nombre === "PRENSA" && fecha === "2026-10-24") { series = 3; reps = reps.slice(0, 3); }
-      return { rutina: r.nombre, ej: { ...e }, series, reps: reps.join(","), pesos: Array(series).fill(num(peso)).join(",") };
+      return { rutina: r.nombre, ej: { ...e }, series, reps: reps.join(","), pesos: Array(series).fill(numDato(peso)).join(",") };
     });
     return { id: "ej-" + fecha, fecha, archivo: "entrenamiento_" + fecha + ".txt", registros };
   });
@@ -2994,7 +2998,9 @@ const Compartir = {
       x.fillStyle = "#f6f5ef"; this.ajustar(x, rec.nombre.toUpperCase(), 920, 120); x.fillText(rec.nombre.toUpperCase(), 540, 860);
       x.fillStyle = "#ffd400"; this.ajustar(x, num(rec.kg) + " KG × " + rec.reps, 920, 190); x.fillText(num(rec.kg) + " KG × " + rec.reps, 540, 1100);
       x.fillStyle = "#a6a499"; x.font = "600 44px Montserrat, Arial, sans-serif"; x.fillText("1RM estimado: " + num(Math.round(rec.rm * 10) / 10) + " kg", 540, 1210);
-      x.font = "500 40px Montserrat, Arial, sans-serif"; x.fillText(fechaLarga(rec.fecha), 540, 1290); x.textAlign = "left";
+      const origen = Records.origenRm(rec); let y = 1290;
+      if (origen) { x.font = "500 36px Montserrat, Arial, sans-serif"; x.fillText("(" + origen + ")", 540, 1264); y = 1344; }
+      x.font = "500 40px Montserrat, Arial, sans-serif"; x.fillText(fechaLarga(rec.fecha), 540, y); x.textAlign = "left";
     });
   },
   async mostrar(promesa, nombre) {
@@ -3027,17 +3033,19 @@ const Records = {
     return out;
   },
   rm: (kg, reps) => (reps <= 1 ? kg : kg * (1 + Math.min(reps, 12) / 30)),
+  /** De qué serie sale el 1RM estimado, si no es la del récord de peso: «de tu serie de 52 kg × 12». */
+  origenRm(x) { return x.rmKg && (x.rmKg !== x.kg || x.rmReps !== x.reps) ? "de tu serie de " + num(x.rmKg) + " kg × " + x.rmReps : ""; },
   /** Récord de cada ejercicio (por nombre): { nombre, grupo, kg, reps, fecha, rm, rmFecha, veces }. */
   calcular(h) {
     const m = new Map();
     for (const s of ordenar(h)) for (const r of s.registros) {
       const ss = this.series(r); if (!ss.length) continue;
       const k = String(r.ej.nombre || "").toUpperCase();
-      const x = m.get(k) || { nombre: r.ej.nombre, grupo: r.ej.grupo, kg: 0, reps: 0, fecha: "", rm: 0, rmFecha: "", veces: 0 };
+      const x = m.get(k) || { nombre: r.ej.nombre, grupo: r.ej.grupo, kg: 0, reps: 0, fecha: "", rm: 0, rmFecha: "", rmKg: 0, rmReps: 0, veces: 0 };
       x.veces++; x.grupo = r.ej.grupo || x.grupo;
       for (const { kg, reps } of ss) {
         if (kg > x.kg || (kg === x.kg && reps > x.reps)) Object.assign(x, { kg, reps, fecha: s.fecha });
-        const rm = this.rm(kg, reps); if (rm > x.rm + 1e-9) Object.assign(x, { rm, rmFecha: s.fecha });
+        const rm = this.rm(kg, reps); if (rm > x.rm + 1e-9) Object.assign(x, { rm, rmFecha: s.fecha, rmKg: kg, rmReps: reps });
       }
       m.set(k, x);
     }
@@ -3062,11 +3070,11 @@ const Records = {
       <h3>${lista.length === 1 ? "1 ejercicio" : lista.length + " ejercicios"}</h3></div></div>
       <ul class="records-lista">
       ${ver.map((x) => `<li class="record-fila"><div class="record-ej"><b>${esc(x.nombre)}</b>${x.fecha >= semana ? '<span class="chip nuevo">Nuevo</span>' : ""}<small>${esc(x.grupo || "")}</small></div>
-        <div class="record-dato"><b>${num(x.kg)} kg × ${x.reps}</b><small>1RM est. ${num(Math.round(x.rm * 10) / 10)} kg · ${esc(fechaCortaIso(x.fecha))}</small></div>
+        <div class="record-dato"><b>${num(x.kg)} kg × ${x.reps}</b><small>1RM est. ${num(Math.round(x.rm * 10) / 10)} kg${this.origenRm(x) ? " (" + esc(this.origenRm(x)) + ")" : ""} · ${esc(fechaCortaIso(x.fecha))}</small></div>
         <button type="button" class="texto chico compartir-rec" data-action="compartir-record" data-n="${esc(x.nombre)}" aria-label="Compartir el récord de ${esc(x.nombre)}">${ic("compartir")}</button></li>`).join("")}
       </ul>
       ${lista.length > 8 ? `<div class="mas-items"><button type="button" class="chico" data-action="ver-records">${ui.verRecords ? "Ver menos" : "Ver los " + lista.length}</button></div>` : ""}
-      <p class="ayuda">El 1RM estimado es el peso máximo que podrías levantar una vez, calculado con tu mejor serie (fórmula de Epley). Es una referencia, no una meta.</p></div>`;
+      <p class="ayuda">El 1RM estimado es el peso máximo que podrías levantar una sola vez, calculado con la fórmula de Epley (peso × (1 + repeticiones ÷ 30), hasta 12 repeticiones) a partir de tu mejor serie. Puede venir de una serie distinta a la de tu peso máximo: en ese caso se indica cuál. Es una referencia, no una meta.</p></div>`;
   },
 };
 const fechaCortaIso = (f) => (f ? new Date(f + "T12:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric" }).replace(".", "") : "");

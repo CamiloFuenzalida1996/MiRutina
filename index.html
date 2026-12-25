@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-jqE/RGaIoiaaP6heP3Oj267QS6LDmJ5FC9qPtJviWgs=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-yjfXbrbM8AfuGqhrfXHrdeceMspaNhltfy6sLSf0ro4=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -81,7 +81,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);font-varia
 .descanso{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 12px 34px rgba(0,0,0,.45);max-width:calc(100vw - 32px)}
 .descanso[hidden]{display:none}
 .descanso .d-tiempo{font:700 1.35rem/1 var(--display);letter-spacing:.03em;min-width:3.2ch;text-align:center;font-variant-numeric:tabular-nums}
-.descanso .d-etq{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;line-height:1.1}
+.descanso .d-etq{white-space:nowrap;font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;line-height:1.1}
 .descanso .d-info{display:flex;flex-direction:column;gap:2px;min-width:0}
 .descanso button{padding:8px 10px;min-height:40px}
 .descanso button.redondo{width:40px;padding:0;justify-content:center}
@@ -95,8 +95,17 @@ body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);font-varia
 @keyframes latido{50%{transform:scale(1.05)}}
 @media (prefers-reduced-motion:reduce){.descanso.listo{animation:none}}
 .serie .btn-descanso{padding:6px 8px;min-height:36px;font-size:.78rem}
-body.con-descanso .main{padding-bottom:120px}
-@media (max-width:760px){.descanso{right:12px;left:12px;justify-content:space-between;bottom:calc(78px + env(safe-area-inset-bottom,0px))}body.con-descanso .main{padding-bottom:180px}}
+body.con-descanso main{padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))}
+/* Se toma de cualquier parte y se deja donde quieras; achicado ocupa solo el tiempo */
+.descanso{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.descanso::before{content:"";position:absolute;top:4px;left:50%;width:34px;height:4px;margin-left:-17px;border-radius:4px;background:var(--muted);opacity:.55}
+.descanso.moviendo{cursor:grabbing;border-color:var(--accent);box-shadow:0 18px 44px rgba(0,0,0,.6)}
+.descanso.moviendo *{cursor:grabbing}
+.descanso button.d-info{background:none;border:0;padding:4px 2px;align-items:center;justify-content:center;color:var(--ink);text-transform:none;letter-spacing:normal;cursor:inherit}
+@media (max-width:760px){.descanso{right:12px;left:12px;justify-content:space-between;bottom:calc(78px + env(safe-area-inset-bottom,0px))}body.con-descanso main{padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}}
+.descanso.mini{left:auto;padding:10px 14px 8px}
+.descanso.mini button.d-info{flex-direction:row;gap:8px}
+.descanso.ubicado{right:auto;bottom:auto;width:max-content}
 /* Meta semanal y racha */
 .meta-opciones{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .meta-opciones button{justify-content:center;padding:10px 0;font:700 1.05rem var(--display)}
@@ -561,6 +570,8 @@ tr.total td{font-weight:700;background:var(--bg);color:var(--accent)}
 .codigo-rec{font:600 1.6rem/1.2 ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:.08em;text-align:center;padding:16px;border:1px dashed var(--accent);border-radius:10px;background:var(--surface-2);user-select:all}
 .aviso{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));background:var(--accent);color:var(--accent-ink);padding:12px 18px;border-radius:10px;font-weight:600;z-index:60;box-shadow:var(--shadow);max-width:calc(100% - 32px)}
 @media (max-width:760px){.aviso{bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
+body.con-descanso .aviso{pointer-events:none;bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+@media (max-width:760px){body.con-descanso .aviso{bottom:calc(170px + env(safe-area-inset-bottom,0px))}}
 .alerta-datos{position:sticky;top:0;z-index:55;display:flex;gap:12px;align-items:flex-start;justify-content:space-between;background:#3a0d0d;color:#ffd7d7;border:1px solid #ff6b6b;border-radius:10px;padding:12px 14px;margin:0 0 16px;font-weight:600}
 .alerta-datos button{flex:none}
 .medidor{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin:8px 0 4px}
@@ -2786,26 +2797,81 @@ const Descanso = {
     }
     this.pintar();
   },
+  /** Dónde lo dejaste (0 a 1 del espacio libre de la pantalla) y si está achicado. Es propio de cada dispositivo: no se sincroniza. */
+  lugar() { const l = (estado && estado.lugarDescanso) || {}, ok = (n) => typeof n === "number" && n >= 0 && n <= 1;
+    return { x: ok(l.x) && ok(l.y) ? l.x : null, y: ok(l.x) && ok(l.y) ? l.y : null, mini: l.mini === true }; },
+  /** Zona donde se puede dejar: toda la pantalla menos los bordes y el menú inferior del celular. */
+  zona(el) {
+    const M = 8, nav = $("#nav") && $("#nav").getBoundingClientRect(), abajo = nav && nav.height && nav.top > innerHeight / 2 ? nav.top : innerHeight;
+    return { x0: M, y0: M, ancho: Math.max(0, document.documentElement.clientWidth - el.offsetWidth - 2 * M), alto: Math.max(0, abajo - el.offsetHeight - 2 * M) };
+  },
+  poner(el, x, y) { el.classList.add("ubicado"); el.style.left = x + "px"; el.style.top = "max(" + y + "px, calc(8px + env(safe-area-inset-top, 0px)))"; },
+  ubicar() {
+    const el = document.getElementById("descanso"); if (!el || el.hidden || this.arrastre) return;
+    const l = this.lugar(); if (l.x === null) { el.classList.remove("ubicado"); el.style.left = el.style.top = ""; return; }
+    el.classList.add("ubicado"); const z = this.zona(el); this.poner(el, z.x0 + l.x * z.ancho, z.y0 + l.y * z.alto);
+  },
+  /** Mueve la caja a un punto de la pantalla, sin salirse. Con guardar, lo recuerda. */
+  mover(el, x, y, recordar) {
+    el.classList.add("ubicado"); const z = this.zona(el);
+    x = Math.max(z.x0, Math.min(z.x0 + z.ancho, x)); y = Math.max(z.y0, Math.min(z.y0 + z.alto, y)); this.poner(el, x, y);
+    if (recordar && estado) { estado.lugarDescanso = { x: z.ancho ? (x - z.x0) / z.ancho : 0, y: z.alto ? (y - z.y0) / z.alto : 0, mini: this.lugar().mini }; guardar(); }
+  },
+  tamano() { const l = this.lugar(); estado.lugarDescanso = { ...(l.x === null ? {} : { x: l.x, y: l.y }), mini: !l.mini }; guardar(); this.pintar(true); $("#descanso .d-info")?.focus({ preventScroll: true }); },
+  arrastre: null,
+  hacerMovible(el) {
+    let movido = false;
+    const mover = (e) => {
+      const a = this.arrastre; if (!a || e.pointerId !== a.id) return;
+      const dx = e.clientX - a.x, dy = e.clientY - a.y;
+      if (!a.activo) { if (Math.hypot(dx, dy) < 7) return; // un toque normal sigue apretando los botones
+        a.activo = true; el.classList.add("moviendo"); try { el.setPointerCapture(a.id); } catch (x) { /* sin captura */ } }
+      this.mover(el, a.left + dx, a.top + dy);
+    };
+    const soltar = (e) => {
+      const a = this.arrastre; if (!a || e.pointerId !== a.id) return;
+      window.removeEventListener("pointermove", mover); window.removeEventListener("pointerup", soltar); window.removeEventListener("pointercancel", soltar);
+      this.arrastre = null; el.classList.remove("moviendo");
+      if (a.activo) { movido = true; setTimeout(() => { movido = false; }, 60); const q = el.getBoundingClientRect(); this.mover(el, q.left, q.top, true); }
+    };
+    el.addEventListener("pointerdown", (e) => {
+      if (this.arrastre || (e.pointerType === "mouse" && e.button !== 0)) return;
+      const q = el.getBoundingClientRect(); this.arrastre = { id: e.pointerId, x: e.clientX, y: e.clientY, left: q.left, top: q.top, activo: false };
+      window.addEventListener("pointermove", mover); window.addEventListener("pointerup", soltar); window.addEventListener("pointercancel", soltar);
+    });
+    // sin esto, tras un arrastre rápido el navegador cree que la página se desliza y descarta el toque siguiente
+    el.addEventListener("touchmove", (e) => { if (e.cancelable && this.arrastre && this.arrastre.activo) e.preventDefault(); }, { passive: false });
+    el.addEventListener("click", (e) => { if (movido) { movido = false; e.preventDefault(); e.stopPropagation(); } }, true); // soltar sobre un botón no lo aprieta
+    el.addEventListener("keydown", (e) => { // con teclado: flechas sobre el tiempo
+      const d = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[e.key]; if (!d || !e.target.closest(".d-info")) return;
+      e.preventDefault(); const q = el.getBoundingClientRect(); this.mover(el, q.left + d[0], q.top + d[1], true);
+    });
+    window.addEventListener("resize", () => this.ubicar());
+  },
   visible() { return Boolean(estado) && (this.fin > 0 || this.listoHasta > Date.now() || (Boolean(estado.borrador) && seccionActual() === "entrenar")); },
   pintar(forzar) {
     let el = document.getElementById("descanso");
-    if (!el) { el = document.createElement("div"); el.id = "descanso"; el.className = "descanso"; el.setAttribute("role", "region"); el.setAttribute("aria-label", "Temporizador de descanso"); el.hidden = true; document.body.appendChild(el); }
+    if (!el) { el = document.createElement("div"); el.id = "descanso"; el.className = "descanso"; el.setAttribute("role", "region"); el.setAttribute("aria-label", "Temporizador de descanso"); el.hidden = true; document.body.appendChild(el); this.hacerMovible(el); }
     const ver = this.visible(); el.hidden = !ver; document.body.classList.toggle("con-descanso", ver);
     if (!ver) { this.clave = ""; return; }
-    const c = this.conf(), modo = this.fin ? "corriendo" : this.listoHasta > Date.now() ? "listo" : "espera", clave = modo + ":" + c.seg + ":" + c.auto;
+    const c = this.conf(), modo = this.fin ? "corriendo" : this.listoHasta > Date.now() ? "listo" : "espera", mini = this.lugar().mini, clave = modo + ":" + c.seg + ":" + c.auto + ":" + mini;
     if (forzar || clave !== this.clave) {
-      this.clave = clave; el.className = "descanso " + modo;
-      el.innerHTML = modo === "corriendo"
-        ? `<div class="d-info"><span class="d-etq">Descanso</span><span class="d-tiempo" id="dTiempo" role="timer" aria-live="off">${this.mmss(this.restante())}</span></div>
+      this.clave = clave; el.className = "descanso " + modo + (mini ? " mini" : "") + (this.arrastre && this.arrastre.activo ? " moviendo ubicado" : "");
+      const info = (t, id) => `<button type="button" class="d-info" data-action="descanso-tamano" aria-expanded="${!mini}" title="${mini ? "Toca para agrandar" : "Toca para achicar"}; arrastra para mover"><span class="d-etq con-ic">${mini ? ic("reloj") : ""}${mini ? "" : "Descanso"}</span><span class="d-tiempo"${id ? ' id="dTiempo"' : ""}>${t}</span></button>`;
+      el.innerHTML = modo === "corriendo" && mini ? info(this.mmss(this.restante()), true) + `<span class="d-barra" aria-hidden="true"><i id="dBarra"></i></span>`
+        : modo === "espera" && mini ? info(this.mmss(c.seg))
+        : modo === "corriendo"
+        ? `${info(this.mmss(this.restante()), true)}
            <button type="button" class="chico" data-action="descanso-sumar" aria-label="Sumar 15 segundos">+15 s</button>
            <button type="button" class="chico" data-action="descanso-saltar">${ic("x")}Saltar</button><span class="d-barra" aria-hidden="true"><i id="dBarra"></i></span>`
         : modo === "listo"
         ? `<span class="d-tiempo" role="status">¡A la siguiente serie! 💪</span><button type="button" class="chico" data-action="descanso-saltar" aria-label="Cerrar">${ic("x")}</button>`
-        : `<div class="d-info"><span class="d-etq con-ic">${ic("reloj")}Descanso</span><span class="d-tiempo">${this.mmss(c.seg)}</span></div>
+        : `${info(this.mmss(c.seg))}
            <button type="button" class="chico redondo" data-action="descanso-menos" aria-label="15 segundos menos de descanso">−</button>
            <button type="button" class="chico redondo" data-action="descanso-mas" aria-label="15 segundos más de descanso">+</button>
            <button type="button" class="chico primario" data-action="descanso-iniciar">${ic("play")}Iniciar</button>
            <label class="d-auto" title="Inicia el descanso solo al guardar un ejercicio o al tocar ⏱ en una serie"><input type="checkbox" id="descansoAuto" ${c.auto ? "checked" : ""}>Auto</label>`;
+      this.ubicar();
     }
     if (modo === "corriendo") { const t = this.restante(), dt = document.getElementById("dTiempo"), b = document.getElementById("dBarra");
       if (dt) dt.textContent = this.mmss(t); if (b) b.style.width = (100 * (1 - t / (this.total || 1))).toFixed(1) + "%"; }
@@ -4712,6 +4778,7 @@ const acciones = {
     } catch (x) { aviso("No se pudo crear el respaldo. Intenta de nuevo."); }
   },
   "descanso-iniciar": () => Descanso.iniciar(),
+  "descanso-tamano": () => Descanso.tamano(),
   "descanso-saltar": () => Descanso.detener(),
   "descanso-sumar": () => Descanso.sumar(15),
   "descanso-mas": () => Descanso.ajustar({ seg: Math.min(600, Descanso.conf().seg + 15) }),

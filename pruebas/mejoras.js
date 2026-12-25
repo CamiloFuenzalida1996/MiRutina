@@ -128,22 +128,21 @@ module.exports = async (BASE, FOTOS) => {
   await p.click('#mNo');
   await p.evaluate(() => { ui.abiertos.add(estado.historial[0].id); render(); });
   ok('El historial ofrece compartir cada entrenamiento', await p.evaluate(() => !!document.querySelector('#vista [data-action=compartir-sesion]')));
-  // ---------- Sin Plus: las cinco mejoras invitan a Plus
+  // ---------- Sin Plus: temporizador, meta y compartir son gratis; recordatorio y peso corporal son de Plus
   await p.evaluate(() => { window.__activo = Plus.activo; Plus.activo = () => false; location.hash = 'inicio'; render(); });
-  ok('Sin Plus, la meta semanal invita a Plus', await p.evaluate(() => document.querySelector('#metaSemanal').classList.contains('plus-teaser') && !document.querySelector('#metaSemanal .meta-opciones')));
+  ok('Sin Plus, la meta semanal y la racha son gratis', await p.evaluate(() => !document.querySelector('#metaSemanal').classList.contains('plus-teaser') && !!document.querySelector('#metaSemanal .racha')));
   ok('Sin Plus, el inicio no muestra el recordatorio', await p.evaluate(() => !/Hoy toca entrenar/.test(document.querySelector('#tarjetaHoy').textContent)));
-  await p.click('#vista [data-action=compartir-sesion]');
-  ok('Sin Plus, compartir como imagen lleva a conocer Plus', await p.evaluate(() => !document.querySelector('#imgCompartir') && location.hash === '#perfil'));
+  await p.click('#vista [data-action=compartir-sesion]'); await p.waitForSelector('#imgCompartir');
+  ok('Sin Plus, compartir como imagen es gratis', await p.evaluate(() => !!document.querySelector('#imgCompartir')));
+  await p.click('#mNo');
   await ir('perfil');
   ok('Sin Plus, el recordatorio invita a Plus', await p.evaluate(() => document.querySelector('#formRecordatorio').classList.contains('plus-teaser') && !document.querySelector('[name=recDia]')));
   await ir('historial');
   ok('Sin Plus, el peso corporal invita a Plus', await p.evaluate(() => document.querySelector('#pesoCorporal').classList.contains('plus-teaser') && !document.querySelector('#formPeso')));
   await p.evaluate(() => { estado.borrador = { id: 'b1', fecha: hoy(), archivo: null, registros: [] }; ui.rutinaActiva = 'ENTRENAMIENTO LIBRE'; location.hash = 'entrenar'; render(); });
-  ok('Sin Plus, el temporizador de descanso invita a Plus y no hay botones de descanso', await p.evaluate(() => /Mi Rutina Plus/.test(document.getElementById('descanso').textContent) && !document.querySelector('.btn-descanso') && !document.querySelector('[data-action=descanso-iniciar]')));
-  await p.click('[data-action=descanso-ocultar]');
-  ok('La invitación del temporizador se puede ocultar', await p.evaluate(() => document.getElementById('descanso').hidden));
-  ok('La tarjeta de Plus menciona las cinco mejoras', await p.evaluate(() => { const h = htmlPlus.toString(); return ['Temporizador de descanso', 'Meta semanal', 'Recordatorio', 'Peso corporal', 'Compartir como imagen'].every((t) => h.includes(t)); }));
-  ok('Los términos indican que son parte de Plus', await p.evaluate(() => /temporizador de descanso, meta semanal y racha/.test(LEGAL.terminos.html)));
+  ok('Sin Plus, el temporizador de descanso es gratis', await p.evaluate(() => !document.getElementById('descanso').hidden && !!document.querySelector('[data-action=descanso-iniciar]') && !!document.querySelector('.btn-descanso')));
+  ok('La tarjeta de Plus menciona el recordatorio y el peso corporal (y no lo gratis)', await p.evaluate(() => { const h = htmlPlus.toString(); return h.includes('Recordatorio para entrenar') && h.includes('Peso corporal') && !h.includes('Temporizador de descanso:') && !h.includes('Compartir como imagen:'); }));
+  ok('Los términos indican qué es gratis y qué es de Plus', await p.evaluate(() => /recordatorio para entrenar, y registro y gráfico del peso corporal/.test(LEGAL.terminos.html) && /meta semanal y racha, compartir/.test(LEGAL.terminos.html)));
   await p.evaluate(() => { Plus.activo = window.__activo; estado.borrador = null; render(); });
   ok('En celular nada desborda la pantalla', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   ok('Sin errores de JavaScript', !errores.length, errores.join(' | '));

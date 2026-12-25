@@ -11,8 +11,21 @@ module.exports = async (BASE, FOTOS) => {
   p.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
   await p.goto(BASE + '/'); await p.waitForSelector('#vista > *');
 
-  ok('La portada presenta la app con el lema nuevo', (await p.textContent('#tituloPortada')).trim() === 'Nunca es tarde para comenzar a entrenar. ¡Tú puedes!');
-  ok('El lema antiguo ya no aparece', !(await p.content()).includes('nuevo entrenamiento'));
+  ok('La portada presenta la app con el lema nuevo', (await p.textContent('#tituloPortada')).trim() === 'Nunca es tarde para comenzar a entrenar. ¡No te rindas!');
+  ok('Los lemas antiguos ya no aparecen en ningún archivo', !/nuevo entrenamiento|t[uú] puedes/i.test(['index.html', 'manifest.webmanifest'].map((f) => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8')).join('')));
+  ok('Presenta las funciones actuales', await p.evaluate(() => { const t = document.querySelector('.portada').textContent; return ['temporizador', 'racha', 'récords', '1RM', 'historias', 'Mi Coach', 'Claude', 'Peso corporal', 'Recordatorio', 'PDF y Excel'].every((x) => t.includes(x)); }));
+  ok('Ya no dice que los datos no pasan por un servidor', !(await p.content()).includes('no en un servidor'));
+  ok('Muestra el precio y la prueba de Plus según la app', await p.evaluate(() => { const t = document.querySelector('#masPlus').textContent; return t.includes(Plus.precioTexto('mensual')) && t.includes(Plus.precioTexto('anual')) && t.includes(Plus.DIAS_PRUEBA + ' días gratis'); }));
+  // Juego del 1RM
+  await p.fill('#juegoKg', '52.5'); await p.fill('#juegoReps', '12');
+  ok('El juego calcula el 1RM con la fórmula de los récords', await p.evaluate(() => /73,5 kg/.test(document.querySelector('#juegoRes').textContent) && document.querySelector('#juegoKgTxt').textContent === '52,5 kg'), await p.textContent('#juegoRes b'));
+  await p.fill('#juegoReps', '1');
+  ok('Con una repetición dice que ese es tu máximo', /Tu máximo es52,5 kg/.test(await p.textContent('#juegoRes')));
+  ok('El juego cubre todo el rango sin errores', await p.evaluate(() => { const k = document.querySelector('#juegoKg'), n = document.querySelector('#juegoReps'); return [[5, 1], [5, 12], [200, 1], [200, 12]].every(([a, b]) => { k.value = a; n.value = b; Portada.juego(); return /kg/.test(document.querySelector('#juegoRes b').textContent); }); }));
+  await p.fill('#juegoKg', '60'); await p.fill('#juegoReps', '8');
+  // Preguntas frecuentes
+  await p.click('.preguntas summary >> nth=0');
+  ok('Las preguntas frecuentes se abren', await p.isVisible('.preguntas details[open] p') && await p.locator('.preguntas details').count() === 5);
   ok('La presentación habla de autonomía y de Mi Coach', await p.evaluate(() => { const t = document.querySelector('.bajada').textContent; return t.includes('total autonomía') && t.includes('Mi Coach') && !t.includes('libreta'); }));
   ok('El formulario de acceso está junto a la presentación', await p.isVisible('#formAcceso'));
   ok('Solo se ofrece la descarga para Android (no hay versión para Windows)', await p.locator('a[href*="Windows"], a[href$=".zip"]').count() === 0 && (await p.textContent('body')).includes('Android'));
@@ -22,10 +35,10 @@ module.exports = async (BASE, FOTOS) => {
   // Tutorial: clic en un emoji, botones y teclado
   await p.fill('#acceso', 'escribiendo@correo.cl');
   await p.click('#pasoTab3');
-  ok('Tocar un emoji muestra su paso', (await p.textContent('#panelPaso')).includes('Revisa tu historial') && await p.getAttribute('#pasoTab3', 'aria-selected') === 'true');
+  ok('Tocar un emoji muestra su paso', (await p.textContent('#panelPaso')).includes('Mira cómo avanzas') && await p.getAttribute('#pasoTab3', 'aria-selected') === 'true');
   ok('La barra de avance se mueve', await p.getAttribute('#tutorialProgreso', 'aria-valuenow') === '4');
   await p.click('[data-action=tutorial-siguiente]');
-  ok('«Siguiente» avanza al último paso', (await p.textContent('#panelPaso')).includes('Aplica las mejoras') && await p.isVisible('[data-action=tutorial-fin]'));
+  ok('«Siguiente» avanza al último paso', (await p.textContent('#panelPaso')).includes('Da el siguiente paso') && await p.isVisible('[data-action=tutorial-fin]'));
   await p.focus('#pasoTab4'); await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft');
   ok('Las flechas del teclado recorren los pasos', await p.getAttribute('#pasoTab2', 'aria-selected') === 'true' && await p.evaluate(() => document.activeElement.id) === 'pasoTab2');
   ok('Los pasos vistos quedan marcados', await p.evaluate(() => document.querySelectorAll('.paso-tab.visto').length) >= 4);
@@ -33,6 +46,7 @@ module.exports = async (BASE, FOTOS) => {
 
   // Tarjetas y energía
   await p.click('.funcion[data-k="1"]');
+  ok('Son ocho tarjetas de funciones', await p.locator('.funcion').count() === 8);
   ok('Las tarjetas se abren para saber más', await p.getAttribute('.funcion[data-k="1"]', 'aria-expanded') === 'true' && await p.isVisible('.funcion[data-k="1"] .extra'));
   await p.click('[data-action=energia][data-k="3"]');
   ok('Elegir tu energía muestra un consejo', (await p.textContent('#respuestaEnergia')).length > 20);
@@ -47,6 +61,8 @@ module.exports = async (BASE, FOTOS) => {
   const cel = await b.newContext({ ...devices['Pixel 7'] }); const m = await cel.newPage(); await m.goto(BASE + '/'); await m.waitForSelector('#vista > *');
   ok('Celular: nada se sale de la pantalla', await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   ok('Celular: el acceso aparece antes del tutorial', await m.evaluate(() => document.querySelector('#formAcceso').getBoundingClientRect().top < document.querySelector('#tutorial').getBoundingClientRect().top));
+  const c0 = await m.evaluate(() => document.querySelector('#juegoKg').getBoundingClientRect().width);
+  ok('Celular: los controles del juego caben y son cómodos', c0 > 250 && await m.evaluate(() => document.querySelector('#juegoKg').getBoundingClientRect().height >= 30));
   await m.click('#pasoTab2');
   ok('Celular: los emojis del tutorial responden al toque', (await m.textContent('#panelPaso')).includes('Entrena y anota'));
   await m.screenshot({ path: FOTOS + '/41-portada-celular.png', fullPage: true });

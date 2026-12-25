@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-yjfXbrbM8AfuGqhrfXHrdeceMspaNhltfy6sLSf0ro4=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-IL7Ee79DZaMJ+PyF3pCwiMBHZc3oaa8TMfr5mbpQTgE=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a0a0a">
-<meta name="description" content="Crea tus rutinas, registra tus entrenamientos y recibe mejoras. Nunca es tarde para comenzar a entrenar. ¡Tú puedes!">
+<meta name="description" content="Crea tus rutinas, anota cada serie, cumple tu meta semanal y rompe tus récords. Nunca es tarde para comenzar a entrenar. ¡No te rindas!">
 <link rel="icon" href="iconos/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="iconos/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
@@ -290,13 +290,49 @@ input[aria-invalid="true"]{border-color:var(--err)}
 .sello{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border:1px solid var(--line);border-radius:99px;background:var(--surface);font-size:.8rem;font-weight:600;color:var(--ink)}
 .portada .acceso-card{border:1.5px solid var(--accent);position:relative}
 .portada .acceso-card::before{content:"";position:absolute;inset:-1px;border-radius:inherit;box-shadow:0 0 0 6px var(--accent-soft);pointer-events:none;opacity:.6}
-.funcion{height:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;text-align:left;cursor:pointer;color:var(--ink);transition:border-color .2s,transform .2s}
+.funcion{height:100%;justify-content:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;text-align:left;cursor:pointer;color:var(--ink);transition:border-color .2s,transform .2s}
 .funcion:hover{border-color:var(--accent);transform:translateY(-3px)}
 .funcion .emo{font-size:2.3rem;margin-bottom:6px}
 .funcion b{font:600 1.15rem var(--display);text-transform:uppercase;letter-spacing:.03em}
 .funcion span:not(.emo){color:var(--muted);font-weight:500;font-size:.88rem;line-height:1.5}
 .funcion[aria-expanded="true"]{border-color:var(--accent);background:var(--accent-soft)}
 .funcion .extra{color:var(--ink)!important}
+/* Juego del 1RM */
+.juego{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:30px;align-items:center;background:var(--accent);color:var(--accent-ink);border-radius:18px;padding:32px}
+.juego .eyebrow,.juego .muted{color:#3d3300}
+.juego h2{color:var(--accent-ink)}
+.juego .campo label{display:flex;justify-content:space-between;align-items:baseline;font-size:1rem;color:var(--accent-ink)}
+.juego .campo label b{font:700 1.5rem/1 var(--display)}
+.juego input[type=range]{width:100%;height:32px;margin:0;padding:0;background:none;border:0;accent-color:#0b0b0b;cursor:pointer}
+.juego input[type=range]:focus-visible{outline:3px solid #0b0b0b;outline-offset:4px;border-radius:8px}
+.juego-res{background:#0b0b0b;color:var(--ink);border-radius:14px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
+.juego-res output{display:flex;flex-direction:column;align-items:center;gap:6px}
+.juego-res output .emo{font-size:3rem;margin-bottom:4px}
+.juego-res output b{font:700 clamp(2.8rem,7vw,4rem)/1 var(--display);color:var(--accent);font-variant-numeric:tabular-nums}
+.juego-res output small{color:var(--muted);max-width:38ch;margin-top:6px}
+/* Plus en la portada */
+.plus-grilla{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 30px}
+.plus-grilla li{display:flex;gap:14px;align-items:flex-start}
+.plus-grilla .emo{font-size:1.8rem}
+.plus-grilla div{display:flex;flex-direction:column;gap:3px}
+.plus-grilla b{font:600 1.1rem var(--display);text-transform:uppercase;letter-spacing:.03em}
+.plus-grilla span{color:var(--muted);font-size:.92rem;line-height:1.5}
+.plus-precio{margin-top:26px;border:1.5px solid var(--accent);border-radius:14px;padding:20px 22px;display:flex;justify-content:space-between;align-items:center;gap:22px}
+.plus-precio div{display:flex;flex-direction:column;gap:6px}
+.plus-precio b{font:600 1.35rem var(--display);text-transform:uppercase;color:var(--accent)}
+.plus-precio span{color:var(--muted);font-size:.92rem;max-width:70ch}
+.plus-precio button{flex:none}
+/* Preguntas y cierre */
+.preguntas details{border-top:1px solid var(--line)}
+.preguntas details:last-of-type{border-bottom:1px solid var(--line)}
+.preguntas summary{cursor:pointer;padding:18px 4px;font-weight:600;font-size:1.05rem;list-style:none;display:flex;justify-content:space-between;gap:14px;align-items:center}
+.preguntas summary::-webkit-details-marker{display:none}
+.preguntas summary::after{content:"+";font:600 1.6rem/1 var(--display);color:var(--accent)}
+.preguntas details[open] summary::after{content:"−"}
+.preguntas summary:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.preguntas details p{margin:0;padding:0 4px 20px;color:var(--muted);max-width:72ch;line-height:1.6}
+.cierre{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding-bottom:20px}
+.cierre h2{font-size:clamp(1.9rem,4.6vw,3rem)}
 /* Tutorial */
 .tutorial{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:26px;display:flex;flex-direction:column;gap:20px}
 .pasos-emoji{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
@@ -323,6 +359,7 @@ input[aria-invalid="true"]{border-color:var(--err)}
 .demo .falso-btn{align-self:flex-start;background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:8px 14px;font-weight:700;font-size:.74rem;text-transform:uppercase;letter-spacing:.06em}
 .demo .chip-d{font-size:.74rem;font-weight:700;color:var(--accent);border:1px solid #4a3f00;border-radius:99px;padding:2px 9px;white-space:nowrap}
 .demo .consejo-d{border-left:3px solid var(--accent);background:var(--agent-soft);padding:10px 12px;border-radius:6px}
+.demo .d-reloj{color:var(--accent);font:700 1.1rem/1 var(--display)}
 .demo .titulo-d{font:600 1.05rem var(--display);text-transform:uppercase;letter-spacing:.03em}
 .tutorial-nav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
 .entra{animation:entra .35s ease both}
@@ -353,6 +390,10 @@ input[aria-invalid="true"]{border-color:var(--err)}
   .funcion{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;row-gap:4px;padding:16px}
   .funcion .emo{grid-row:span 3;font-size:2rem;margin:0}
   .paso-tab .num{display:none}
+  .juego{grid-template-columns:minmax(0,1fr);gap:22px;padding:22px 16px}
+  .juego-res{padding:20px 14px}
+  .plus-grilla{grid-template-columns:minmax(0,1fr);gap:18px}
+  .plus-precio{flex-direction:column;align-items:stretch}
 }
 @media (prefers-reduced-motion:reduce){.entra,.salta,.confeti i{animation:none}.funcion,.funcion:hover,.paso-tab .emo{transition:none;transform:none}}
 .nav .salir{margin-top:auto}
@@ -1971,7 +2012,7 @@ const IC = {
   ojoNo: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
 };
 const ic = (k) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
-const MARCA_TXT = '<span class="marca-txt"><span class="marca-nombre">Mi <b>Rutina</b></span><small class="lema">Nunca es tarde para comenzar a entrenar. ¡Tú puedes!</small></span>';
+const MARCA_TXT = '<span class="marca-txt"><span class="marca-nombre">Mi <b>Rutina</b></span><small class="lema">Nunca es tarde para comenzar a entrenar. ¡No te rindas!</small></span>';
 const pesa = (cls) => `<span class="pesa ${cls}" aria-hidden="true">${LOGO}</span>`;
 const SECCIONES = [["inicio", "Inicio"], ["entrenar", "Entrenar"], ["rutinas", "Rutinas"], ["historial", "Historial"], ["mejoras", "Mejoras"], ["perfil", "Perfil"]];
 const icono = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS[k]}</svg>`;
@@ -1991,7 +2032,7 @@ function renderNav() {
 function render() {
   const v = $("#vista");
   $("#app").classList.toggle("sin-sesion", !estado);
-  if (!estado) { Descanso.detener(); Tour.cerrar(); $("#nav").innerHTML = ""; $("#descargaMovil").hidden = true; v.innerHTML = Mudanza.html() + vistaAcceso(); $(".acceso form input:not([type=checkbox]):not([hidden])")?.focus({ preventScroll: true }); return; }
+  if (!estado) { Descanso.detener(); Tour.cerrar(); $("#nav").innerHTML = ""; $("#descargaMovil").hidden = true; v.innerHTML = Mudanza.html() + vistaAcceso(); Portada.juego(); $(".acceso form input:not([type=checkbox]):not([hidden])")?.focus({ preventScroll: true }); return; }
   renderNav();
   if (Resumen.autoGuardar()) guardar(); // al empezar una semana o un mes nuevo, guarda el resumen del que terminó
   if (Plus.aplica()) {
@@ -2917,7 +2958,7 @@ const Meta = {
       <div class="progreso" aria-hidden="true"><i style="width:${Math.min(100, (r.hechos / r.meta) * 100)}%"></i></div>
       <p class="muted" style="margin:0">${r.racha ? `Llevas ${r.racha} semana${r.racha > 1 ? "s" : ""} seguida${r.racha > 1 ? "s" : ""} cumpliendo tu meta.` : "Cumple tu meta esta semana para empezar una racha."}
         ${r.mejor > r.racha ? ` Tu mejor racha: ${r.mejor} semanas.` : ""}
-        ${!ok ? (falta <= r.quedan ? ` Te falta${falta > 1 ? "n" : ""} ${falta} día${falta > 1 ? "s" : ""} para lograrla. ¡Tú puedes!` : " Esta semana ya no alcanza, pero la próxima es tuya.") : ""}</p>
+        ${!ok ? (falta <= r.quedan ? ` Te falta${falta > 1 ? "n" : ""} ${falta} día${falta > 1 ? "s" : ""} para lograrla. ¡No te rindas!` : " Esta semana ya no alcanza, pero la próxima es tuya.") : ""}</p>
       <div><button type="button" class="texto chico" data-action="meta-cambiar">${ic("edit")}Cambiar meta</button></div></div>`;
   },
 };
@@ -2938,7 +2979,7 @@ const Recordatorio = {
     return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Mi Rutina//mirutinaapp.cl//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
       "UID:recordatorio-" + nuevoId() + "@mirutinaapp.cl", "DTSTAMP:" + sello, "DTSTART:" + f + "T" + hm + "00", "DURATION:PT1H",
       "RRULE:FREQ=WEEKLY;BYDAY=" + r.dias.map((x) => this.ICAL[x]).join(","), "SUMMARY:Entrenar 💪 · Mi Rutina",
-      "DESCRIPTION:Nunca es tarde para comenzar a entrenar. ¡Tú puedes!\\nAbre Mi Rutina: https://mirutinaapp.cl", "URL:https://mirutinaapp.cl",
+      "DESCRIPTION:Nunca es tarde para comenzar a entrenar. ¡No te rindas!\\nAbre Mi Rutina: https://mirutinaapp.cl", "URL:https://mirutinaapp.cl",
       "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Hora de entrenar con Mi Rutina", "TRIGGER:PT0M", "END:VALARM", "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
   },
   leer() {
@@ -3028,7 +3069,7 @@ const Compartir = {
     dibujar(x);
     x.fillStyle = "#a6a499"; x.font = "500 38px Montserrat, Arial, sans-serif"; x.textAlign = "center";
     x.fillText("Nunca es tarde para comenzar a entrenar.", 540, 1720);
-    x.fillStyle = "#ffd400"; x.font = "700 46px Montserrat, Arial, sans-serif"; x.fillText("¡Tú puedes!", 540, 1782);
+    x.fillStyle = "#ffd400"; x.font = "700 46px Montserrat, Arial, sans-serif"; x.fillText("¡No te rindas!", 540, 1782);
     x.fillStyle = "#f6f5ef"; x.font = "600 40px Oswald, Impact, sans-serif"; x.fillText("mirutinaapp.cl", 540, 1856); x.textAlign = "left";
     return c;
   },
@@ -4122,39 +4163,62 @@ const Instalar = (() => {
 // ---------------------------------------------------------------------
 const Portada = (() => {
   const emo = (e, clase = "") => `<i class="emo ${clase}" aria-hidden="true">${e}</i>`;
+  const escritorio = () => Boolean(window.javaApp || Disco.escritorio); // en la app de escritorio no hay suscripción
   const FUNCIONES = [
-    ["🗓️", "Tus rutinas", "Arma rutinas por grupo muscular con series y repeticiones objetivo.", "Ejemplo: PIERNAS con sentadilla 4×10 y prensa 3×12. Puedes tener todas las que quieras."],
-    ["🏋️", "Registra cada serie", "Anota repeticiones y kilos mientras entrenas, ejercicio por ejercicio.", "Si un día usas un peso distinto en cada serie, también lo puedes anotar. Y si te saltas un ejercicio, marcas «No lo hice»."],
-    ["📈", "Mira tu progreso", "Tu historial por fecha, con todo lo que levantaste en cada sesión.", "Busca cualquier día y compara cuánto has avanzado desde que empezaste."],
-    ["💡", "Mi Coach", "Tu agente de mejoras: te sugiere cuándo subir la carga.", "Compara tus últimos registros con el plan de tu rutina y te dice si mantener, subir o bajar el peso."],
+    ["🗓️", "Rutinas a tu pinta", "Pesas, cardio o las dos. Tú eliges los ejercicios, las series y las repeticiones.", "Por ejemplo, PIERNAS con sentadilla 4×10 y prensa 3×12. Crea todas las que quieras y cámbialas cuando te aburras."],
+    ["🏋️", "Entrena sin perder la cuenta", "Anota repeticiones y kilos serie por serie, con tu rutina o en modo libre.", "¿Te interrumpieron? Pausa y sigue después. ¿Te saltaste un ejercicio? Marca «No lo hice» y a lo que sigue."],
+    ["⏱️", "Descansa lo justo", "Un temporizador entre series te avisa cuando toca volver.", "Ajusta el tiempo, déjalo en automático y arrástralo donde no te estorbe. Se acabaron los descansos de diez minutos mirando el celular."],
+    ["🔥", "No cortes la racha", "Elige cuántos días quieres entrenar por semana y suma semanas cumplidas.", "Ves qué días entrenaste, cuántos te faltan y cuál ha sido tu mejor racha. Ojo, que engancha."],
+    ["🏆", "Rompe tus récords", "Tu mejor marca de cada ejercicio queda guardada sin que la busques.", "También calcula tu 1RM estimado: el peso máximo que podrías levantar una sola vez, según tu mejor serie."],
+    ["📈", "Mira cómo avanzas", "Tu historial completo y un resumen por músculo de la semana y del mes.", "Busca cualquier fecha y compara periodos. Cuando termina la semana o el mes, el resumen se guarda solo."],
+    ["📸", "Presume un poco", "Convierte un entrenamiento o un récord en una imagen para tus historias.", "Queda lista para Instagram o WhatsApp, con tus números y sin diseñar nada. Te lo ganaste."],
+    ["☁️", "Cambia de celular tranquilo", "Entra con tu cuenta desde cualquier dispositivo y encuentra todo ahí.", "Tus datos se cifran antes de subir a la nube, así que ni nosotros podemos leerlos. Ponle tu nombre y tu foto para que se sienta tuya."],
+  ];
+  const PLUS = [
+    ["💡", "Mi Coach", "Recuerda qué hiciste la última vez y te sugiere subir, mantener o bajar el peso."],
+    ["🤖", "Mejoras con Claude", "Una inteligencia artificial revisa tus rutinas o tu historial y te escribe un informe."],
+    ["📊", "Gráficos de progreso", "La curva de cada ejercicio y de cada grupo muscular."],
+    ["⚖️", "Peso corporal", "Regístralo cuando quieras y mira cómo cambia en el tiempo."],
+    ["⏰", "Recordatorio", "Tus días y tu hora de entrenar, también en el calendario del celular."],
+    ["📄", "PDF y Excel", "Tu historial y tus informes, listos para guardar o enviar."],
   ];
   const PASOS = [
-    { e: "👤", corto: "Perfil", titulo: "Crea tu perfil",
-      texto: "Escribe tu correo o tu número de celular y elige una contraseña. Es tu llave: con ella se cifran tus datos.",
-      tips: [["🔑", "Guarda el código de recuperación que te mostramos: sirve si olvidas la contraseña."], ["🔒", "Tus datos se guardan cifrados en tu dispositivo, no en un servidor."]],
+    { e: "👤", corto: "Cuenta", titulo: "Crea tu cuenta",
+      texto: "Escribe tu correo o tu número de celular y elige una contraseña. Con esa misma cuenta entras después desde cualquier dispositivo.",
+      tips: [["🔑", "Guarda el código de recuperación que te mostramos: te salva si olvidas la contraseña."], ["🔒", "Tus datos se cifran en tu dispositivo. Solo los abren tu contraseña o ese código."]],
       demo: `<div class="titulo-d">Entra o crea tu perfil</div><div class="falso-input">ana@correo.cl</div><span class="falso-btn">Continuar</span>` },
     { e: "📝", corto: "Rutina", titulo: "Arma tu rutina",
-      texto: "En Rutinas toca «Nueva rutina», ponle nombre y agrega ejercicios con sus series y repeticiones objetivo.",
-      tips: [["💪", "Agrupa por día: PIERNAS, PECHO Y TRÍCEPS, ESPALDA…"], ["✏️", "Puedes editarla cuando quieras."]],
-      demo: `<div class="titulo-d">Piernas</div><div class="fila"><b>Sentadilla</b><span class="chip-d">4 × 10</span></div><div class="fila"><b>Prensa</b><span class="chip-d">3 × 12</span></div><div class="fila"><b>Curl femoral</b><span class="chip-d">3 × 12</span></div>` },
+      texto: "En Rutinas toca «Nueva rutina», ponle nombre y agrega tus ejercicios con las series y repeticiones que quieres lograr.",
+      tips: [["💪", "Agrupa por día: PIERNAS, PECHO Y TRÍCEPS, ESPALDA…"], ["🏃", "El cardio también entra: se planifica en minutos."]],
+      demo: `<div class="titulo-d">Piernas</div><div class="fila"><b>Sentadilla</b><span class="chip-d">4 × 10</span></div><div class="fila"><b>Prensa</b><span class="chip-d">3 × 12</span></div><div class="fila"><b>Trotadora</b><span class="chip-d">15 min</span></div>` },
     { e: "🏋️", corto: "Entrena", titulo: "Entrena y anota",
-      texto: "En Entrenar elige tu rutina. Por cada ejercicio indica las series hechas, las repeticiones y los kilos, y toca «Guardar ejercicio».",
-      tips: [["🧩", "¿Sin rutina? Usa Entrenamiento libre y guárdalo como rutina después."], ["⏸️", "Si te interrumpen, pausa y sigue después: no se pierde nada."], ["✅", "Al terminar, guarda tu entrenamiento en el historial."]],
-      demo: `<div class="fila"><b>Sentadilla</b><span class="chip-d">Plan 4 × 10</span></div><div class="fila"><span>Serie 1 · 10 reps</span><b>60 kg</b></div><div class="fila"><span>Serie 2 · 10 reps</span><b>60 kg</b></div><div class="fila"><span>Serie 3 · 9 reps</span><b>60 kg</b></div><span class="falso-btn">Guardar ejercicio</span>` },
-    { e: "📊", corto: "Historial", titulo: "Revisa tu historial",
-      texto: "En Historial están todos tus entrenamientos ordenados por fecha. Abre cualquiera para ver cada serie que hiciste.",
-      tips: [["🔎", "Busca una fecha para ir directo a ese día."], ["📥", "Desde Perfil puedes descargar una copia de todos tus datos."]],
-      demo: `<div class="fila"><span>Lunes 9 de noviembre</span><b>Piernas</b></div><div class="fila"><span>Miércoles 11 de noviembre</span><b>Pecho</b></div><div class="fila"><span>Viernes 13 de noviembre</span><b>Espalda</b></div>` },
-    { e: "💡", corto: "Mejoras", titulo: "Aplica las mejoras",
-      texto: "Activa Mi Coach: mientras entrenas te dice qué hiciste la última vez y si te conviene subir la carga. En Mejoras puedes pedir un informe completo.",
-      tips: [["🤖", "Son sugerencias basadas en tus registros, no reemplazan a un profesional."], ["🎯", "Sube de a poco: la constancia gana."]],
+      texto: "En Entrenar elige tu rutina, anota las repeticiones y los kilos de cada serie y toca «Guardar ejercicio». El temporizador se encarga del descanso.",
+      tips: [["🧩", "¿Sin rutina? Usa el Entrenamiento libre y guárdalo como rutina después."], ["⏱️", "Arrastra el temporizador donde te acomode. Si tocas el tiempo, se achica."], ["✅", "Al terminar, guarda tu entrenamiento en el historial."]],
+      demo: `<div class="fila"><b>Sentadilla</b><span class="chip-d">Plan 4 × 10</span></div><div class="fila"><span>Serie 1 · 10 reps</span><b>60 kg</b></div><div class="fila"><span>Serie 2 · 10 reps</span><b>60 kg</b></div><div class="fila"><span>⏱️ Descanso</span><b class="d-reloj">1:30</b></div><span class="falso-btn">Guardar ejercicio</span>` },
+    { e: "🔥", corto: "Avanza", titulo: "Mira cómo avanzas",
+      texto: "En Inicio ves tu meta semanal, tu racha y el resumen por músculo. En Historial están tus récords y todos tus entrenamientos por fecha.",
+      tips: [["🏆", "Cada récord se detecta solo al guardar tu entrenamiento."], ["📸", "Toca «Compartir» y tendrás una imagen lista para tus historias."]],
+      demo: `<div class="fila"><span>Meta semanal</span><b>3 de 3 días ✓</b></div><div class="fila"><span>Racha</span><b>🔥 4 semanas</b></div><div class="fila"><span>🏆 Press banca</span><b>54 kg × 9</b></div><span class="falso-btn">Compartir</span>` },
+    { e: "💡", corto: "Mejora", titulo: "Da el siguiente paso",
+      texto: "Activa Mi Coach en Mejoras: mientras entrenas te muestra qué hiciste la última vez y te dice si conviene subir la carga.",
+      tips: [["🤖", "Son sugerencias basadas en tus registros y no reemplazan a un profesional."], ["🎯", "Sube de a poco. La constancia gana."]],
+      plus: "Mi Coach es parte de Mi Rutina Plus, con 7 días de prueba gratis.",
       demo: `<div class="consejo-d"><b>Mi Coach:</b> Última vez: 4 × 10 con 60 kg. Completaste todas las repeticiones: prueba con 62,5 kg.</div><div class="fila"><b>Sentadilla</b><span class="chip-d">62,5 kg ↑</span></div>` },
   ];
   const ENERGIA = [
-    ["😴", "Cansado", "Hoy cuenta igual: haz una rutina corta con menos carga. Moverte ya es ganar."],
-    ["🙂", "Normal", "Buen día para seguir tu plan tal cual. Anota cada serie y mira cómo sumas."],
-    ["💪", "Con ganas", "Aprovecha: si la última vez completaste todo, prueba subir un poco la carga."],
-    ["🔥", "A tope", "¡Vamos! Calienta bien antes y cuida la técnica en las series pesadas."],
+    ["😴", "Cansado", "Hoy cuenta igual. Haz una rutina corta, con menos carga, y vuelve a casa con el día sumado. ¡No te rindas!"],
+    ["🙂", "Normal", "Buen día para seguir tu plan tal cual. Anota cada serie y deja que la racha crezca."],
+    ["💪", "Con ganas", "Aprovéchalo: si la última vez completaste todo, prueba subir un poco la carga."],
+    ["🔥", "A tope", "Hoy puede caer un récord. Calienta bien antes y cuida la técnica en las series pesadas."],
+  ];
+  // Comparaciones aproximadas para el juego del 1RM (hasta cuántos kilos, con qué se compara)
+  const COMPARA = [[8, "🐈", "un gato bien regalón"], [15, "🐕", "un perro mediano"], [30, "🧳", "una maleta de viaje bien llena"], [60, "🧱", "dos sacos de cemento de 25 kilos"], [95, "🧍", "una persona adulta"], [150, "🛵", "una moto scooter"], [Infinity, "🎹", "un piano vertical"]];
+  const PREGUNTAS = [
+    ["¿Cuánto cuesta?", () => "Crear rutinas, entrenar, usar el temporizador, ver tu racha, tus récords y tu historial, y compartir es gratis." + (escritorio() ? "" : ` Mi Rutina Plus es opcional: ${Plus.precioTexto("mensual")} al mes o ${Plus.precioTexto("anual")} al año.`)],
+    ["¿Necesito internet en el gimnasio?", () => "No para entrenar: la app funciona sin conexión y sincroniza cuando vuelve la señal. Sí la necesitas para entrar por primera vez en otro dispositivo, suscribirte o pedir un informe a Claude."],
+    ["¿Quién puede ver mis datos?", () => "Tú. Se cifran en tu dispositivo con tu contraseña antes de guardarse en la nube, y nosotros no tenemos la llave. Si pides un informe a Claude, se le envían tu peso, tu altura y las rutinas o entrenamientos que elijas, nunca tu nombre ni tu correo."],
+    ["¿Me sirve si recién empiezo?", () => "Sí. Parte con dos o tres ejercicios, anota lo que haces y ve sumando. Si tienes una lesión o una condición de salud, consulta antes con un profesional."],
+    ["¿Cómo la instalo?", () => "En Android, abre mirutinaapp.cl con Chrome y toca «Descargar». En iPhone, ábrela con Safari y toca «Instalar en iPhone». En el computador puedes usarla en el navegador o instalarla desde Chrome o Edge."],
   ];
   const total = PASOS.length;
   const paso = () => Math.min(Math.max(ui.tutorialPaso || 0, 0), total - 1);
@@ -4165,7 +4229,7 @@ const Portada = (() => {
         <p class="eyebrow">Paso ${i + 1} de ${total}</p>
         <h3>${emo(p.e)}${esc(p.titulo)}</h3>
         <p class="muted">${esc(p.texto)}</p>
-        <ul>${p.tips.map(([e, t]) => `<li>${emo(e)}<span>${esc(t)}</span></li>`).join("")}</ul>
+        <ul>${[...p.tips, ...(p.plus && !escritorio() ? [["✨", p.plus]] : [])].map(([e, t]) => `<li>${emo(e)}<span>${esc(t)}</span></li>`).join("")}</ul>
       </div>
       <div class="demo" aria-hidden="true">${p.demo}</div>
     </div>`;
@@ -4182,19 +4246,19 @@ const Portada = (() => {
   <section class="row g-4 g-lg-5 align-items-center" aria-labelledby="tituloPortada">
     <div class="col-lg-7 d-flex flex-column gap-4">
       <div class="acceso-marca">${pesa("")}<div><strong>Mi <b>Rutina</b></strong><small>Tu cuaderno de entrenamiento, en el bolsillo</small></div></div>
-      <h1 id="tituloPortada">Nunca es tarde para comenzar a entrenar. <span class="acento">¡Tú puedes!</span></h1>
-      <p class="bajada">Mi Rutina es la app inteligente para gestionar tus entrenamientos con total autonomía. Nadie te dice qué hacer ni qué no: tú sigues tus propios objetivos. Crea tus rutinas, anota cada serie con sus repeticiones, anota tus pesos y revisa tu progreso mensual, semanal o diario según tu preferencia. Y si quieres un empujón extra, activa <b>Mi Coach</b>, el agente que analiza tus registros y te sugiere cómo potenciar tus ganancias.</p>
+      <h1 id="tituloPortada">Nunca es tarde para comenzar a entrenar. <span class="acento">¡No te rindas!</span></h1>
+      <p class="bajada">¿Cuánto levantaste la semana pasada? Con Mi Rutina no necesitas acordarte. Arma tus rutinas, anota cada serie y mira cómo suben tus kilos semana a semana. Entrenas con <b>total autonomía</b>: tú pones los objetivos y la app lleva la cuenta. Y cuando quieras un empujón extra, <b>Mi Coach</b> te sugiere el próximo paso.</p>
       <div class="d-flex flex-wrap gap-2">
-        <span class="sello">${emo("🔒")}Datos cifrados</span><span class="sello">${emo("📶")}Funciona sin internet</span>
-        <span class="sello">${emo("📱")}Se instala en tu celular</span><span class="sello">${emo("✨")}Gratis</span></div>
-      <div class="acciones"><button type="button" class="primario" data-action="ir-acceso">${ic("arrow")}Empezar ahora</button>
+        <span class="sello">${emo("✨")}Lo esencial es gratis</span><span class="sello">${emo("📶")}Funciona sin internet</span>
+        <span class="sello">${emo("🔒")}Datos cifrados</span><span class="sello">${emo("📱")}Android, iPhone y computador</span></div>
+      <div class="acciones"><button type="button" class="primario" data-action="ir-acceso">${ic("arrow")}Empezar gratis</button>
         <button type="button" data-action="ver-tutorial">${emo("👀")} Ver cómo se usa</button></div>
     </div>
     <div class="col-lg-5 d-flex flex-column gap-3">${formulario}${despues}</div>
   </section>
 
   <section aria-labelledby="tituloFunciones">
-    <div class="seccion-titulo"><p class="eyebrow">Qué puedes hacer</p><h2 id="tituloFunciones">Todo tu entrenamiento en un solo lugar</h2>
+    <div class="seccion-titulo"><p class="eyebrow">Gratis para todos</p><h2 id="tituloFunciones">Tú pones las ganas, la app lleva la cuenta</h2>
       <p class="muted">Toca cada tarjeta para saber más.</p></div>
     <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
       ${FUNCIONES.map(([em, t, d, x], k) => `<div class="col"><button type="button" class="funcion" data-action="funcion" data-k="${k}" aria-expanded="false">
@@ -4202,8 +4266,28 @@ const Portada = (() => {
     </div>
   </section>
 
+  <section class="juego" id="juego" aria-labelledby="tituloJuego">
+    <div class="d-flex flex-column gap-3">
+      <div class="seccion-titulo mb-0"><p class="eyebrow">Pruébalo ahora</p><h2 id="tituloJuego">¿Qué tan fuerte estás?</h2>
+        <p class="muted">Piensa en tu mejor serie de un ejercicio y mueve los controles.</p></div>
+      <div class="campo"><label for="juegoKg">Peso <b id="juegoKgTxt"></b></label><input type="range" id="juegoKg" min="5" max="200" step="2.5" value="${ui.juego ? ui.juego[0] : 40}"></div>
+      <div class="campo"><label for="juegoReps">Repeticiones <b id="juegoRepsTxt"></b></label><input type="range" id="juegoReps" min="1" max="12" step="1" value="${ui.juego ? ui.juego[1] : 10}"></div>
+    </div>
+    <div class="juego-res"><output for="juegoKg juegoReps" id="juegoRes"></output>
+      <button type="button" class="primario" data-action="ir-acceso">${ic("trofeo")}Quiero guardar mis récords</button></div>
+  </section>
+
+  <section class="mas-plus" id="masPlus" aria-labelledby="tituloPlus">
+    <div class="seccion-titulo"><p class="eyebrow">${escritorio() ? "Y además" : "Mi Rutina Plus"}</p><h2 id="tituloPlus">¿Quieres ir por más?</h2>
+      <p class="muted">Cuando anotar ya es un hábito, esto te ayuda a decidir qué sigue.</p></div>
+    <ul class="plus-grilla">${PLUS.map(([em, t, d]) => `<li>${emo(em)}<div><b>${esc(t)}</b><span>${esc(d)}</span></div></li>`).join("")}</ul>
+    ${escritorio() ? "" : `<div class="plus-precio"><div><b>${Plus.DIAS_PRUEBA} días gratis para probarlo</b>
+      <span>Después, ${Plus.precioTexto("mensual")} al mes o ${Plus.precioTexto("anual")} al año con Mercado Pago. Si cancelas antes de que termine la prueba, no se cobra nada. Hay una prueba por cuenta de Mercado Pago.</span></div>
+      <button type="button" data-action="ir-acceso">${ic("arrow")}Crear mi cuenta</button></div>`}
+  </section>
+
   <section id="tutorial" aria-labelledby="tituloTutorial">
-    <div class="seccion-titulo"><p class="eyebrow">Tutorial</p><h2 id="tituloTutorial">Aprende a usarla en 5 pasos</h2>
+    <div class="seccion-titulo"><p class="eyebrow">Tutorial</p><h2 id="tituloTutorial">De cero a tu primer récord en 5 pasos</h2>
       <p class="muted">Toca cada emoji o usa los botones para avanzar.</p></div>
     <div class="tutorial">
       <div class="pasos-emoji" role="tablist" aria-label="Pasos del tutorial">
@@ -4223,7 +4307,28 @@ const Portada = (() => {
     </div>
     <p class="respuesta" id="respuestaEnergia" aria-live="polite">${e != null ? esc(ENERGIA[e][2]) : ""}</p>
   </section>
+
+  <section class="preguntas" aria-labelledby="tituloPreguntas">
+    <div class="seccion-titulo"><p class="eyebrow">Preguntas frecuentes</p><h2 id="tituloPreguntas">Lo que todos preguntan</h2></div>
+    ${PREGUNTAS.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a())}</p></details>`).join("")}
+  </section>
+
+  <section class="cierre" aria-labelledby="tituloCierre">
+    <h2 id="tituloCierre">Tu próxima serie empieza hoy</h2>
+    <p class="muted">Crea tu cuenta, arma tu primera rutina y anota lo que levantes. El resto se va sumando solo.</p>
+    <button type="button" class="primario" data-action="ir-acceso">${ic("arrow")}Empezar gratis</button>
+  </section>
 </div>`;
+    },
+    /** Juego de la portada: 1RM estimado con la misma fórmula de los récords y una comparación. */
+    juego() {
+      const k = $("#juegoKg"), r = $("#juegoReps"); if (!k || !r) return;
+      const kgs = Number(k.value), reps = Number(r.value), rm = Records.rm(kgs, reps), [, em, que] = COMPARA.find(([hasta]) => rm <= hasta);
+      ui.juego = [kgs, reps];
+      $("#juegoKgTxt").textContent = num(kgs) + " kg"; $("#juegoRepsTxt").textContent = reps;
+      k.setAttribute("aria-valuetext", num(kgs) + " kilos"); r.setAttribute("aria-valuetext", reps + (reps === 1 ? " repetición" : " repeticiones"));
+      const antes = $("#juegoRes .emo")?.textContent;
+      $("#juegoRes").innerHTML = `${emo(em, antes && antes !== em ? "salta" : "")}<span>${reps === 1 ? "Tu máximo es" : "Podrías levantar una vez cerca de"}</span><b>${num(Math.round(rm * 10) / 10)} kg</b><span>Es como levantar ${esc(que)}.</span><small>Es una estimación, no una meta. Se llama 1RM y la app la calcula sola con tus series.</small>`;
     },
     /** Muestra un paso del tutorial actualizando solo el panel, la barra y los botones. */
     ir(i, enfocar) {
@@ -4285,15 +4390,15 @@ document.addEventListener("keydown", (e) => {
 const Tour = (() => {
   const PASOS = [
     { s: "inicio", o: ["#resumenInicio"], e: "🏠", t: "Tu inicio",
-      x: "Aquí ves tu resumen por músculo: series, repeticiones y kilos promedio, y cuál has trabajado más. Se llena solo a medida que entrenas. Usa el menú para moverte entre secciones." },
+      x: "Aquí eliges tu meta semanal, ves tu racha y el resumen por músculo de la semana y del mes. Se llena solo a medida que entrenas. Usa el menú para moverte entre secciones." },
     { s: "rutinas", o: ["[data-action=nueva-rutina]", "#formRutina", "#vista .encabezado"], e: "📝", t: "Primero, tu rutina",
       x: "Toca «Nueva rutina», ponle nombre (por ejemplo PIERNAS) y agrega ejercicios con sus series y repeticiones objetivo." },
     { s: "entrenar", o: ["#formInicioSesion", "#vista .vacio", "#vista .card"], e: "🏋️", t: "Entrena y anota",
-      x: "En el gimnasio entra aquí: toca «Comenzar entrenamiento» y elige tu rutina o el Entrenamiento libre, y anota repeticiones y kilos de cada ejercicio. Al finalizar, queda en tu Historial." },
+      x: "En el gimnasio entra aquí: toca «Comenzar entrenamiento» y elige tu rutina o el Entrenamiento libre, y anota repeticiones y kilos. El temporizador te avisa cuándo volver, y puedes arrastrarlo donde quieras. Al finalizar, todo queda en tu Historial." },
     { s: "mejoras", o: ["#vista .card"], e: "💡", t: "Mejora con Mi Coach",
-      x: "Genera un informe y activa Mi Coach: mientras entrenas te dirá qué hiciste la última vez y si te conviene subir la carga." },
+      x: () => "Genera un informe y activa Mi Coach: mientras entrenas te dirá qué hiciste la última vez y si te conviene subir la carga." + (Plus.aplica() ? " Es parte de Mi Rutina Plus." : "") },
     { s: "perfil", o: ["#formPerfil"], e: "👤", t: "Tu perfil",
-      x: "Agrega tu nombre, peso y altura (opcionales). Aquí también cambias tu contraseña, descargas tus datos e instalas la app en tu celular." },
+      x: "Ponle tu nombre y tu foto, y agrega tu peso y altura si quieres. Aquí también cambias tu contraseña, descargas tus datos e instalas la app en tu celular." },
   ];
   let i = -1, capa = null, previo = null, origen = null;
   const activo = () => i >= 0;
@@ -4306,7 +4411,7 @@ const Tour = (() => {
       <div class="tour-cab"><i class="tour-emo ${movimiento() ? "salta" : ""}" aria-hidden="true">${p.e}</i>
         <div class="tour-puntos" aria-hidden="true">${PASOS.map((_, k) => `<i class="${k === i ? "sel" : k < i ? "hecho" : ""}"></i>`).join("")}</div></div>
       <p class="eyebrow" id="tourPaso">Paso ${i + 1} de ${PASOS.length}</p>
-      <h3 id="tourTitulo">${esc(p.t)}</h3><p id="tourTexto">${esc(p.x)}</p>
+      <h3 id="tourTitulo">${esc(p.t)}</h3><p id="tourTexto">${esc(typeof p.x === "function" ? p.x() : p.x)}</p>
       <div class="tour-acciones"><button type="button" class="texto chico" data-tour="saltar">Saltar recorrido</button>
         <div>${i > 0 ? `<button type="button" class="chico" data-tour="atras">Atrás</button>` : ""}
         <button type="button" class="primario chico" data-tour="${ultimo ? "fin" : "siguiente"}">${ultimo ? "¡Empezar!" : "Siguiente"}</button></div></div>`;
@@ -4394,7 +4499,7 @@ const Tour = (() => {
 })();
 function vistaAcceso() {
   const a = ui.acceso;
-  const marca = `<div class="acceso-marca">${pesa("")}<div><strong>Mi <b>Rutina</b></strong><small>Nunca es tarde para comenzar a entrenar. ¡Tú puedes!</small></div></div>`;
+  const marca = `<div class="acceso-marca">${pesa("")}<div><strong>Mi <b>Rutina</b></strong><small>Nunca es tarde para comenzar a entrenar. ¡No te rindas!</small></div></div>`;
   const contacto = a ? esc(a.ident.valor ? (a.ident.tipo === "correo" ? a.ident.valor : formatoCelular(a.ident.valor)) : (a.ident.mascara || "")) : "";
   const usuarioOculto = a && a.ident.valor ? `<input type="text" autocomplete="username" value="${esc(a.ident.valor)}" hidden>` : "";
   const error = `<p class="error" id="errAcceso" role="alert">${esc(a?.error || "")}</p>`;
@@ -4784,7 +4889,7 @@ const acciones = {
   "descanso-mas": () => Descanso.ajustar({ seg: Math.min(600, Descanso.conf().seg + 15) }),
   "descanso-menos": () => Descanso.ajustar({ seg: Math.max(15, Descanso.conf().seg - 15) }),
   meta: (b) => { const n = Number(b.dataset.n); if (!(n >= 1 && n <= 7)) return; estado.usuario = { ...estado.usuario, meta: n }; ui.metaEditando = false; guardar(); render();
-    aviso("Meta guardada: " + n + " día" + (n > 1 ? "s" : "") + " por semana. ¡Tú puedes!"); $("#metaSemanal")?.scrollIntoView({ block: "nearest" }); },
+    aviso("Meta guardada: " + n + " día" + (n > 1 ? "s" : "") + " por semana. ¡No te rindas!"); $("#metaSemanal")?.scrollIntoView({ block: "nearest" }); },
   "meta-cambiar": () => { ui.metaEditando = true; render(); $("#metaSemanal button[aria-pressed=true]")?.focus({ preventScroll: true }); },
   "meta-cancelar": () => { ui.metaEditando = false; render(); },
   "recordatorio-calendario": async () => {
@@ -5131,6 +5236,7 @@ document.addEventListener("input", (e) => {
     if (caja) caja.innerHTML = camposPesoRep(Number(caja.dataset.serie), t.value, $$("[data-peso-rep]", caja).map((x) => x.value));
   }
   if (t.matches("#libreGrupo, #libreNombre")) consejoLibre();
+  if (t.matches("#juegoKg, #juegoReps")) Portada.juego();
 });
 async function restaurarRespaldo(archivo) {
   try {

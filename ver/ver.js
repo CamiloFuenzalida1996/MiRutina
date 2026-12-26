@@ -38,7 +38,8 @@
   const barra = '<span class="barra" aria-hidden="true"></span>';
   const cifras = (l) => `<dl class="cifras">${l.map(([v, t]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
   const varios = (n, uno, mas) => miles(n) + " " + (n === 1 ? uno : mas);
-  const crea = (t) => `<div class="accion"><a class="boton" href="/">Empezar mi registro gratis</a><p>${t}</p></div>`;
+  /** Lleva a la app con el mismo enlace: ahí se elige qué hacer con lo compartido. */
+  const usar = (enlace, boton, t) => `<div class="accion"><a class="boton" href="/#agregar=${enlace}">${boton}</a><p>${t} Es gratis.</p></div>`;
 
   const VISTAS = {
     rutina(x, enlace) {
@@ -46,24 +47,24 @@
       return { titulo: x.titulo, html: `<h1>${h(x.titulo)}</h1>
         <p class="bajada">${x.de ? `La rutina de <b>${h(x.de)}</b>. ` : ""}${x.objetivo ? `Objetivo: <b>${h(x.objetivo)}</b>. ` : ""}${varios(x.ejercicios.length, "ejercicio", "ejercicios")}${series ? " y " + varios(series, "serie", "series") : ""}.</p>${barra}
         <ol class="ejercicios">${x.ejercicios.map((e, i) => `<li><span class="n" aria-hidden="true">${i + 1}</span><span><b>${h(e.nombre)}</b><small>${h(e.grupo)}</small></span><span class="plan">${h(e.plan)}</span></li>`).join("")}</ol>
-        <div class="accion"><a class="boton" href="/#agregar=${enlace}">Guardar esta rutina</a><p>Queda en Mi Rutina para entrenar con ella y anotar tus pesos. Es gratis.</p></div>` };
+        ${usar(enlace, "Usar esta rutina", "Elige los ejercicios que quieras y entrena con ellos en Mi Rutina.")}` };
     },
-    sesion(x) {
+    sesion(x, enlace) {
       const c = [[miles(x.series), "series"], [miles(x.reps), "repeticiones"], x.kg ? [miles(x.kg), "kg levantados"] : null, x.cardio ? [num(x.cardio), "min de cardio"] : null].filter((y) => y && y[0] !== "0");
       return { titulo: "Entrenamiento", html: `<h1>Entrenamiento completado</h1>
         <p class="bajada">${x.de ? `<b>${h(x.de)}</b>, ` : ""}${x.fecha ? h(fecha(x.fecha)) : ""}</p>${cifras(c)}
         ${x.records.length ? `<div class="records"><p>${x.records.length > 1 ? "Nuevos récords" : "Nuevo récord"}</p><ul>${x.records.map((r) => `<li>${h(r.nombre)}: ${num(r.kg)} kg × ${r.reps}</li>`).join("")}</ul></div>` : ""}
         ${x.rutinas.map((r) => `<h2>${h(r.nombre)}</h2><ul class="hechos">${r.ejercicios.map((e) => `<li><b>${h(e.nombre)}</b><span>${h(e.detalle)}</span></li>`).join("")}</ul>`).join("")}
-        ${crea("Anota tus series y mira cómo suben tus pesos.")}` };
+        ${usar(enlace, "Usar este entrenamiento", "Guárdalo como rutina en Mi Rutina, entero o solo los ejercicios que quieras.")}` };
     },
-    record(x) {
+    record(x, enlace) {
       return { titulo: "Récord en " + x.titulo, html: `<h1>${h(x.titulo)}</h1>
         <p class="bajada">El récord ${x.de ? `de <b>${h(x.de)}</b>` : "personal"}${x.fecha ? ", " + h(fecha(x.fecha)) : ""}.</p>
         <svg class="disco" viewBox="-45 0 390 300" role="img" aria-label="${num(x.kg)} kilos por ${x.reps} repeticiones"><path fill="#f6f5ef" d="M-45 143h390v14H-45z"/><circle cx="150" cy="150" r="146" fill="#0a0a0a"/><circle cx="150" cy="150" r="138" fill="#ffd400"/><circle cx="150" cy="150" r="123" fill="#0a0a0a"/><circle cx="150" cy="150" r="118" fill="#ffd400"/>
           <text x="150" y="175" font-size="${num(x.kg).length > 4 ? 76 : 100}">${num(x.kg)}</text><text x="150" y="215" font-size="30">KG × ${x.reps}</text></svg>
         <section class="reto"><h2>¿Lo superas?</h2><p>Pon tu mejor serie y compárala. ${x.rm ? `Su 1RM estimado es de ${num(x.rm)} kg${x.serie ? " (" + h(x.serie) + ")" : ""}.` : ""}</p>
           <form id="reto" novalidate><label>Kilos<input id="kg" inputmode="decimal" maxlength="6" autocomplete="off"></label><label>Repeticiones<input id="reps" inputmode="numeric" maxlength="3" autocomplete="off"></label><button type="submit">Comparar</button></form><output id="fallo" for="kg reps"></output></section>
-        ${crea("La app detecta tus récords sola al guardar cada entrenamiento.")}`,
+        ${usar(enlace, "Aceptar el reto", "Queda en tu perfil de Mi Rutina y la app te avisa cuando lo superes.")}`,
       despues() {
         document.getElementById("reto").addEventListener("submit", (e) => {
           e.preventDefault();
@@ -75,13 +76,13 @@
         });
       } };
     },
-    resumen(x) {
+    resumen(x, enlace) {
       const suma = (c) => x.grupos.reduce((a, g) => a + g[c], 0), max = Math.max(1, ...x.grupos.map((g) => g.series));
       const c = [[miles(x.entrenamientos), x.entrenamientos === 1 ? "entrenamiento" : "entrenamientos"], [miles(suma("series")), "series"], [miles(suma("reps")), "repeticiones"], x.cardio.min ? [num(x.cardio.min), "min de cardio"] : null].filter((y) => y && y[0] !== "0");
       return { titulo: x.titulo, html: `<h1>${h(x.titulo)}</h1><p class="bajada">${x.de ? `Lo que entrenó <b>${h(x.de)}</b>, por músculo.` : "Lo entrenado, por músculo."}</p>${cifras(c)}
         ${x.grupos.length ? `<h2>Músculos</h2><ul class="musculos">${x.grupos.map((g) => `<li><div class="fila"><b>${h(g.grupo)}</b><span>${varios(g.series, "serie", "series")}</span></div><small>${varios(g.reps, "repetición", "repeticiones")}${g.prom ? ", " + num(g.prom) + " kg promedio" : ""}</small><i aria-hidden="true"><s data-w="${Math.round((g.series / max) * 100)}"></s></i></li>`).join("")}</ul>` : ""}
         ${x.cardio.ejercicios.length ? `<h2>Cardio</h2><ul class="hechos">${x.cardio.ejercicios.map((e) => `<li><b>${h(e.nombre)}</b><span>${num(e.min)} min${e.km ? ", " + num(e.km) + " km" : ""}</span></li>`).join("")}</ul>` : ""}
-        ${crea("Tu resumen por músculo se arma solo con cada entrenamiento.")}`,
+        ${usar(enlace, "Compararlo con lo mío", "Mira en Mi Rutina quién trabajó más cada músculo y usa su ritmo como tu meta.")}`,
       despues() { raiz.querySelectorAll("s[data-w]").forEach((s) => { s.style.width = s.dataset.w + "%"; }); } };
     },
   };

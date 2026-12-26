@@ -76,11 +76,19 @@ module.exports = async (BASE) => {
     estado.plus = { token: 'prueba', correo: '' }; almacen.perfiles[almacen.activo].nube = true;
     estado.rutinas[0].ejercicios = [{ grupo: 'PECHO', nombre: 'PRESS', series: 3, objetivo: '10' }];
     const url = Enlaces.url(await Enlaces.publicar('rutina:PC A', false));
+    // Y al revés: se pega un enlace y Java lo abre
+    window.javaApp.nube = (id, m, ruta) => { pedidos.push(m + ' ' + ruta); setTimeout(() => window.__respuestaNube(id, 200, JSON.stringify({ datos: 'mr1:n:x:y' })), 0); };
+    window.javaApp.abrirEnlace = (c, d) => JSON.stringify(c === 'q'.repeat(43) && d === 'mr1:n:x:y' ? { ok: true, texto: JSON.stringify({ v: 1, q: 'rutina', de: 'Ana', titulo: 'EMPUJE', objetivo: 'FUERZA', ejercicios: [{ grupo: 'PECHO', nombre: 'FONDOS', series: 3, objetivo: 'FALLO' }] }) } : { ok: false });
+    ui.creando = false; ir('rutinas'); render(); await new Promise((o) => setTimeout(o, 50)); const boton = !!document.querySelector('[data-action=usar-enlace]');
+    acciones['usar-enlace'](); document.querySelector('#uEnlace').value = 'https://mirutinaapp.cl/ver/#AbCdEfGh1234_-78.' + 'q'.repeat(43); document.querySelector('#mSi').click();
+    await new Promise((o) => setTimeout(o, 50)); const visto = document.querySelector('.usar-lista')?.innerText || ''; document.querySelector('#mNo')?.click();
     if (antes.nube) window.javaApp.nube = antes.nube; else delete window.javaApp.nube;
     estado.plus = antes.plus; estado.enlaces = []; delete almacen.perfiles[almacen.activo].nube; await guardar();
-    return { url, pedido: pedidos.find((x) => /enlace/.test(x)) || '' };
+    return { det: [boton, visto, pedidos.join(' | '), document.querySelector('#capaModal').innerText, document.querySelector('#capaAviso').innerText].join(' ## '), usa: boton && /FONDOS/.test(visto) && pedidos.includes('GET /api/enlace?id=AbCdEfGh1234_-78'), url, pedido: pedidos.find((x) => /enlace/.test(x)) || '' };
   });
   ok('Compartir con enlace: cifra Java y la dirección es la del sitio', enlace.url === 'https://mirutinaapp.cl/ver/#AbCdEfGh12345678.' + 'k'.repeat(43) && /^POST \/api\/enlace \{"datos":"mr1:n:/.test(enlace.pedido), enlace.pedido.slice(0, 50));
+
+  ok('En la app de escritorio se pega el enlace y Java lo abre', enlace.usa, enlace.usa ? undefined : enlace.det);
 
   // Respaldo por el puente de Java
   await p.evaluate(() => { location.hash = 'perfil'; render(); });

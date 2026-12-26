@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-ZL/xHDPEI6Gkt1U8R87X+uC1kUn7c7UN03EFBjM4DVM=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-qCC5qzSWvW/AEIRevD/45rdgyFd7YdhobORBmdS4SP4=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -146,6 +146,22 @@ body.con-descanso main{padding-bottom:calc(130px + env(safe-area-inset-bottom,0p
 @media (max-width:620px){.solo-icono span{display:none}}
 .dos-botones{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .dos-botones button{justify-content:center}
+.usar-lista{list-style:none;margin:0;padding:0;max-height:36vh;overflow:auto;border-block:1px solid var(--line)}
+.usar-lista label{display:flex;align-items:center;gap:12px;padding:9px 4px;cursor:pointer}
+.usar-lista li+li{border-top:1px solid var(--line)}
+.usar-lista input{width:20px;min-height:20px;height:20px;accent-color:var(--accent);flex:none}
+.usar-lista span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:.92rem}
+.usar-lista small{display:block;color:var(--muted);font-size:.76rem}
+.usar-lista b{font:700 1.05rem var(--display);color:var(--accent);white-space:nowrap}
+.musculos.dos{max-height:42vh;overflow:auto}
+.musculos.dos li{grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,.8fr))}
+.musculos.dos .gana{color:var(--accent)}
+.musculos.dos li{flex:none}
+.musculos.dos .cab .dato{overflow:hidden;text-overflow:ellipsis;line-height:1.7}
+.reto-fila{flex-wrap:wrap}.reto-fila .record-ej{flex:1 1 0;min-width:0}.reto-fila .record-dato{max-width:46%;min-width:0}
+#formUsar .acciones{flex-wrap:nowrap}#formUsar .acciones .primario{flex:1;justify-content:center;padding-inline:8px;letter-spacing:.02em}
+.reto-fila .progreso{flex:0 0 100%}
+.reto-linea{display:flex;align-items:center;gap:8px;font-size:.92rem;color:var(--accent)}
 .enlace-activo{display:flex;align-items:center;gap:8px}
 .enlace-activo input{flex:1;min-width:0;font-size:.82rem;color:var(--muted);text-overflow:ellipsis}
 .enlaces-lista{list-style:none;margin:8px 0 0;padding:0}
@@ -1080,7 +1096,7 @@ function EJEMPLO(usuario) {
 function normalizar(d) {
   const e = Object.assign({ usuario: null, rutinas: [], historial: [], reco: null, recoFecha: null, agente: false, borrador: null, resumenes: [] }, d);
   if (!Array.isArray(e.resumenes)) e.resumenes = [];
-  e.enlaces = Enlaces.limpios(e.enlaces);
+  e.enlaces = Enlaces.limpios(e.enlaces); e.retos = Retos.limpios(e.retos);
   if (e.usuario && "foto" in e.usuario && !fotoValida(e.usuario.foto)) delete e.usuario.foto;
   if (e.usuario) limpiarAjustes(e.usuario);
   e.historial.forEach((s) => { s.id = s.id || nuevoId(); });
@@ -1768,7 +1784,7 @@ const Respaldo = (() => {
     return { usuario: { nombre: texto(u.nombre, 40), apellido: texto(u.apellido, 40), peso: numero(u.peso, 20, 400), altura: numero(u.altura, 80, 260), foto: fotoValida(u.foto) ? u.foto : null, ...(() => { const a = limpiarAjustes({ meta: u.meta, descanso: u.descanso, recordatorio: u.recordatorio, pesos: u.pesos });
       return { meta: a.meta ?? null, descanso: a.descanso ?? null, recordatorio: a.recordatorio ?? null, pesos: a.pesos ?? null }; })() },
       rutinas, historial, reco: reco || null, recoFecha: reco ? texto(d.recoFecha, 30) || null : null, agente: !!reco && d.agente === true, borrador,
-      resumenes: lista(d.resumenes, 600).map((r) => Resumen.limpio(r)).filter(Boolean) };
+      resumenes: lista(d.resumenes, 600).map((r) => Resumen.limpio(r)).filter(Boolean), retos: Array.isArray(d.retos) ? Retos.limpios(d.retos) : null };
   }
   async function descifrar(clave, o) {
     try {
@@ -2542,6 +2558,7 @@ function formEjercicio(r, e) {
   return `<form class="card ejercicio-form" id="formEjercicio" data-rutina="${esc(r.nombre)}" data-clave="${esc(Ej.clave(e))}" data-objetivo="${objetivo}" novalidate>
     <div class="card-head"><div><p class="eyebrow">${esc(e.grupo)}</p><h2>${esc(e.nombre)}</h2></div><span class="chip plan">Plan ${esc(Ej.plan(e))}</span></div>
     ${coachActivo() ? `<div class="consejo">${ic("bulb")}<div><b>Mi Coach:</b> ${sug ? esc("Última vez: " + sug.ultimo + ". " + sug.accion) : "Primera vez que registras este ejercicio: anota una carga de referencia."}</div></div>` : ""}
+    ${Retos.linea(e.nombre)}
     <div class="campo"><span class="etq" id="lblSeries">Series completadas</span>
       <div class="stepper" role="group" aria-labelledby="lblSeries"><button type="button" data-action="series-menos" aria-label="Una serie menos">−</button>
       <output id="seriesOut">${e.series}</output><button type="button" data-action="series-mas" aria-label="Una serie más">+</button></div></div>
@@ -2591,7 +2608,8 @@ function vistaRutinas() {
       ${htmlPlan(r)}<p class="ayuda">${r.ejercicios.length} ejercicio(s) · ${r.ejercicios.reduce((a, e) => a + e.series, 0)} series${r.ejercicios.some(esCardio) ? " y " + num(r.ejercicios.filter(esCardio).reduce((a, e) => a + e.minutos, 0)) + " min de cardio" : ""} por sesión. El peso se registra al entrenar.</p></div>`).join("")
     : (ui.creando ? "" : vacio("Aún no tienes rutinas", "Una rutina agrupa tus ejercicios con sus series y repeticiones objetivo.", `<button class="primario" data-action="nueva-rutina">${ic("plus")}Crear mi rutina</button>`));
   return `<div class="encabezado"><div><p class="eyebrow">${estado.rutinas.length} rutina(s)</p><h1>Mis rutinas</h1></div>
-    ${ui.creando ? "" : `<button class="primario" data-action="nueva-rutina">${ic("plus")}Nueva rutina</button>`}</div>${form}${lista}`;
+    ${ui.creando ? "" : `<button class="primario" data-action="nueva-rutina">${ic("plus")}Nueva rutina</button>`}</div>${form}${lista}
+    ${Nube.disponible() && !ui.creando ? `<div style="text-align:center"><button class="texto chico" data-action="usar-enlace">Usar algo que me compartieron</button></div>` : ""}`;
 }
 function formRutina() {
   const d = ui.nuevaRutina;
@@ -2712,7 +2730,7 @@ const Progreso = {
 };
 function vistaHistorial() {
   const h = estado.historial;
-  if (!h.length) return `<div class="encabezado"><div><h1>Historial</h1></div></div>` + Resumen.guardados() + vacio("Sin entrenamientos todavía", "Cuando guardes un entrenamiento aparecerá aquí con sus tablas y estadísticas.", `<button class="primario" data-action="ir" data-a="entrenar">${ic("play")}Comenzar entrenamiento</button>`);
+  if (!h.length) return `<div class="encabezado"><div><h1>Historial</h1></div></div>` + Retos.html() + Resumen.guardados() + vacio("Sin entrenamientos todavía", "Cuando guardes un entrenamiento aparecerá aquí con sus tablas y estadísticas.", `<button class="primario" data-action="ir" data-a="entrenar">${ic("play")}Comenzar entrenamiento</button>`);
   const filtrada = ordenar(h).reverse().filter((s) => !ui.filtroFecha || s.fecha === ui.filtroFecha);
   const lista = filtrada.slice(0, ui.verHistorial);
   return `<div class="encabezado"><div><p class="eyebrow">${h.length} entrenamiento(s)</p><h1>Historial</h1></div></div>
@@ -2723,6 +2741,7 @@ function vistaHistorial() {
     <div class="cifra"><b>${miles(h.reduce((a, s) => a + Ses.vol(s), 0))}</b><span>Volumen (kg)</span></div>
   </div>
   ${Progreso.html(h)}
+  ${Retos.html()}
   ${Records.html(h)}
   ${Graficos.html(h)}
   ${PesoCorporal.html()}
@@ -3301,7 +3320,7 @@ const Compartir = {
       <div class="dos-botones"><button type="button" id="mSi" class="${conEnlace ? "" : "primario"}">${ic(movil ? "compartir" : "descarga")}${movil ? "Compartir imagen" : "Descargar imagen"}</button>
         ${conEnlace ? `<button type="button" id="mEnlace" class="primario">${ic(envia ? "compartir" : "copy")}${envia ? "Compartir enlace" : "Copiar enlace"}</button>` : ""}</div>
       <div id="enlaceActivo"></div><p class="error" id="errCompartir" role="alert"></p>
-      <p class="ayuda" style="margin:0">${conEnlace ? "El enlace se abre en cualquier navegador, sin instalar nada" + (it.q === "rutina" ? ", y permite guardar la rutina." : ".") : "Súbela a tus historias de Instagram, a WhatsApp o donde quieras."}</p>
+      <p class="ayuda" style="margin:0">${conEnlace ? "El enlace se abre en cualquier navegador, sin instalar nada" + (it.q === "rutina" ? ", y permite usarla en su app." : ", y permite usarlo en su app.") : "Súbela a tus historias de Instagram, a WhatsApp o donde quieras."}</p>
       <div class="acciones" style="justify-content:flex-end"><button type="button" id="mNo">Cerrar</button></div></div></div>`;
     const caja = capa.firstElementChild, vigente = () => capa.firstElementChild === caja, err = $("#errCompartir");
     const tecla = (e) => { if (e.key === "Escape") cerrar(); };
@@ -3381,6 +3400,7 @@ const Enlaces = (() => {
       const nuevos = Records.nuevos(d, Records.calcular(estado.historial.filter((h) => h.id !== d.id && h.fecha < d.fecha)));
       return { ...base, titulo: "Entrenamiento", fecha: d.fecha, series: Ses.series(d), reps: Ses.reps(d), kg: Math.round(Ses.vol(d)), cardio: Ses.cardio(d), records: nuevos.map((r) => ({ nombre: r.nombre, kg: r.kg, reps: r.reps })),
         rutinas: [...Ses.porRutina(d)].map(([n, regs]) => ({ nombre: nombreDe(d, n), ejercicios: regs.filter(Reg.hecho).map((r) => ({ nombre: r.ej.nombre,
+          ...(r.cardio ? { tipo: "cardio", minutos: r.cardio.min } : { grupo: r.ej.grupo, series: r.series, objetivo: r.ej.objetivo || objetivoDesde(r.reps) }),
           detalle: r.cardio ? Cardio.texto(r.cardio) : r.reps.replace(/,/g, " / ") + " reps" + (Reg.pesoMax(r) > 0 ? " · " + Reg.kgTexto(r, " / ") + " kg" : "") })) })).filter((x) => x.ejercicios.length) };
     }
     return { ...base, titulo: tituloResumen(d), tipo: d.tipo, entrenamientos: d.entrenamientos, grupos: d.grupos.filter((g) => g.series).map((g) => ({ grupo: g.grupo, series: g.series, reps: g.reps, prom: g.prom })),
@@ -3441,7 +3461,9 @@ const Enlaces = (() => {
     },
     /** Abre un enlace y devuelve su contenido (sin revisar). */
     async abrir(id, clave) {
-      const { datos } = await Nube.http("GET", "/api/enlace?id=" + id), [, z, iv, ct] = String(datos).split(":");
+      const { datos } = await Nube.http("GET", "/api/enlace?id=" + id);
+      if (window.javaApp && window.javaApp.abrirEnlace) { const r = JSON.parse(String(window.javaApp.abrirEnlace(clave, String(datos)))); if (!r.ok) throw new Error("clave"); return JSON.parse(r.texto); }
+      const [, z, iv, ct] = String(datos).split(":");
       let bytes = await crypto.subtle.decrypt({ name: "AES-GCM", iv: deb64(iv) }, await crypto.subtle.importKey("raw", deb64u(clave), "AES-GCM", false, ["decrypt"]), deb64(ct));
       if (z === "z") bytes = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
       return JSON.parse(new TextDecoder().decode(bytes));
@@ -3449,42 +3471,157 @@ const Enlaces = (() => {
   };
 })();
 // ---------------------------------------------------------------------
-// AGREGAR UNA RUTINA COMPARTIDA: la página del enlace manda a la app con «#agregar=…». Si no hay sesión, espera a que
-// la persona entre o cree su cuenta. Lo que trae el enlace lo escribió otra persona: pasa por la misma limpieza que un respaldo.
+// RETOS: un récord que te compartieron y aceptaste superar. Se compara con tu mejor 1RM estimado de ese ejercicio.
+// estado.retos = [{ id, ejercicio, grupo, kg, reps, rm, de, creado }]
+// ---------------------------------------------------------------------
+const Retos = {
+  limpios(l) {
+    const t = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f<>|]/g, " ").replace(/\s+/g, " ").trim().slice(0, n), n = (v, max) => { const x = Number(v); return isFinite(x) && x > 0 && x <= max ? x : 0; };
+    return (Array.isArray(l) ? l.slice(0, 50) : []).filter((r) => r && typeof r === "object").map((r) => ({ id: typeof r.id === "string" && /^[\w-]{1,48}$/.test(r.id) ? r.id : nuevoId(), ejercicio: t(r.ejercicio, 60), grupo: t(r.grupo, 40) || "GENERAL",
+      kg: n(r.kg, 1000), reps: Math.round(n(r.reps, 1000)), rm: n(r.rm, 2000) || n(r.kg, 1000), de: t(r.de, 30), creado: t(r.creado, 10) })).filter((r) => r.ejercicio && r.kg && r.reps);
+  },
+  /** Cuánto falta (positivo) o sobra (negativo) en kg de 1RM estimado. null si aún no lo entrenas con peso. */
+  falta(ejercicio, rm, recs = Records.calcular(estado.historial)) { const m = recs.get(String(ejercicio).toUpperCase()); if (!m) return null; const mio = Math.round(m.rm * 10) / 10; return { mio, dif: Math.round((rm - mio) * 10) / 10 }; },
+  superado(r, recs) { const f = this.falta(r.ejercicio, r.rm, recs); return Boolean(f && f.dif < 0); },
+  html() {
+    const l = (estado && estado.retos) || []; if (!l.length) return "";
+    const recs = Records.calcular(estado.historial);
+    return `<div class="card" id="retos"><div><p class="eyebrow con-ic">${ic("trofeo")}Retos</p><h3>Récords por superar</h3></div><ul class="records-lista">${l.map((r) => {
+      const f = this.falta(r.ejercicio, r.rm, recs), ok = f && f.dif < 0;
+      return `<li class="record-fila reto-fila"><div class="record-ej"><b>${esc(r.ejercicio)}</b>${ok ? '<span class="chip nuevo">Superado</span>' : ""}<small>${r.de ? "Reto de " + esc(r.de) : "Reto compartido"}</small></div>
+        <div class="record-dato"><b>${num(r.kg)} kg × ${r.reps}</b><small>${!f ? "Aún no lo entrenas con peso" : ok ? "Lo pasaste por " + num(-f.dif) + " kg de 1RM" : f.dif === 0 ? "Van empatados" : "Te faltan " + num(f.dif) + " kg de 1RM"}</small></div>
+        <button type="button" class="texto chico compartir-rec" data-action="quitar-reto" data-id="${esc(r.id)}" aria-label="Quitar el reto de ${esc(r.ejercicio)}">${ic("x")}</button>
+        <div class="progreso" aria-hidden="true"><i style="width:${f ? Math.min(100, Math.max(3, (f.mio / r.rm) * 100)) : 0}%"></i></div></li>`; }).join("")}</ul></div>`;
+  },
+  /** Al entrenar ese ejercicio: una línea que recuerda el reto. */
+  linea(ejercicio) {
+    const recs = Records.calcular(estado.historial), r = ((estado && estado.retos) || []).find((x) => x.ejercicio.toUpperCase() === String(ejercicio).toUpperCase() && !this.superado(x, recs));
+    return r ? `<p class="reto-linea">${ic("trofeo")}<span>Reto${r.de ? " de " + esc(r.de) : ""}: supera <b>${num(r.kg)} kg × ${r.reps}</b></span></p>` : "";
+  },
+};
+// ---------------------------------------------------------------------
+// USAR LO QUE TE COMPARTIERON: la página del enlace manda a la app con «#agregar=…» (o se pega el enlace en Mis rutinas).
+// - Rutina o entrenamiento: eliges los ejercicios y van a una rutina nueva o a una tuya.
+// - Récord: queda como reto en tu perfil.   - Resumen: se compara con el tuyo y puedes tomar su ritmo como meta semanal.
+// Si no hay sesión, espera a que la persona entre o cree su cuenta. Lo que trae el enlace lo escribió otra persona:
+// pasa por la misma limpieza que un respaldo.
 // ---------------------------------------------------------------------
 const Agregar = (() => {
-  const LUGAR = "mirutina-agregar"; let pend = null, ocupado = false;
+  const LUGAR = "mirutina-agregar", FORMA = /([\w-]{16})\.([\w-]{43})(?![\w-])/; let pend = null, ocupado = false, espera = 0;
   try { pend = sessionStorage.getItem(LUGAR); } catch (e) { /* sin almacenamiento */ }
-  const valida = (t) => /^([\w-]{16})\.([\w-]{43})$/.exec(t || "");
   const soltar = () => { pend = null; try { sessionStorage.removeItem(LUGAR); } catch (e) { /* nada */ } };
+  function poner(t) { const m = FORMA.exec(t || ""); if (!m) return false; pend = m[1] + "." + m[2]; espera = 0; try { sessionStorage.setItem(LUGAR, pend); } catch (e) { /* dura mientras la página siga abierta */ } return true; }
   function tomar() {
-    const m = /^#agregar=(.+)$/.exec(location.hash); if (!m) return;
-    history.replaceState(null, "", location.pathname + location.search);
-    if (!valida(m[1])) return;
-    pend = m[1]; try { sessionStorage.setItem(LUGAR, pend); } catch (e) { /* dura mientras la página siga abierta */ }
+    if (!/^#agregar=/.test(location.hash)) return;
+    const t = location.hash; history.replaceState(null, "", location.pathname + location.search); poner(t);
   }
+  const corto = (v, n) => Respaldo.sanear({ rutinas: [{ nombre: String(v ?? "").slice(0, n) || "-", ejercicios: [] }] }).rutinas[0].nombre; // misma limpieza de textos
+  const de = (x) => { const t = corto(x.de, 30); return t === "-" ? "" : t; };
+  const libreNombre = (n) => { const base = n.slice(0, 36).trim(); let y = base; for (let i = 2; buscarRutina(y) || y.toUpperCase() === LIBRE; i++) y = base + " " + i; return y; };
+  /** Rutina o entrenamiento → { nombre, objetivo, ejercicios } limpio y sin repetidos. */
   function rutina(x) {
-    const r = x && x.q === "rutina" ? Respaldo.sanear({ rutinas: [{ nombre: x.titulo, objetivo: x.objetivo, ejercicios: x.ejercicios }] }).rutinas[0] : null; if (!r) return null;
-    const vistos = new Set(); r.ejercicios = r.ejercicios.filter((e) => !vistos.has(Ej.clave(e)) && vistos.add(Ej.clave(e))); if (!r.ejercicios.length) return null;
-    const base = r.nombre.slice(0, 36).trim(); r.nombre = base; r.objetivo = r.objetivo || "GENERAL";
-    for (let n = 2; buscarRutina(r.nombre) || r.nombre.toUpperCase() === LIBRE; n++) r.nombre = base + " " + n;
-    return r;
+    const grupos = x.q === "sesion" ? (Array.isArray(x.rutinas) ? x.rutinas : []) : [], uno = grupos.length === 1 && String(grupos[0].nombre).toUpperCase() !== LIBRE;
+    const ejercicios = x.q === "rutina" ? x.ejercicios : grupos.flatMap((g) => (g && Array.isArray(g.ejercicios) ? g.ejercicios : [])).filter((e) => e && typeof e === "object").map((e) => {
+      const reps = /^([\d /]+) reps/.exec(e.detalle || ""); // enlaces creados antes de esta versión: solo traían el texto
+      return e.series || e.tipo ? e : reps ? { ...e, series: reps[1].split("/").length, objetivo: objetivoDesde(reps[1].replace(/ \/ /g, ",")) } : { ...e, tipo: "cardio", minutos: parseFloat(String(e.detalle).replace(",", ".")) }; });
+    const nombre = x.q === "rutina" ? x.titulo : uno ? grupos[0].nombre : "Entrenamiento " + (de(x) ? "de " + de(x) : "compartido");
+    const y = Respaldo.sanear({ rutinas: [{ nombre, objetivo: x.objetivo, ejercicios }] }).rutinas[0]; if (!y) return null;
+    const vistos = new Set(); y.ejercicios = y.ejercicios.filter((e) => !vistos.has(Ej.clave(e)) && vistos.add(Ej.clave(e)));
+    return y.ejercicios.length ? { ...y, objetivo: y.objetivo || "GENERAL" } : null;
+  }
+  /** Ventana con formulario. «alEnviar» devuelve el resultado o lanza un error, que se muestra sin cerrarla. */
+  function ventana(titulo, cuerpo, boton, alEnviar, preparar) {
+    return new Promise((resolver) => {
+      const capa = $("#capaModal");
+      capa.innerHTML = `<div class="velo" role="dialog" aria-modal="true" aria-labelledby="modalTit"><form class="modal" id="formUsar" novalidate><h3 id="modalTit">${titulo}</h3>${cuerpo}
+        <p class="error" id="errUsar" role="alert"></p><div class="acciones" style="justify-content:flex-end"><button type="button" id="mNo">${boton ? "Cancelar" : "Cerrar"}</button>${boton ? `<button type="submit" id="mSi" class="primario">${boton}</button>` : ""}</div></form></div>`;
+      const velo = capa.firstElementChild, tecla = (e) => { if (e.key === "Escape") cerrar(null); };
+      const cerrar = (v) => { if (capa.firstElementChild === velo) capa.innerHTML = ""; document.removeEventListener("keydown", tecla); resolver(v); };
+      document.addEventListener("keydown", tecla); $("#mNo").onclick = () => cerrar(null); velo.onclick = (e) => { if (e.target === velo) cerrar(null); };
+      $("#formUsar").onsubmit = (e) => { e.preventDefault(); e.stopPropagation(); if (!boton) return; try { cerrar(alEnviar()); } catch (x) { $("#errUsar").textContent = x.message; } };
+      if (preparar) preparar();
+      $(boton ? "#mSi" : "#mNo").focus({ preventScroll: true });
+    });
+  }
+  const opciones = (l) => l.map((r, i) => `<option value="${i}">${esc(r.nombre)}</option>`).join("");
+  function sumar(r, nuevos) { const ya = new Set(r.ejercicios.map(Ej.clave)), van = nuevos.filter((e) => !ya.has(Ej.clave(e))); r.ejercicios.push(...van); return van.length; }
+  async function usarRutina(x) {
+    const y = rutina(x); if (!y) return aviso("Ese enlace no trae ejercicios que se puedan guardar.");
+    const quien = de(x), marcados = () => [...document.querySelectorAll("#formUsar [data-i]")].filter((c) => c.checked).map((c) => y.ejercicios[Number(c.dataset.i)]);
+    const hecho = await ventana(x.q === "rutina" ? "Usar esta rutina" : "Usar este entrenamiento",
+      `<p class="muted">${quien ? "De " + esc(quien) + ". " : ""}Elige los ejercicios y dónde guardarlos. Los pesos los pones tú al entrenar.</p>
+      <ul class="usar-lista">${y.ejercicios.map((e, i) => `<li><label><input type="checkbox" data-i="${i}" checked><span>${esc(e.nombre)}<small>${esc(e.grupo)}</small></span><b>${esc(Ej.plan(e))}</b></label></li>`).join("")}</ul>
+      ${estado.rutinas.length ? `<div class="campo"><label for="uDonde">Guardar en</label><select id="uDonde"><option value="">Una rutina nueva</option>${opciones(estado.rutinas)}</select></div>` : ""}
+      <div class="campo" id="uNuevo"><label for="uNombre">Nombre de la rutina</label><input id="uNombre" maxlength="40" value="${esc(libreNombre(y.nombre))}"></div>`, "Agregar",
+      () => {
+        const l = marcados(); if (!l.length) fallo("Elige al menos un ejercicio.");
+        const donde = $("#uDonde") ? $("#uDonde").value : "";
+        if (donde !== "") { const r = estado.rutinas[Number(donde)], n = sumar(r, l); if (!n) fallo("Esos ejercicios ya están en " + r.nombre + "."); return { i: Number(donde), texto: n + (n === 1 ? " ejercicio agregado a " : " ejercicios agregados a ") + r.nombre + "." }; }
+        const nombre = V.texto($("#uNombre").value, "El nombre de la rutina", 40);
+        if (nombre.toUpperCase() === LIBRE) fallo('"Entrenamiento libre" es un nombre reservado de la app; elige otro.');
+        if (buscarRutina(nombre)) fallo('Ya existe una rutina llamada "' + nombre + '".');
+        estado.rutinas.push({ nombre, objetivo: y.objetivo, ejercicios: l }); return { i: estado.rutinas.length - 1, texto: "Rutina " + nombre + " lista para entrenar." };
+      },
+      () => {
+        const poner = () => { const n = marcados().length; $("#mSi").textContent = "Agregar " + n + (n === 1 ? " ejercicio" : " ejercicios"); $("#uNuevo").hidden = Boolean($("#uDonde") && $("#uDonde").value !== ""); };
+        $("#formUsar").addEventListener("change", poner); poner();
+      });
+    if (!hecho || !estado) return;
+    await guardar(); ir("rutinas"); aviso(hecho.texto); setTimeout(() => $("#rutina-" + hecho.i)?.scrollIntoView({ block: "center" }), 80);
+  }
+  async function usarRecord(x) {
+    const base = Retos.limpios([{ ejercicio: x.titulo, grupo: x.grupo, kg: x.kg, reps: x.reps, rm: x.rm, de: x.de, creado: hoy() }])[0]; if (!base) return aviso("Ese enlace no trae un récord que se pueda usar.");
+    const recs = Records.calcular(estado.historial), mios = new Map([...recs.values()].map((m) => [m.nombre.toUpperCase(), m.nombre]));
+    for (const r of estado.rutinas) for (const e of r.ejercicios) if (!esCardio(e) && !mios.has(e.nombre.toUpperCase())) mios.set(e.nombre.toUpperCase(), e.nombre);
+    const mismo = mios.get(base.ejercicio.toUpperCase()); mios.delete(base.ejercicio.toUpperCase());
+    const nombres = [mismo || base.ejercicio, ...[...mios.values()].sort((a, b) => a.localeCompare(b))], elegido = () => ($("#uEjercicio") ? $("#uEjercicio").value : nombres[0]);
+    const hecho = await ventana("¿Aceptas el reto?", `<p class="muted">El récord${base.de ? " de <b>" + esc(base.de) + "</b>" : ""} en <b>${esc(base.ejercicio)}</b>: ${num(base.kg)} kg × ${base.reps}${base.reps > 1 ? " (1RM estimado: " + num(base.rm) + " kg)" : ""}.</p>
+      ${nombres.length > 1 ? `<div class="campo"><label for="uEjercicio">Se compara con mi ejercicio</label><select id="uEjercicio">${nombres.map((n) => `<option>${esc(n)}</option>`).join("")}</select></div>` : ""}
+      <p id="uFalta" aria-live="polite"></p>
+      ${estado.rutinas.length ? `<div class="campo"><label for="uDonde">Sumarlo a una rutina (opcional)</label><select id="uDonde"><option value="">No, solo el reto</option>${opciones(estado.rutinas)}</select></div>` : ""}`, "Aceptar el reto",
+      () => {
+        const ejercicio = elegido(), donde = $("#uDonde") ? $("#uDonde").value : "";
+        estado.retos = [...estado.retos.filter((r) => !(r.ejercicio.toUpperCase() === ejercicio.toUpperCase() && r.de === base.de)), { ...base, ejercicio }].slice(-50);
+        const n = donde !== "" ? sumar(estado.rutinas[Number(donde)], [{ grupo: base.grupo, nombre: ejercicio, series: 3, objetivo: String(Math.min(100, base.reps)) }]) : 0;
+        return { texto: "Reto aceptado: " + ejercicio + (n ? ", y quedó en " + estado.rutinas[Number(donde)].nombre : "") + ". ¡No te rindas!" };
+      },
+      () => {
+        const poner = () => { const f = Retos.falta(elegido(), base.rm, recs); $("#uFalta").textContent = !f ? "Aún no tienes registros con peso de este ejercicio." : f.dif > 0 ? "Tu mejor 1RM estimado: " + num(f.mio) + " kg. Te faltan " + num(f.dif) + " kg." : f.dif === 0 ? "Tu mejor 1RM estimado es el mismo: van empatados." : "Tu mejor 1RM estimado: " + num(f.mio) + " kg. ¡Ya lo superas por " + num(-f.dif) + " kg!"; };
+        $("#formUsar").addEventListener("change", poner); poner();
+      });
+    if (!hecho || !estado) return;
+    await guardar(); ir("historial"); aviso(hecho.texto); setTimeout(() => $("#retos")?.scrollIntoView({ block: "center" }), 80);
+  }
+  async function usarResumen(x) {
+    const tipo = ["semana", "mes"].includes(x.tipo) ? x.tipo : "todo", mio = Resumen.calcular(tipo), quien = de(x) || "Suyo";
+    const n = (v) => { const y = Math.round(Number(v)); return y > 0 && y < 1e6 ? y : 0; }, suyos = new Map(); for (const g of (Array.isArray(x.grupos) ? x.grupos.slice(0, 60) : [])) if (g && typeof g === "object") suyos.set(corto(g.grupo, 40).toUpperCase(), n(g.series));
+    const mios = new Map(mio.grupos.map((g) => [g.grupo, g.series])), todos = [...new Set([...suyos.keys(), ...mios.keys()])].filter((g) => suyos.get(g) || mios.get(g)).sort((a, b) => (suyos.get(b) || 0) - (suyos.get(a) || 0));
+    const veces = n(x.entrenamientos), dias = !veces || tipo === "todo" ? 0 : Math.min(7, Math.max(1, Math.round(tipo === "mes" ? veces / 4.35 : veces))), ofrecer = dias && dias !== Meta.meta();
+    const fila = (t, a, b) => `<li><span class="nom">${esc(t)}</span><span class="dato ${a > b ? "gana" : ""}">${miles(a)}</span><span class="dato ${b > a ? "gana" : ""}">${miles(b)}</span></li>`;
+    const hecho = await ventana("Su ritmo y el tuyo", `<p class="muted">${tipo === "todo" ? "Todo lo entrenado, comparado con lo tuyo" : esc(corto(x.titulo, 80)) + ", comparado con tu " + tipo + " actual"}. Series por músculo.</p>
+      <ul class="musculos dos" tabindex="0" aria-label="Comparación por músculo"><li class="cab"><span></span><span class="dato">${esc(quien)}</span><span class="dato">Tú</span></li>${fila("Entrenos", veces, mio.entrenamientos)}${todos.map((g) => fila(g, suyos.get(g) || 0, mios.get(g) || 0)).join("")}</ul>
+      ${ofrecer ? `<p class="ayuda" style="margin:0">Entrena ${tipo === "mes" ? "unos " : ""}${dias} ${dias === 1 ? "día" : "días"} por semana. Puedes ponerlo como tu meta.</p>` : ""}`, ofrecer ? "Usar como mi meta" : "", () => { estado.usuario = { ...estado.usuario, meta: dias }; return true; });
+    if (!hecho || !estado) return;
+    ui.metaEditando = false; await guardar(); ir("inicio"); aviso("Tu meta ahora es de " + dias + (dias === 1 ? " día" : " días") + " por semana. ¡No te rindas!"); setTimeout(() => $("#metaSemanal")?.scrollIntoView({ block: "center" }), 80);
   }
   async function revisar() {
-    if (!pend || !estado || ocupado) return;
+    if (!pend || !estado || ocupado || Date.now() < espera) return;
     if (document.querySelector("#capaModal .velo, .tour, .aviso-sesion, [data-tour=saltar]") || ui.creando) { setTimeout(revisar, 1500); return; } // espera a que se cierre lo que esté abierto
-    ocupado = true; const m = valida(pend);
+    ocupado = true; const [id, clave] = pend.split(".");
     try {
-      const r = m && rutina(await Enlaces.abrir(m[1], m[2]).catch((e) => { if (e.status) throw e; if (/conexión/.test(e.message)) throw e; return null; }));
-      soltar();
-      if (!r) { aviso("Ese enlace no trae una rutina que se pueda guardar."); return; }
-      const series = r.ejercicios.reduce((a, e) => a + e.series, 0);
-      if (!(await confirmar({ titulo: "¿Agregar la rutina " + r.nombre + "?", texto: "Trae " + r.ejercicios.length + " ejercicio(s)" + (series ? " y " + series + " series" : "") + ". Quedará en Mis rutinas y podrás cambiarla cuando quieras.", ok: "Agregar rutina" })) || !estado) return;
-      estado.rutinas.push(r); await guardar(); ir("rutinas"); aviso("Rutina " + r.nombre + " agregada.");
-      setTimeout(() => $("#rutina-" + (estado ? estado.rutinas.length - 1 : 0))?.scrollIntoView({ block: "center" }), 80);
-    } catch (e) { if (e.status) soltar(); aviso(e.message); } finally { ocupado = false; }
+      const x = await Enlaces.abrir(id, clave).catch((e) => { if (e.status || /conexión/.test(e.message)) throw e; return null; });
+      soltar(); if (!estado) return;
+      const usar = x && typeof x === "object" && { rutina: usarRutina, sesion: usarRutina, record: usarRecord, resumen: usarResumen }[x.q];
+      if (usar) await usar(x); else aviso("No pudimos leer ese enlace: puede que esté cortado. Pide que te lo envíen de nuevo.");
+    } catch (e) { if (e.status) soltar(); else espera = Date.now() + 20000; aviso(e.message); } finally { ocupado = false; }
   }
-  return { tomar, revisar, pendiente: () => Boolean(pend) };
+  /** Para la app instalada en iPhone y la de escritorio, donde los enlaces se abren en el navegador: se pega aquí. */
+  async function pegar() {
+    const listo = await ventana("Usar algo que me compartieron", `<p class="muted">Pega el enlace que te enviaron: una rutina, un entrenamiento, un récord o un resumen.</p><div class="campo"><label for="uEnlace">Enlace</label><input id="uEnlace" autocomplete="off" spellcheck="false" placeholder="mirutinaapp.cl/ver/…"></div>`, "Abrir",
+      () => { if (!poner($("#uEnlace").value)) fallo("Ese enlace no está completo. Cópialo entero, con todo lo que va después de «#»."); return true; });
+    if (listo) revisar();
+  }
+  return { tomar, revisar, pegar, pendiente: () => Boolean(pend), _rutina: rutina };
 })();
 
 const Records = {
@@ -4145,13 +4282,13 @@ const Sync = (() => {
   const cfg = () => (estado && estado.sync) || null;
   function datosDe(e) {
     const u = {}; Object.entries(e.usuario || {}).forEach(([k, v]) => { if (!CONTACTO.includes(k)) u[k] = v === undefined || v === "" ? null : v; });
-    return { usuario: u, rutinas: e.rutinas || [], historial: e.historial || [], resumenes: e.resumenes || [], enlaces: e.enlaces || [],
+    return { usuario: u, rutinas: e.rutinas || [], historial: e.historial || [], resumenes: e.resumenes || [], enlaces: e.enlaces || [], retos: e.retos || [],
       coach: { reco: e.reco || null, recoFecha: e.recoFecha || null, agente: !!e.agente } };
   }
   function aplicar(d) {
     const contacto = {}; CONTACTO.forEach((k) => { if (estado.usuario && estado.usuario[k]) contacto[k] = estado.usuario[k]; });
     estado.usuario = { ...d.usuario, ...contacto };
-    estado.rutinas = d.rutinas; estado.historial = d.historial; estado.resumenes = d.resumenes; estado.enlaces = d.enlaces || estado.enlaces;
+    estado.rutinas = d.rutinas; estado.historial = d.historial; estado.resumenes = d.resumenes; estado.enlaces = d.enlaces || estado.enlaces; estado.retos = d.retos || estado.retos;
     estado.reco = d.coach.reco; estado.recoFecha = d.coach.recoFecha; estado.agente = d.coach.agente;
     estado = normalizar(estado);
     if (ui.rutinaActiva && ui.rutinaActiva !== LIBRE && !buscarRutina(ui.rutinaActiva)) ui.rutinaActiva = null;
@@ -4184,7 +4321,8 @@ const Sync = (() => {
       rutinas: lista(hay && bb.rutinas, l.rutinas, r.rutinas, (x) => String(x.nombre || "").toUpperCase()),
       historial: lista(hay && bb.historial, l.historial, r.historial, (x) => x.id),
       resumenes: lista(hay && bb.resumenes, l.resumenes, r.resumenes, (x) => x.id || canon(x)),
-      // Un dispositivo con una versión anterior no conoce los enlaces y sube la copia sin ellos: no es que los haya borrado.
+      // Un dispositivo con una versión anterior no conoce los enlaces ni los retos y sube la copia sin ellos: no es que los haya borrado.
+      retos: r.retos ? lista(hay && bb.retos, l.retos || [], r.retos, (x) => x.id) : l.retos || [],
       enlaces: r.enlaces ? lista(hay && bb.enlaces, l.enlaces || [], r.enlaces, (x) => x.id) : l.enlaces || [],
       coach: tres(bb.coach, l.coach, r.coach, hay) };
   }
@@ -4886,7 +5024,7 @@ function vistaAcceso() {
   let cuerpo;
   if (!a) {
     cuerpo = `<form class="card acceso-card" id="formAcceso" novalidate><p class="eyebrow">Acceso</p><h2>Entra o crea tu perfil</h2>
-        ${Agregar.pendiente() ? `<p><b>Apenas entres, agregamos la rutina que te compartieron.</b></p>` : ""}
+        ${Agregar.pendiente() ? `<p><b>Apenas entres, abrimos lo que te compartieron.</b></p>` : ""}
         <div class="campo"><label for="acceso">Correo o número de celular</label>
           <input id="acceso" autocomplete="username" inputmode="email" placeholder="nombre@correo.cl  ·  9 1234 5678" maxlength="120" value="${esc(ui.ultimoAcceso || "")}"></div>
         ${error}
@@ -5072,7 +5210,8 @@ const acciones = {
     delete s.comoRutina;
     const antes = Records.calcular(estado.historial);
     s.archivo = nombreArchivo(s); estado.historial.push(s); estado.borrador = null; ui.rutinaActiva = null; guardar();
-    const nuevos = Records.nuevos(s, antes);
+    const nuevos = Records.nuevos(s, antes), ahora = Records.calcular(estado.historial), ganados = estado.retos.filter((r) => !Retos.superado(r, antes) && Retos.superado(r, ahora));
+    if (ganados.length) setTimeout(() => aviso("¡Superaste el reto" + (ganados[0].de ? " de " + ganados[0].de : "") + " en " + ganados[0].ejercicio + (ganados.length > 1 ? " y " + (ganados.length - 1) + " más" : "") + "!"), nuevos.length ? 5600 : 2600);
     if (nuevos.length) setTimeout(() => aviso("¡Nuevo récord" + (nuevos.length > 1 ? "s" : "") + "! " + nuevos.slice(0, 3).map((x) => x.nombre + ": " + num(x.kg) + " kg × " + x.reps).join(" · ")), 2600);
     ui.abiertos.add(s.id); ui.filtroFecha = "";
     aviso("Entrenamiento guardado: " + s.archivo); ir("historial");
@@ -5293,6 +5432,12 @@ const acciones = {
   "compartir": (b) => Compartir.abrir(b.dataset.k),
   "compartir-sesion": (b) => Compartir.abrir("sesion:" + b.dataset.id),
   "compartir-record": (b) => Compartir.abrir("record:" + String(b.dataset.n || "").toUpperCase()),
+  "usar-enlace": () => Agregar.pegar(),
+  "quitar-reto": async (b) => {
+    const r = estado.retos.find((x) => x.id === b.dataset.id); if (!r) return;
+    if (!(await confirmar({ titulo: "¿Quitar este reto?", texto: "Se quita el reto de " + r.ejercicio + ". Tus entrenamientos y récords no cambian.", ok: "Quitar", peligro: true }))) return;
+    estado.retos = estado.retos.filter((x) => x.id !== r.id); await guardar(); render(); aviso("Reto quitado.");
+  },
   "enlace-copiar": (b) => { const e = Enlaces.de(b.dataset.k); if (e) copiar(Enlaces.url(e), "enlace"); },
   "enlace-desactivar": async (b) => {
     const e = Enlaces.de(b.dataset.k); if (!e) return;
@@ -5660,7 +5805,7 @@ async function restaurarRespaldo(archivo) {
     const antes = JSON.stringify(estado), u = estado.usuario || {};
     const usuario = { ...u }; // el contacto del perfil se conserva; del respaldo solo vienen los datos personales
     for (const k of ["nombre", "apellido", "peso", "altura", "foto", "meta", "descanso", "recordatorio", "pesos"]) if (datos.usuario[k] !== null && datos.usuario[k] !== "") usuario[k] = datos.usuario[k];
-    estado = normalizar({ ...datos, usuario, tour: estado.tour, periodoProgreso: estado.periodoProgreso, ultimoRespaldo: estado.ultimoRespaldo, plus: estado.plus || null, sync: estado.sync, enlaces: estado.enlaces });
+    estado = normalizar({ ...datos, usuario, tour: estado.tour, periodoProgreso: estado.periodoProgreso, ultimoRespaldo: estado.ultimoRespaldo, plus: estado.plus || null, sync: estado.sync, enlaces: estado.enlaces, retos: datos.retos || estado.retos });
     if (!(await guardar())) { estado = normalizar(JSON.parse(antes)); await guardar(); fallo("No hay espacio suficiente en este dispositivo para restaurar el respaldo. Tus datos quedaron como estaban."); }
     ui.antesDeRestaurar = antes; ui.rutinaActiva = null; render();
     aviso("Respaldo restaurado: " + Respaldo.resumen(estado) + ".");

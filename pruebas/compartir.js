@@ -105,17 +105,61 @@ module.exports = async (_BASE, FOTOS) => {
     await vis.goto('about:blank'); await vis.goto(dRut.url.slice(0, -3) + 'AAA'); await vis.waitForFunction(() => /incompleto/i.test(document.querySelector('h1')?.textContent));
     ok('Un enlace cortado o con otra clave lo explica', true); await vis.screenshot({ path: FOTOS + '/ver-error.png' });
 
-    // Guarda la rutina: aún no tiene cuenta
-    await vis.goto(dRut.url); await vis.waitForSelector('.accion .boton'); await vis.click('.accion .boton'); await vis.waitForSelector('#formAcceso');
-    ok('Al guardarla sin cuenta, la app avisa que la agrega apenas entre', /agregamos la rutina que te compartieron/.test(await vis.textContent('#formAcceso')) && await vis.evaluate(() => !/agregar/.test(location.hash)));
+    // La usa en su app: aún no tiene cuenta
+    const usar = async (p, url) => { await p.goto('about:blank'); await p.goto(url); await p.waitForSelector('.accion .boton'); await p.click('.accion .boton'); };
+    const ventana = (p) => p.waitForSelector('#formUsar', { timeout: 15000 });
+    await usar(vis, dRut.url); await vis.waitForSelector('#formAcceso');
+    ok('Al usarla sin cuenta, la app avisa que la abre apenas entre', /abrimos lo que te compartieron/.test(await vis.textContent('#formAcceso')) && await vis.evaluate(() => !/agregar/.test(location.hash)));
     await vis.waitForTimeout(700); await vis.screenshot({ path: FOTOS + '/compartir-5-entrar.png' });
-    await vis.reload(); await vis.waitForSelector('#formAcceso'); await crear(vis, 'recibe@correo.cl');
-    await vis.waitForFunction(() => /¿Agregar la rutina/.test(document.querySelector('#modalTit')?.textContent || ''), null, { timeout: 15000 });
-    await vis.screenshot({ path: FOTOS + '/compartir-6-agregar.png' }); await vis.click('#mSi'); await vis.waitForFunction(() => estado.rutinas.length === 1);
-    ok('La rutina queda en Mis rutinas, limpia y lista para entrenar', await vis.evaluate(() => { const y = estado.rutinas[0]; return y.nombre === 'PECHO Y TRÍCEPS' && y.ejercicios.length === 7 && y.ejercicios.some((e) => e.tipo === 'cardio' && e.minutos === 15) && !/[<>]/.test(JSON.stringify(y)); }));
-    await vis.goto('about:blank'); await vis.goto(dRut.url); await vis.waitForSelector('.accion .boton'); await vis.click('.accion .boton');
-    await vis.waitForFunction(() => /PECHO Y TRÍCEPS 2/.test(document.querySelector('#modalTit')?.textContent || ''), null, { timeout: 15000 }); await vis.click('#mNo');
-    ok('Si ya tiene una con ese nombre, no la pisa', await vis.evaluate(() => estado.rutinas.length === 1));
+    await vis.reload(); await vis.waitForSelector('#formAcceso'); await crear(vis, 'recibe@correo.cl'); await ventana(vis);
+    ok('Primera vez, sin rutinas propias: propone una nueva con todos los ejercicios', await vis.evaluate(() => !document.querySelector('#uDonde') && document.querySelector('#uNombre').value === 'PECHO Y TRÍCEPS' && document.querySelectorAll('.usar-lista input:checked').length === 7 && !document.querySelector('.usar-lista img')));
+    await vis.waitForTimeout(3000); await vis.screenshot({ path: FOTOS + '/usar-1-rutina.png' });
+    for (let k = 0; k < 7; k++) await vis.uncheck('[data-i="' + k + '"]'); await vis.click('#mSi');
+    ok('Sin elegir ejercicios lo dice y no cierra', /al menos un ejercicio/.test(await vis.textContent('#errUsar')));
+    for (let k = 0; k < 7; k++) if (k !== 1) await vis.check('[data-i="' + k + '"]'); ok('El botón cuenta lo elegido', /Agregar 6 ejercicios/.test(await vis.textContent('#mSi')));
+    await vis.click('#mSi'); await vis.waitForFunction(() => estado.rutinas.length === 1);
+    ok('La rutina queda lista para entrenar, limpia y solo con lo elegido', await vis.evaluate(() => { const y = estado.rutinas[0]; return y.nombre === 'PECHO Y TRÍCEPS' && y.ejercicios.length === 6 && !y.ejercicios.some((e) => /INCLINADO/.test(e.nombre)) && y.ejercicios.some((e) => e.tipo === 'cardio' && e.minutos === 15) && !/[<>]/.test(JSON.stringify(y)); }));
+    await usar(vis, dRut.url); await ventana(vis);
+    ok('Si ya tiene una con ese nombre, propone otro', (await vis.inputValue('#uNombre')) === 'PECHO Y TRÍCEPS 2');
+    await vis.selectOption('#uDonde', '0'); ok('Al elegir una rutina suya ya no pide nombre', !(await vis.isVisible('#uNombre'))); await vis.click('#mSi'); await vis.waitForFunction(() => estado.rutinas[0].ejercicios.length === 7);
+    ok('En una rutina suya suma solo lo que faltaba, sin repetir', await vis.evaluate(() => estado.rutinas.length === 1 && estado.rutinas[0].ejercicios.at(-1).nombre === 'PRESS INCLINADO CON MANCUERNAS'));
+    await usar(vis, dRut.url); await ventana(vis); await vis.selectOption('#uDonde', '0'); await vis.click('#mSi'); ok('Si ya los tiene todos, lo dice', /ya están en PECHO Y TRÍCEPS/.test(await vis.textContent('#errUsar'))); await vis.click('#mNo');
+
+    // Un entrenamiento: se guarda como rutina
+    await usar(vis, dSes.url); await ventana(vis); await vis.waitForTimeout(200); await vis.screenshot({ path: FOTOS + '/usar-2-entrenamiento.png' }); await vis.click('#mSi'); await vis.waitForFunction(() => estado.rutinas.length === 2);
+    ok('Un entrenamiento se guarda como rutina, con sus grupos, series y repeticiones', await vis.evaluate(() => { const y = estado.rutinas[1]; return y.nombre === 'PIERNAS' && y.ejercicios.length === 4 && y.ejercicios[0].nombre === 'SENTADILLA' && y.ejercicios[0].grupo === 'CUÁDRICEPS' && y.ejercicios[0].series === 5 && y.ejercicios[0].objetivo === '5'; }));
+    ok('Un enlace creado con la versión anterior también sirve', await vis.evaluate(() => { let y; const f = Agregar._rutina; y = f({ q: 'sesion', de: 'Ana', rutinas: [{ nombre: 'A', ejercicios: [{ nombre: 'REMO', detalle: '10 / 10 / 8 reps · 40 / 40 / 40 kg' }] }, { nombre: 'B', ejercicios: [{ nombre: 'TROTADORA', detalle: '12,5 min · 2 km' }] }] });
+      return y.nombre === 'Entrenamiento de Ana' && y.ejercicios[0].series === 3 && y.ejercicios[0].objetivo === '8-10' && y.ejercicios[1].minutos === 12.5; }));
+
+    // Un récord: reto en su perfil
+    await usar(vis, dRec.url); await ventana(vis);
+    ok('El récord se ofrece como reto y dice cómo va', /El récord de Camila en SENTADILLA: 80 kg × 5/.test(await vis.textContent('#formUsar')) && /Aún no tienes registros/.test(await vis.textContent('#uFalta')));
+    await vis.screenshot({ path: FOTOS + '/usar-3-reto.png' }); await vis.click('#mSi'); await vis.waitForSelector('#retos'); await vis.waitForTimeout(300);
+    ok('Aceptado, queda en su Historial aunque aún no entrene', /Reto de Camila/.test(await vis.textContent('#retos')));
+    const entrenar = (kg) => vis.evaluate(async (y) => { estado.borrador = { id: nuevoId(), fecha: hoy(), registros: [{ rutina: 'PIERNAS', ej: { grupo: 'CUÁDRICEPS', nombre: 'SENTADILLA', series: 1, objetivo: '5' }, series: 1, reps: '5', pesos: String(y) }] }; acciones.finalizar(); await new Promise((o) => setTimeout(o, 100)); document.querySelector('#mSi').click(); await new Promise((o) => setTimeout(o, 300)); }, kg);
+    await entrenar(70); ok('Muestra cuánto falta', /Te faltan 11,6 kg/.test(await vis.textContent('#retos')), (await vis.textContent('#retos')).match(/Te faltan[^k]+kg/)?.[0]);
+    await vis.waitForTimeout(3000); await vis.evaluate(() => document.querySelector('#retos').scrollIntoView({ block: 'center' })); await vis.screenshot({ path: FOTOS + '/usar-4-historial.png' });
+    ok('Al entrenar ese ejercicio se lo recuerda', await vis.evaluate(() => /Reto de Camila: supera 80 kg × 5/.test(formEjercicio(estado.rutinas[1], estado.rutinas[1].ejercicios[0]).replace(/<[^>]+>/g, '')) && !/reto-linea/.test(formEjercicio(estado.rutinas[1], estado.rutinas[1].ejercicios[1]))));
+    await entrenar(85); await vis.waitForFunction(() => /¡Superaste el reto de Camila en SENTADILLA!/.test(document.querySelector('#capaAviso')?.textContent || ''), null, { timeout: 9000 });
+    ok('Y al superarlo, la app lo celebra y lo marca', /Superado/.test(await vis.textContent('#retos')) && /Lo pasaste por 5,8 kg|Lo pasaste por 5,9 kg/.test(await vis.textContent('#retos')), (await vis.textContent('#retos')).match(/Lo pasaste[^k]+kg/)?.[0]);
+    await usar(vis, dRec.url); await ventana(vis); ok('Se puede comparar con otro ejercicio suyo y sumarlo a una rutina', /Ya lo superas/.test(await vis.textContent('#uFalta')) && await vis.evaluate(() => document.querySelectorAll('#uEjercicio option').length > 5));
+    await vis.selectOption('#uEjercicio', 'PRENSA'); ok('Al cambiarlo, la comparación cambia', /Aún no tienes registros/.test(await vis.textContent('#uFalta'))); await vis.selectOption('#uDonde', '0'); await vis.click('#mSi');
+    await vis.waitForFunction(() => estado.retos.length === 2); ok('Queda como reto y dentro de la rutina elegida', await vis.evaluate(() => estado.retos[1].ejercicio === 'PRENSA' && estado.rutinas[0].ejercicios.some((e) => e.nombre === 'PRENSA' && e.objetivo === '5')));
+    await vis.click('[data-action=quitar-reto]'); await vis.click('#mSi'); await vis.waitForFunction(() => estado.retos.length === 1); ok('Un reto se puede quitar (y cada uno tiene su identificador)', await vis.evaluate(() => estado.retos[0].ejercicio === 'PRENSA' && typeof estado.retos[0].id === 'string'));
+
+    // Un resumen: comparación y meta
+    await usar(vis, dRes.url); await ventana(vis); await vis.waitForTimeout(200); await vis.screenshot({ path: FOTOS + '/usar-5-resumen.png' });
+    ok('El resumen se compara con lo suyo, por músculo', await vis.evaluate(() => { const t = document.querySelector('.musculos.dos').innerText; return /ESPALDA/i.test(t) && /CUÁDRICEPS/i.test(t) && /Entrenos/i.test(t); }) && !(await vis.$('#mSi'))); await vis.click('#mNo');
+    const semana = await cel.evaluate(async () => { const f = [0, 1, 2].map((d) => { const x = Progreso.lunes(new Date()); x.setDate(x.getDate() + d); return Progreso.iso(x); }); f.forEach((y, i) => estado.historial.push({ id: 'sem' + i, fecha: y, archivo: 'x' + i, registros: [{ rutina: 'PIERNAS', ej: { grupo: 'CUÁDRICEPS', nombre: 'SENTADILLA', series: 1, objetivo: '5' }, series: 1, reps: '5', pesos: '40' }] })); await guardar(); return Enlaces.url(await Enlaces.publicar('resumen:semana:' + Resumen.rango('semana').clave, true)); });
+    await usar(vis, semana); await ventana(vis); await vis.screenshot({ path: FOTOS + '/usar-6-semana.png' }); await vis.click('#mSi'); await vis.waitForFunction(() => estado.usuario.meta === 3); await vis.waitForFunction(() => /3 días/.test(document.querySelector('#metaSemanal')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});
+    ok('El ritmo de una semana se puede tomar como meta propia', /3 días/.test(await vis.textContent('#metaSemanal'))); await cel.evaluate(async () => { estado.historial = estado.historial.filter((s) => !/^sem/.test(s.id)); await guardar(); await Enlaces.alDia(); });
+
+    // Pegar el enlace dentro de la app (iPhone instalado y escritorio)
+    await vis.evaluate(() => { location.hash = 'rutinas'; render(); }); await vis.click('[data-action=usar-enlace]'); await vis.fill('#uEnlace', dRut.url.slice(0, -5)); await vis.click('#mSi');
+    ok('Un enlace pegado a medias se explica sin cerrar', /no está completo/.test(await vis.textContent('#errUsar'))); await vis.fill('#uEnlace', 'Mira mi rutina en Mi Rutina: ' + dRut.url + ' '); await vis.screenshot({ path: FOTOS + '/usar-7-pegar.png' }); await vis.click('#mSi');
+    await vis.waitForSelector('.usar-lista', { timeout: 15000 }); ok('Pegado dentro de la app, aunque venga con el mensaje, se abre igual', true); await vis.keyboard.press('Escape');
+    ok('Los retos se respaldan y se sincronizan', await vis.evaluate(() => Respaldo.sanear(JSON.parse(JSON.stringify(estado))).retos.length === 1 && Sync._datosDe(estado).retos.length === 1 && Sync._mezclar({ usuario: {}, retos: [{ id: 'a' }] }, { usuario: {}, rutinas: [], historial: [], resumenes: [], retos: [{ id: 'a' }] }, { usuario: {}, rutinas: [], historial: [], resumenes: [] }).retos.length === 1));
+    ok('Un reto con datos dañados no entra', await vis.evaluate(() => Retos.limpios([{ ejercicio: '<b>X</b>', kg: 1e9, reps: 1 }, { ejercicio: '', kg: 5, reps: 5 }, null, 5, { ejercicio: 'OK', kg: 50, reps: 5 }]).length === 1));
     await vis.evaluate(() => { location.hash = 'agregar=' + 'z'.repeat(16) + '.' + 'A'.repeat(43); }); await vis.waitForFunction(() => /no existe|desactivó/.test(document.querySelector('#capaAviso')?.textContent || ''), null, { timeout: 15000 });
     ok('Un enlace que ya no existe se explica y no deja la app pegada', await vis.evaluate(() => !Agregar.pendiente()));
 

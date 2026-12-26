@@ -68,6 +68,7 @@ const ELIMINAR = `
   <li>Tu correo o celular, y el verificador de tu contraseña y de tu código de recuperación.</li>
   <li>Tu nombre, apellido, foto de perfil, peso, historial de peso corporal y altura, tu meta semanal y tu recordatorio.</li>
   <li>Tus rutinas, entrenamientos, series, repeticiones, cargas y registros de cardio.</li>
+  <li>Tus enlaces para compartir: dejan de funcionar de inmediato.</li>
   <li>El registro de tu aceptación de los términos.</li>
 </ul>
 <h4>Tu cuenta en la nube</h4>

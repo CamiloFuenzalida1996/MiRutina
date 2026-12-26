@@ -2,7 +2,7 @@
    Guarda la app en el celular. Al publicar una versión nueva, cambia VERSION
    para que los usuarios reciban la actualización. Los datos del usuario NO
    pasan por aquí: viven en el almacenamiento del navegador. */
-const VERSION = "mirutina-1.31.2";
+const VERSION = "mirutina-1.32.0";
 const ARCHIVOS = [
   "./", "./index.html", "./manifest.webmanifest", "./css/bootstrap-mirutina.min.css",
   "./iconos/icono-192.png", "./iconos/icono-512.png", "./iconos/icono-maskable-512.png", "./iconos/apple-touch-icon.png", "./iconos/favicon.svg", "./iconos/favicon-32.png",
@@ -28,9 +28,9 @@ self.addEventListener("fetch", (e) => {
   if (new URL(req.url).pathname.startsWith("/api/")) return;
   // Páginas: primero internet (para recibir actualizaciones), si no hay, la copia guardada.
   if (req.mode === "navigate") {
-    // Solo la app (la raíz) renueva la copia guardada: las páginas legales no deben reemplazarla,
-    // y una respuesta con error tampoco.
-    const ruta = new URL(req.url).pathname, esApp = ruta.endsWith("/") || ruta.endsWith("/index.html");
+    // Solo la app (la raíz) renueva la copia guardada: ni las páginas legales ni los enlaces compartidos (/ver/)
+    // deben reemplazarla, y una respuesta con error tampoco.
+    const ruta = new URL(req.url).pathname, raiz = new URL(self.registration.scope).pathname, esApp = ruta === raiz || ruta === raiz + "index.html";
     e.respondWith(fetch(req).then((r) => {
       if (esApp && r.ok && r.type === "basic" && !r.redirected) { const copia = r.clone(); caches.open(VERSION).then((c) => c.put("./index.html", copia)); }
       return r;

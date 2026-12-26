@@ -59,9 +59,11 @@ module.exports = async (BASE) => {
   ok('En celular no hay desplazamiento horizontal', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await p.goto(BASE + '/eliminar-datos.html');
   ok('La página «Eliminar mis datos» abre', (await p.textContent('h1')).includes('Eliminar mis datos'));
+  await p.goto(BASE + '/ver/'); await p.waitForFunction(() => /incompleto/i.test(document.querySelector('h1')?.textContent));
+  ok('La página de los enlaces abre y pide la versión actual de sus archivos', await p.evaluate((v) => [...document.querySelectorAll('link[rel=stylesheet],script')].every((x) => (x.href || x.src).endsWith('?v=' + v)), JSON.parse(leer('package.json')).version));
   await ctx.setOffline(true);
   await p.goto(BASE + '/'); await p.waitForSelector('#vista > *');
-  ok('Sin conexión la app sigue abriendo (una página legal no reemplazó su copia)', await p.isVisible('#acceso'));
+  ok('Sin conexión la app sigue abriendo (ni una página legal ni un enlace reemplazaron su copia)', await p.isVisible('#acceso'));
   await ctx.setOffline(false);
 
   // 5. Contraseña creada con 210.000 vueltas: al entrar sube a 600.000 y el código de recuperación sigue sirviendo

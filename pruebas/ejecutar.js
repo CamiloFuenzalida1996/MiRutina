@@ -16,7 +16,7 @@ servidor.listen(0, '127.0.0.1', async () => {
   const base = 'http://localhost:' + servidor.address().port;
   const fotos = path.join(__dirname, 'capturas'); fs.mkdirSync(fotos, { recursive: true });
   let fallas = 0;
-  for (const prueba of ['seguridad.js', 'portada.js', 'recorrido.js', 'progreso.js', 'plus-pro.js', 'inyeccion.js', 'rutinas.js', 'libre.js', 'cardio.js', 'saturacion.js', 'instalacion.js', 'publicacion.js', 'respaldo.js', 'resumen.js', 'foto.js', 'mejoras.js', 'porrep.js', 'editar.js', 'iphone.js', 'plus.js', 'cuenta.js', 'blindaje.js', 'soporte.js', 'dominio.js', 'escritorio.js']) {
+  for (const prueba of ['seguridad.js', 'portada.js', 'recorrido.js', 'progreso.js', 'plus-pro.js', 'inyeccion.js', 'rutinas.js', 'libre.js', 'cardio.js', 'saturacion.js', 'instalacion.js', 'publicacion.js', 'respaldo.js', 'resumen.js', 'foto.js', 'mejoras.js', 'compartir.js', 'porrep.js', 'editar.js', 'iphone.js', 'plus.js', 'cuenta.js', 'blindaje.js', 'soporte.js', 'dominio.js', 'escritorio.js']) {
     console.log('\n== ' + prueba);
     try { fallas += await require('./' + prueba)(base, fotos); }
     catch (e) { console.error('ERROR ' + e.message); fallas++; }

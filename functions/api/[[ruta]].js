@@ -30,6 +30,7 @@ const REVISAR_CADA = 6 * 3600 * 1000;
 const DIA = 86400000;
 const MOTIVO_COBRO = { mensual: "Mi Rutina Plus mensual", anual: "Mi Rutina Plus anual" };
 const MAX_NUBE = 1900000;       // caracteres de la copia cifrada (D1 admite hasta 2 MB por fila)
+const MAX_ENLACE = 200000, MAX_ENLACES = 50; // caracteres de un enlace para compartir y enlaces activos por cuenta
 
 const ESQUEMA = [
   `CREATE TABLE IF NOT EXISTS cuentas (id TEXT PRIMARY KEY, correo TEXT UNIQUE NOT NULL, sal TEXT NOT NULL, hash TEXT NOT NULL,
@@ -47,6 +48,9 @@ const ESQUEMA = [
   `CREATE TABLE IF NOT EXISTS nube (cuenta TEXT PRIMARY KEY, version INTEGER NOT NULL, datos TEXT NOT NULL, actualizado INTEGER NOT NULL)`,
   // Consultas a Claude por cuenta y día (fecha de Chile), para el límite diario y mensual.
   `CREATE TABLE IF NOT EXISTS ia_uso (cuenta TEXT NOT NULL, dia TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (cuenta, dia))`,
+  // Enlaces para compartir: una copia cifrada de solo lectura. La clave viaja en el enlace (después de «#») y nunca llega aquí.
+  `CREATE TABLE IF NOT EXISTS enlaces (id TEXT PRIMARY KEY, cuenta TEXT NOT NULL, datos TEXT NOT NULL, creado INTEGER NOT NULL, actualizado INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS enlaces_cuenta ON enlaces(cuenta)`,
   `CREATE INDEX IF NOT EXISTS sesiones_cuenta ON sesiones(cuenta)`,
   `CREATE INDEX IF NOT EXISTS cuentas_sub ON cuentas(sub_id)`,
 ];
@@ -443,7 +447,7 @@ async function borrar(request, env, db) {
     catch (e) { return error(502, "No pudimos cancelar tu suscripción en Mercado Pago. Intenta de nuevo; tu cuenta no se borró."); }
   }
   await db.batch([db.prepare("DELETE FROM sesiones WHERE cuenta = ?").bind(c.id), db.prepare("DELETE FROM nube WHERE cuenta = ?").bind(c.id),
-    db.prepare("DELETE FROM ia_uso WHERE cuenta = ?").bind(c.id), db.prepare("DELETE FROM cuentas WHERE id = ?").bind(c.id)]);
+    db.prepare("DELETE FROM ia_uso WHERE cuenta = ?").bind(c.id), db.prepare("DELETE FROM enlaces WHERE cuenta = ?").bind(c.id), db.prepare("DELETE FROM cuentas WHERE id = ?").bind(c.id)]);
   return json({ ok: true });
 }
 // ---------------------------------------------------------------- sincronización (copia cifrada)
@@ -478,6 +482,43 @@ async function nubeBorrar(request, env, db) {
   const c = await autenticar(request, db);
   if (!c) return error(401, "Tu sesión de Mi Rutina expiró. Vuelve a entrar.");
   await db.prepare("DELETE FROM nube WHERE cuenta = ?").bind(c.id).run();
+  return json({ ok: true });
+}
+// ---------------------------------------------------------------- enlaces para compartir (gratis, con cuenta)
+const idEnlace = (v) => typeof v === "string" && /^[\w-]{16}$/.test(v);
+/** Público, sin cuenta: entrega la copia cifrada. Sin la clave que va en el enlace es un bloque ilegible. */
+async function enlaceLeer(request, env, db, url) {
+  const id = url.searchParams.get("id");
+  if (!idEnlace(id)) return error(400, "Este enlace está incompleto.");
+  if (await limitar(db, "ver:" + (request.headers.get("CF-Connecting-IP") || "local"), 600, 3600 * 1000)) return error(429, "Demasiadas visitas seguidas. Espera un rato.");
+  const f = await db.prepare("SELECT datos FROM enlaces WHERE id = ?").bind(id).first();
+  return f ? json({ datos: f.datos }) : error(404, "Este enlace no existe o quien lo compartió lo desactivó.");
+}
+/** Crea un enlace o, con «id», actualiza uno propio. */
+async function enlaceGuardar(request, env, db) {
+  const c = await autenticar(request, db);
+  if (!c) return error(401, "Tu sesión de Mi Rutina expiró. Vuelve a entrar.");
+  if (await limitar(db, "enlace:" + c.id, 120, 3600 * 1000)) return error(429, "Compartiste muchos enlaces seguidos. Espera un rato.");
+  const t = await request.text();
+  if (t.length > MAX_ENLACE + 1000) return error(413, "Es demasiado largo para compartirlo en un enlace.");
+  const d = objeto(t), ahora = Date.now();
+  if (typeof d.datos !== "string" || d.datos.length > MAX_ENLACE || !sobreValido(d.datos) || (d.id !== undefined && !idEnlace(d.id))) return error(400, "El enlace no tiene el formato esperado.");
+  if (d.id) {
+    const r = await db.prepare("UPDATE enlaces SET datos = ?, actualizado = ? WHERE id = ? AND cuenta = ?").bind(d.datos, ahora, d.id, c.id).run();
+    return r.meta && r.meta.changes ? json({ id: d.id }) : error(404, "Ese enlace ya no está activo.");
+  }
+  const id = b64url(aleatorio(12));
+  // El tope se revisa en la misma consulta que crea: varios pedidos a la vez tampoco lo pasan.
+  const r = await db.prepare("INSERT INTO enlaces (id, cuenta, datos, creado, actualizado) SELECT ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM enlaces WHERE cuenta = ?) < ?")
+    .bind(id, c.id, d.datos, ahora, ahora, c.id, MAX_ENLACES).run();
+  return r.meta && r.meta.changes ? json({ id }, 201) : error(409, "Tienes " + MAX_ENLACES + " enlaces activos, el máximo. Desactiva alguno en Perfil para crear otro.");
+}
+async function enlaceBorrar(request, env, db) {
+  const c = await autenticar(request, db);
+  if (!c) return error(401, "Tu sesión de Mi Rutina expiró. Vuelve a entrar.");
+  const d = await cuerpo(request);
+  if (!idEnlace(d.id)) return error(400, "Este enlace está incompleto.");
+  await db.prepare("DELETE FROM enlaces WHERE id = ? AND cuenta = ?").bind(d.id, c.id).run();
   return json({ ok: true });
 }
 async function webhook(request, env, db, url) {
@@ -609,6 +650,7 @@ const RUTAS = {
   "POST /api/cuenta/sal": cuentaSal, "POST /api/cuenta/cred": cuentaCred,
   "GET /api/ia": iaEstado, "POST /api/ia": iaConsultar,
   "GET /api/sync": nubeLeer, "POST /api/sync": nubeGuardar, "POST /api/sync/borrar": nubeBorrar,
+  "GET /api/enlace": enlaceLeer, "POST /api/enlace": enlaceGuardar, "POST /api/enlace/borrar": enlaceBorrar,
 };
 
 export async function onRequest({ request, env }) {

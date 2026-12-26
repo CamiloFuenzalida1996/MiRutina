@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>[hidden]{display:none!important}:root{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
 <title>Mi Rutina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-dq/eGtO7CZTlG0HbmhS98We+JOCGgI+f4g16N/w6JVs=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3B+UtiBKmSk0eci8q3zAJZ23REtQywZLs3Z5wJThu0=' 'sha256-ZL/xHDPEI6Gkt1U8R87X+uC1kUn7c7UN03EFBjM4DVM=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <!-- App instalable en el celular (PWA): solo se usa al publicarla en un sitio web con HTTPS -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -140,7 +140,20 @@ body.con-descanso main{padding-bottom:calc(130px + env(safe-area-inset-bottom,0p
 .pesos-lista li:last-child{border-bottom:0}
 /* Compartir como imagen */
 .vista-compartir{display:grid;place-items:center}
-.vista-compartir img{width:min(260px,62vw);aspect-ratio:9/16;border-radius:12px;box-shadow:0 0 0 1px var(--line)}
+.vista-compartir img{height:min(400px,42vh);aspect-ratio:9/16;border-radius:12px;box-shadow:0 0 0 1px var(--line)}
+.modal .con-nombre{display:flex;align-items:center;gap:10px;font-size:.9rem;min-height:32px;cursor:pointer}
+.modal .con-nombre input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+@media (max-width:620px){.solo-icono span{display:none}}
+.dos-botones{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.dos-botones button{justify-content:center}
+.enlace-activo{display:flex;align-items:center;gap:8px}
+.enlace-activo input{flex:1;min-width:0;font-size:.82rem;color:var(--muted);text-overflow:ellipsis}
+.enlaces-lista{list-style:none;margin:8px 0 0;padding:0}
+.enlaces-lista li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.enlaces-lista li>span:first-child{min-width:0;overflow-wrap:break-word;font-size:.92rem}
+.enlaces-lista button{padding-inline:7px}
+.enlaces-lista .acciones{flex-wrap:nowrap;gap:0;flex:none}
+.enlaces-lista small{display:block;color:var(--muted)}
 .record-fila .compartir-rec{padding:4px 6px;min-height:32px}
 .recorte canvas{width:260px;height:260px;max-width:100%;border-radius:50%;touch-action:none;cursor:grab;box-shadow:0 0 0 4px var(--line);background:#fff}
 .recorte canvas:active{cursor:grabbing}
@@ -1067,6 +1080,7 @@ function EJEMPLO(usuario) {
 function normalizar(d) {
   const e = Object.assign({ usuario: null, rutinas: [], historial: [], reco: null, recoFecha: null, agente: false, borrador: null, resumenes: [] }, d);
   if (!Array.isArray(e.resumenes)) e.resumenes = [];
+  e.enlaces = Enlaces.limpios(e.enlaces);
   if (e.usuario && "foto" in e.usuario && !fotoValida(e.usuario.foto)) delete e.usuario.foto;
   if (e.usuario) limpiarAjustes(e.usuario);
   e.historial.forEach((s) => { s.id = s.id || nuevoId(); });
@@ -1115,7 +1129,7 @@ function guardar() {
       if (!pf) return false;
       pf.cifrado = cifrado; delete pf.datos; delete pf.valor;
       const listo = escribirAlmacen();
-      if (listo && typeof Sync !== "undefined") Sync.cambio();
+      if (listo && typeof Sync !== "undefined") { Sync.cambio(); Enlaces.cambio(); }
       return listo;
     } catch (e) { alertaDatos(e.message); return false; }
   });
@@ -1204,7 +1218,7 @@ function avatarHTML(u, clase = "") {
 // hash PBKDF2, bloqueo tras 5 intentos y código de recuperación) y Java lleva
 // la sesión. Abierta en un navegador (versión de prueba) se usa WebCrypto.
 // ---------------------------------------------------------------------
-const TERMINOS_VERSION = "1.5";
+const TERMINOS_VERSION = "1.6";
 const CONTACTO_PRIVACIDAD = "mirutina344@gmail.com"; // soporte, privacidad y consultas de Mi Rutina
 const CORREO_SOPORTE = CONTACTO_PRIVACIDAD;
 /** Enlace mailto al soporte con un asunto prellenado (sin datos personales en la dirección). */
@@ -1536,7 +1550,7 @@ function sha256(texto) {
 }
 const LEGAL = {
   privacidad: { titulo: "Política de privacidad", html: `
-    <p><b>Versión ${TERMINOS_VERSION}, vigente desde el 13 de diciembre de 2026.</b> Aplica a la app web (también instalada en iPhone) y a la app de Android (Google Play), que son la misma aplicación. Tus entrenamientos se guardan cifrados en tu dispositivo y, en la versión web, en tu <b>cuenta de Mi Rutina</b> para que entres desde cualquier celular o computador. La copia de tu cuenta va <b>cifrada en tu dispositivo</b> antes de enviarse: no podemos leerla. Si te suscribes a <b>Mi Rutina Plus</b>, Mercado Pago procesa los pagos.</p>
+    <p><b>Versión ${TERMINOS_VERSION}, vigente desde el 26 de diciembre de 2026.</b> Aplica a la app web (también instalada en iPhone) y a la app de Android (Google Play), que son la misma aplicación. Tus entrenamientos se guardan cifrados en tu dispositivo y, en la versión web, en tu <b>cuenta de Mi Rutina</b> para que entres desde cualquier celular o computador. La copia de tu cuenta va <b>cifrada en tu dispositivo</b> antes de enviarse: no podemos leerla. Si te suscribes a <b>Mi Rutina Plus</b>, Mercado Pago procesa los pagos.</p>
     <h4>1. Responsable</h4><p>Camilo Fuenzalida. Contacto para privacidad y soporte: <a href="mailto:${CONTACTO_PRIVACIDAD}">${CONTACTO_PRIVACIDAD}</a>.</p>
     <h4>2. Datos que tratamos</h4><ul>
       <li>Correo o celular (para identificar tu perfil, guardado de forma cifrada o como código irreversible) y tu contraseña, de la que solo se guarda un verificador, nunca la contraseña.</li>
@@ -1545,6 +1559,7 @@ const LEGAL = {
       <li>Fecha y versión de los términos que aceptaste, y cuántas consultas a Claude haces por día y mes.</li>
       <li>Tu cuenta de Mi Rutina: tu correo o celular (para entrar), un verificador de tu contraseña y otro de tu código de recuperación (nunca la contraseña ni el código: se calculan en tu dispositivo y el servidor los vuelve a proteger con PBKDF2), la llave de tus datos <b>envuelta</b> (cifrada con tu contraseña y con tu código), la fecha de tu prueba gratis de Plus y, si te suscribes, una huella cifrada (HMAC-SHA256) del correo de tu cuenta de Mercado Pago (no se puede obtener el correo desde ella; sirve solo para que la prueba gratis se use una vez por cuenta de Mercado Pago), el estado de tu suscripción (identificador de la suscripción en Mercado Pago, estado y fecha del próximo cobro).</li>
       <li>Una copia <b>cifrada</b> de tus rutinas, historial, resúmenes, informe de Mi Coach y datos de perfil (nombre, apellido, foto de perfil, peso, altura), con la fecha de su último cambio, para que aparezcan en todos tus dispositivos. Se cifra en tu dispositivo antes de enviarse y el servidor nunca recibe la llave: no podemos leerla. Tu contraseña, tu código de recuperación y el entrenamiento en curso no se envían.</li>
+      <li>Enlaces para compartir, solo si tú los creas: una copia de la rutina, el entrenamiento, el récord o el resumen que elegiste y, si lo marcas, tu primer nombre. Nunca incluye tu peso corporal, altura, foto, correo ni celular.</li>
     <p>El peso, la altura y los entrenamientos pueden considerarse datos relativos a la salud (datos sensibles). Por eso pedimos tu consentimiento expreso y separado.</p>
     <h4>3. Para qué</h4><p>Registrar tus rutinas e historial, mostrar estadísticas, generar informes de mejoras, proteger tu perfil, mantener tu cuenta para que entres desde cualquier dispositivo con tus mismos datos y, si te suscribes, gestionar tu prueba gratis y tu suscripción a Mi Rutina Plus. No usamos tus datos para publicidad, no los vendemos y no creamos perfiles comerciales. Base legal: tu consentimiento y la prestación del servicio que solicitas.</p>
     <h4>4. Dónde se guardan y quién los recibe</h4><ul>
@@ -1553,8 +1568,9 @@ const LEGAL = {
       <li>Mercado Pago: procesa los pagos de la suscripción. Tú ingresas tu tarjeta directamente en Mercado Pago; Mi Rutina no ve ni guarda los datos de tu tarjeta. Mercado Pago trata tus datos según su propia política de privacidad.</li>
       <li>Claude (Anthropic, Estados Unidos): solo cuando tú pides un informe con Claude en Mejoras (Mi Rutina Plus). Se envían tu peso, altura, rutinas e historiales elegidos; nunca tu nombre, correo ni celular. En la web y en el celular la consulta pasa por el servidor de Mi Rutina (Cloudflare), que la reenvía a Claude y no guarda su contenido: solo cuenta cuántas consultas haces por día. Es una transferencia internacional que ocurre solo con tu acción en cada consulta.</li>
       <li>Estadísticas de visitas (solo en la versión web): Cloudflare Web Analytics cuenta las visitas de forma anónima (páginas vistas, país, tipo de dispositivo y navegador), sin cookies ni identificadores. Nunca recibe tu nombre, correo, celular ni tus entrenamientos.</li>
+      <li>Quienes tengan un enlace que tú compartiste: ven solo lo que elegiste, sin cuenta. La copia se guarda en el servidor cifrada (AES-256-GCM) y su clave viaja en el propio enlace, en una parte que el navegador no envía: Mi Rutina y Cloudflare no pueden leerla. Cualquiera que reciba el enlace puede abrirlo, así que compártelo solo con quien quieras.</li>
       <li>Nadie más, salvo obligación legal o requerimiento de una autoridad competente. No vendemos ni compartimos tus datos con terceros, y la app no muestra publicidad.</li></ul>
-    <h4>5. Conservación</h4><p>Mientras mantengas tu perfil. Si lo eliminas, se borran de inmediato tus datos y tu contraseña de este dispositivo. Tu cuenta de Mi Rutina y su copia cifrada se conservan mientras mantengas tu perfil; si lo eliminas (Perfil → Eliminar mi perfil) se cancela tu suscripción a Plus, si la tienes, y se borran del servidor tu cuenta, sus verificadores, tu suscripción y la copia de tus datos. En tus otros dispositivos queda solo lo que ya tengan guardado, hasta que también lo elimines ahí. Solo conservamos, si usaste la prueba gratis de Plus, una huella cifrada (HMAC-SHA256) del correo de tu cuenta de Mercado Pago, de la que no se puede obtener el correo, para que la prueba no se repita; y, de las cuentas anteriores a este cambio, un código irreversible (hash) del correo o celular con el que se usó la prueba antigua. Los pasos están en la página «Eliminar mis datos» del sitio (eliminar-datos.html).</p>
+    <h4>5. Conservación</h4><p>Mientras mantengas tu perfil. Si lo eliminas, se borran de inmediato tus datos y tu contraseña de este dispositivo. Tu cuenta de Mi Rutina y su copia cifrada se conservan mientras mantengas tu perfil; si lo eliminas (Perfil → Eliminar mi perfil) se cancela tu suscripción a Plus, si la tienes, y se borran del servidor tu cuenta, sus verificadores, tu suscripción y la copia de tus datos. En tus otros dispositivos queda solo lo que ya tengan guardado, hasta que también lo elimines ahí. Un enlace para compartir dura hasta que lo desactives (Perfil → Mis enlaces compartidos), elimines lo que compartiste o elimines tu perfil: entonces su copia se borra del servidor; lo que alguien ya haya guardado o capturado no se puede recuperar. Solo conservamos, si usaste la prueba gratis de Plus, una huella cifrada (HMAC-SHA256) del correo de tu cuenta de Mercado Pago, de la que no se puede obtener el correo, para que la prueba no se repita; y, de las cuentas anteriores a este cambio, un código irreversible (hash) del correo o celular con el que se usó la prueba antigua. Los pasos están en la página «Eliminar mis datos» del sitio (eliminar-datos.html).</p>
     <h4>6. Seguridad</h4><ul>
       <li>Tus datos se guardan <b>cifrados (AES-256)</b> con una llave propia de tu perfil, que solo se abre con tu contraseña o tu código de recuperación. Ni otras personas que usen el mismo dispositivo ni quien copie los archivos pueden leerlos.</li>
       <li>Tu correo o celular no queda escrito a la vista: el perfil se identifica con un código irreversible (hash).</li>
@@ -1568,8 +1584,8 @@ const LEGAL = {
     <h4>10. Recomendaciones automáticas</h4><p>Mi Coach, el agente de mejoras, compara tus últimos registros de cada ejercicio con el plan de tu rutina; Claude analiza los datos que eliges. Son sugerencias, no decisiones: no producen efectos jurídicos ni reemplazan a un profesional.</p>
     <h4>11. Cambios y normativa</h4><p>Si cambiamos esta política, la app te pedirá aceptar la nueva versión. Se rige por la Ley 19.628, modificada por la Ley 21.719.</p>` },
   terminos: { titulo: "Términos de uso", html: `
-    <p><b>Versión ${TERMINOS_VERSION}, vigente desde el 13 de diciembre de 2026.</b> Al crear tu perfil aceptas estos términos y la Política de privacidad.</p>
-    <h4>1. El servicio</h4><p>Mi Rutina te permite crear rutinas, registrar tus sesiones, revisar tu historial y recibir sugerencias de Mi Coach y, si está activado, de Claude. Crear rutinas, entrenar (con temporizador de descanso), revisar tu historial y tus récords personales, tu meta semanal y racha, compartir tus entrenamientos y récords como imagen y entrar con tu cuenta desde cualquier dispositivo es gratis. Mi Coach, Mejoras con Claude, los gráficos de progreso, exportar a PDF y Excel, el recordatorio y el peso corporal son parte de Mi Rutina Plus (sección 9).</p>
+    <p><b>Versión ${TERMINOS_VERSION}, vigente desde el 26 de diciembre de 2026.</b> Al crear tu perfil aceptas estos términos y la Política de privacidad.</p>
+    <h4>1. El servicio</h4><p>Mi Rutina te permite crear rutinas, registrar tus sesiones, revisar tu historial y recibir sugerencias de Mi Coach y, si está activado, de Claude. Crear rutinas, entrenar (con temporizador de descanso), revisar tu historial y tus récords personales, tu meta semanal y racha, compartir tus rutinas, entrenamientos, récords y resúmenes como imagen o con un enlace y entrar con tu cuenta desde cualquier dispositivo es gratis. Mi Coach, Mejoras con Claude, los gráficos de progreso, exportar a PDF y Excel, el recordatorio y el peso corporal son parte de Mi Rutina Plus (sección 9).</p>
     <h4>2. Quién puede usarla</h4><p>Personas de 18 años o más. Cada perfil es personal.</p>
     <h4>3. Tu contraseña</h4><p>Mantén en reserva tu contraseña y tu código de recuperación. Si pierdes ambos no podremos recuperar tu perfil, porque no guardamos tu contraseña.</p>
     <h4>4. Uso aceptable</h4><p>No uses Mi Rutina para fines ilegales, para intentar vulnerar su seguridad o acceder a perfiles ajenos, ni para copiarla o revenderla.</p>
@@ -2157,8 +2173,9 @@ function render() {
   if (seccionActual() === "entrenar") prepararFormEjercicio();
   Descanso.pintar(true);
   Tour.reubicar();
+  if (Agregar.pendiente()) setTimeout(Agregar.revisar, 400);
 }
-window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { Agregar.tomar(); render(); window.scrollTo(0, 0); });
 
 // ---------------------------------------------------------------------
 // PIEZAS COMPARTIDAS
@@ -2179,7 +2196,7 @@ function htmlSesion(s) {
   return h + `<div class="bloque-rutina"><h4>Estadísticas del entrenamiento</h4>${htmlEstadisticas(s)}</div>`;
 }
 function htmlPlan(r) {
-  return `<div class="tabla-wrap" tabindex="0" role="region" aria-label="Plan de la rutina"><table class="plan-tabla"><thead><tr><th class="col-num" scope="col" aria-label="Número">#</th><th scope="col">Ejercicio</th><th class="col-grupo" scope="col">Grupo muscular</th><th scope="col"><span class="txt-largo">Series y sus repeticiones</span><span class="txt-corto">Series</span></th></tr></thead><tbody>
+  return `<div class="tabla-wrap" tabindex="0" role="region" aria-label="Plan de la rutina ${esc(r.nombre)}"><table class="plan-tabla"><thead><tr><th class="col-num" scope="col" aria-label="Número">#</th><th scope="col">Ejercicio</th><th class="col-grupo" scope="col">Grupo muscular</th><th scope="col"><span class="txt-largo">Series y sus repeticiones</span><span class="txt-corto">Series</span></th></tr></thead><tbody>
     ${r.ejercicios.map((e, k) => `<tr><td class="col-num"><span class="num-ej">${k + 1}</span></td><td>${esc(e.nombre)}<span class="grupo-movil">${esc(e.grupo)}</span></td><td class="col-grupo">${esc(e.grupo)}</td><td><span class="chip plan">${esc(Ej.plan(e))}</span></td></tr>`).join("")}</tbody></table></div>`;
 }
 const vacio = (titulo, texto, boton) => `<div class="card vacio">${pesa("pesa-vacio")}<h3>${esc(titulo)}</h3><p class="muted">${esc(texto)}</p>${boton || ""}</div>`;
@@ -2257,7 +2274,7 @@ const Resumen = {
       ${d.grupos.length ? `<p class="ayuda">Kg prom. = kilos promedio por repetición. Los músculos de tus rutinas que no has entrenado ${periodo} aparecen atenuados.</p>` : ""}
       ${hayCardio ? `<div id="resumenCardio"><p class="eyebrow" style="margin-top:6px">Cardio · ${esc(periodo)}</p>
         ${d.cardio.ejercicios.length ? `<p class="muted" style="margin:4px 0 8px"><b>${miles(d.cardio.sesiones)}</b> entrenamiento(s) con cardio · <b>${num(d.cardio.min)}</b> min${d.cardio.km ? ` · <b>${num(d.cardio.km)}</b> km` : ""}</p>${this.filasCardio(d.cardio)}` : `<p class="muted" style="margin:4px 0 0">Sin cardio registrado ${periodo}.</p>`}</div>` : ""}
-      ${estado.historial.length ? `<div class="acciones"><button data-action="guardar-resumen" data-p="semana">${ic("check")}Guardar mi semana</button><button data-action="guardar-resumen" data-p="mes">${ic("check")}Guardar mi mes</button></div>
+      ${estado.historial.length ? `<div class="acciones"><button data-action="guardar-resumen" data-p="semana">${ic("check")}Guardar mi semana</button><button data-action="guardar-resumen" data-p="mes">${ic("check")}Guardar mi mes</button>${d.entrenamientos ? `<button class="texto" data-action="compartir" data-k="resumen:${esc(tipo + ":" + d.clave)}">${ic("compartir")}Compartir</button>` : ""}</div>
       <p class="ayuda">Guarda la semana o el mes en curso en tu Historial como «Resumen de mis entrenamientos». Si no lo haces, se guarda solo al terminar la semana o el mes.</p>` : ""}</div>`;
   },
   /** Deja solo los campos conocidos de un resumen guardado (también al restaurar un respaldo). */
@@ -2320,7 +2337,7 @@ const Resumen = {
           <svg class="chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
           ${abierto ? `<div class="sesion-detalle">${r.grupos.length ? this.filas(r) : `<p class="muted">Sin ejercicios de pesas en este periodo.</p>`}
             ${r.cardio.ejercicios.length ? `<p class="eyebrow" style="margin:12px 0 8px">Cardio · ${miles(r.cardio.sesiones)} entrenamiento(s) · ${num(r.cardio.min)} min${r.cardio.km ? " · " + num(r.cardio.km) + " km" : ""}</p>${this.filasCardio(r.cardio)}` : ""}
-            <div class="barra-sesion"><span class="archivo">Del ${esc(r.desde)} al ${esc(r.hasta)}</span><div class="acciones"><button class="peligro chico" data-action="borrar-resumen" data-id="${esc(r.id)}">${ic("trash")}Eliminar</button></div></div></div>` : ""}</div>`; }).join("")}</div>`;
+            <div class="barra-sesion"><span class="archivo">Del ${esc(r.desde)} al ${esc(r.hasta)}</span><div class="acciones"><button class="chico" data-action="compartir" data-k="resumen:${esc(r.tipo + ":" + r.clave)}">${ic("compartir")}Compartir</button><button class="peligro chico" data-action="borrar-resumen" data-id="${esc(r.id)}">${ic("trash")}Eliminar</button></div></div></div>` : ""}</div>`; }).join("")}</div>`;
   },
 };
 function vistaInicio() {
@@ -2568,7 +2585,8 @@ function vistaRutinas() {
   const editando = ui.creando && ui.editando != null;
   const form = ui.creando && !editando ? formRutina() : "";
   const lista = estado.rutinas.length ? estado.rutinas.map((r, i) => editando && ui.editando === i ? formRutina() : `<div class="card" id="rutina-${i}"><div class="card-head"><div><p class="eyebrow">${esc(r.objetivo)}</p><h2>${esc(r.nombre)}</h2></div>
-      <div class="rutina-acciones"><button class="chico" data-action="editar-rutina" data-i="${i}" ${ui.creando ? "disabled" : ""}>${ic("edit")}Editar</button>
+      <div class="rutina-acciones"><button class="chico solo-icono" data-action="compartir" data-k="${esc("rutina:" + r.nombre.toUpperCase())}" aria-label="Compartir la rutina ${esc(r.nombre)}">${ic("compartir")}<span>Compartir</span></button>
+      <button class="chico" data-action="editar-rutina" data-i="${i}" ${ui.creando ? "disabled" : ""}>${ic("edit")}Editar</button>
       <button class="peligro chico" data-action="eliminar-rutina" data-i="${i}" ${ui.creando ? "disabled" : ""}>${ic("trash")}Eliminar</button></div></div>
       ${htmlPlan(r)}<p class="ayuda">${r.ejercicios.length} ejercicio(s) · ${r.ejercicios.reduce((a, e) => a + e.series, 0)} series${r.ejercicios.some(esCardio) ? " y " + num(r.ejercicios.filter(esCardio).reduce((a, e) => a + e.minutos, 0)) + " min de cardio" : ""} por sesión. El peso se registra al entrenar.</p></div>`).join("")
     : (ui.creando ? "" : vacio("Aún no tienes rutinas", "Una rutina agrupa tus ejercicios con sus series y repeticiones objetivo.", `<button class="primario" data-action="nueva-rutina">${ic("plus")}Crear mi rutina</button>`));
@@ -3217,23 +3235,257 @@ const Compartir = {
       x.font = "500 40px Montserrat, Arial, sans-serif"; x.fillText(fechaLarga(rec.fecha), cx, y); x.textAlign = "left";
     });
   },
-  async mostrar(promesa, nombre) {
-    let c; try { c = await promesa; } catch (e) { aviso("No se pudo crear la imagen."); return; }
+  /** Nombre grande en una o dos líneas. Devuelve la altura de la última. */
+  titular(x, texto, y, tam = 150) {
+    const pal = texto.split(" "); let a = texto, b = "";
+    x.font = `700 ${tam}px Oswald, Impact, sans-serif`;
+    if (x.measureText(texto).width > 1200 && pal.length > 1) { // se parte donde quede más pareja
+      let mejor = Infinity; for (let i = 1; i < pal.length; i++) { const p = pal.slice(0, i).join(" "), q = pal.slice(i).join(" "), m = Math.max(x.measureText(p).width, x.measureText(q).width); if (m < mejor) { mejor = m; a = p; b = q; } }
+    }
+    for (const l of [a, b].filter(Boolean)) { const t = this.ajustar(x, l, 920, tam); y += t * 1.02; x.fillText(l, 80, y); }
+    return y;
+  },
+  rutina(r) {
+    return this.lienzo((x) => {
+      x.fillStyle = "#a6a499"; x.font = "600 40px Montserrat, Arial, sans-serif"; x.fillText(("Rutina · " + r.objetivo).toUpperCase().slice(0, 36), 80, 370);
+      x.fillStyle = "#ffd400"; let y = this.titular(x, r.nombre.toUpperCase(), 390) + 60;
+      x.fillStyle = "#2f2e29"; x.fillRect(80, y, 920, 3); y += 80;
+      const caben = Math.floor((1650 - y) / 78), ver = r.ejercicios.length > caben ? r.ejercicios.slice(0, caben - 1) : r.ejercicios;
+      const paso = Math.min(124, Math.max(78, (1650 - y) / ver.length)), tam = Math.round(paso * 0.5), plan = (e) => Ej.plan(e).replace("X", " × "); // con pocos ejercicios, más grandes
+      y += (paso - 78) / 2;
+      ver.forEach((e, i) => {
+        x.fillStyle = "#ffd400"; x.font = `700 ${tam + 6}px Oswald, Impact, sans-serif`; x.fillText(String(i + 1), 80, y);
+        x.textAlign = "right"; x.fillText(plan(e), 1000, y); const libre = 920 - 70 - x.measureText(plan(e)).width - 34; x.textAlign = "left";
+        x.fillStyle = "#f6f5ef"; this.ajustar(x, e.nombre, libre, Math.min(48, tam), 500, "Montserrat"); let n = e.nombre; while (x.measureText(n).width > libre) n = n.slice(0, -2).trimEnd() + "…"; x.fillText(n, 150, y); y += paso;
+      });
+      if (ver.length < r.ejercicios.length) { x.fillStyle = "#a6a499"; x.font = "500 38px Montserrat, Arial, sans-serif"; x.fillText("y " + (r.ejercicios.length - ver.length) + " más…", 150, y); }
+    });
+  },
+  resumen(d) {
+    return this.lienzo((x) => {
+      x.fillStyle = "#a6a499"; x.font = "600 40px Montserrat, Arial, sans-serif"; x.fillText(Enlaces.tituloResumen(d).toUpperCase(), 80, 370);
+      x.fillStyle = "#ffd400"; let y = this.titular(x, d.tipo === "semana" ? "MI SEMANA" : d.tipo === "mes" ? "MI MES" : "MI CAMINO", 390, 170);
+      const sum = (c) => d.grupos.reduce((a, g) => a + g[c], 0), cardio = d.cardio.min && !sum("series");
+      this.cifra(x, miles(d.entrenamientos), d.entrenamientos === 1 ? "entreno" : "entrenos", 230, y + 200); this.cifra(x, miles(sum("series")), "series", 540, y + 200);
+      this.cifra(x, cardio ? num(d.cardio.min) : miles(sum("reps")), cardio ? "min cardio" : "repet.", 850, y + 200);
+      y += 370; const lista = d.grupos.filter((g) => g.series).slice(0, 6), max = Math.max(1, ...lista.map((g) => g.series));
+      for (const g of lista) { // cada músculo es una barra cargada con sus series
+        x.fillStyle = "#f6f5ef"; this.ajustar(x, g.grupo, 640, 44, 600); x.fillText(g.grupo, 80, y);
+        x.textAlign = "right"; x.fillStyle = "#ffd400"; x.font = "700 44px Oswald, Impact, sans-serif"; x.fillText(miles(g.series) + (g.series === 1 ? " serie" : " series"), 1000, y); x.textAlign = "left";
+        x.fillStyle = "#2f2e29"; x.fillRect(80, y + 30, 920, 8); const w = Math.max(40, (g.series / max) * 920); x.fillStyle = "#ffd400"; x.fillRect(80, y + 30, w, 8); x.fillRect(80 + w - 26, y + 18, 12, 32); x.fillRect(80 + w - 10, y + 24, 10, 20);
+        y += 112;
+      }
+      if (d.cardio.min && !cardio && y < 1640) { x.fillStyle = "#a6a499"; x.font = "600 40px Montserrat, Arial, sans-serif"; x.fillText("Cardio: " + num(d.cardio.min) + " min" + (d.cardio.km ? " · " + num(d.cardio.km) + " km" : ""), 80, y + 10); }
+    });
+  },
+  /** Todo lo que se puede compartir se nombra igual aquí y en Enlaces: rutina:NOMBRE, sesion:id, record:EJERCICIO, resumen:tipo:clave. */
+  item(k) {
+    const o = Enlaces.origen(k); if (!o) return null;
+    const { q, d } = o, archivo = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40);
+    if (q === "rutina") return { q, titulo: "Comparte tu rutina", img: () => this.rutina(d), archivo: "rutina_" + (archivo(d.nombre) || "mi_rutina") + ".png", texto: "Mira mi rutina «" + d.nombre + "» en Mi Rutina. Puedes guardarla en tu app:" };
+    if (q === "sesion") return { q, titulo: "Comparte tu logro", img: () => this.sesion(d), archivo: "mi_rutina_" + d.fecha + ".png", texto: "Este fue mi entrenamiento del " + fechaLarga(d.fecha) + ":" };
+    if (q === "record") return { q, titulo: "Comparte tu logro", img: () => this.record(d), archivo: "record_mi_rutina_" + d.fecha + ".png", texto: "Mi récord en " + d.nombre + ": " + num(d.kg) + " kg × " + d.reps + ". ¿Lo superas?" };
+    return { q, titulo: "Comparte tu resumen", img: () => this.resumen(d), archivo: "resumen_mi_rutina_" + d.clave + ".png", texto: (d.tipo === "semana" ? "Así va mi semana de entrenamiento" : d.tipo === "mes" ? "Así va mi mes de entrenamiento" : "Así va mi camino en el gimnasio") + ":" };
+  },
+  /** Una sola ventana para todo: la imagen (historias) y el enlace (WhatsApp, correo…). */
+  async abrir(k) {
+    const it = this.item(k); if (!it) { aviso("Eso ya no está en tus registros."); return; }
+    let c; try { c = await it.img(); } catch (e) { aviso("No se pudo crear la imagen."); return; }
     const blob = await new Promise((r) => c.toBlob(r, "image/png")); if (!blob) { aviso("No se pudo crear la imagen."); return; }
-    const bytes = new Uint8Array(await blob.arrayBuffer()), url = c.toDataURL("image/png"), capa = $("#capaModal");
-    const movil = matchMedia("(pointer: coarse)").matches && navigator.canShare && (() => { try { return navigator.canShare({ files: [new File([blob], nombre, { type: "image/png" })] }); } catch (e) { return false; } })();
-    capa.innerHTML = `<div class="velo" role="dialog" aria-modal="true" aria-labelledby="modalTit"><div class="modal"><h3 id="modalTit">Comparte tu logro</h3>
-      <div class="vista-compartir"><img id="imgCompartir" src="${url}" alt="Imagen para compartir de Mi Rutina"></div>
-      <p class="muted" style="margin:0">${movil ? "Compártela en tus historias de Instagram, en WhatsApp o donde quieras." : "Descárgala y súbela a tus historias de Instagram, a WhatsApp o donde quieras."}</p>
-      <div class="acciones" style="justify-content:flex-end"><button type="button" id="mNo">Cerrar</button><button type="button" id="mSi" class="primario">${ic(movil ? "compartir" : "descarga")}${movil ? "Compartir" : "Descargar imagen"}</button></div></div></div>`;
+    const bytes = new Uint8Array(await blob.arrayBuffer()), capa = $("#capaModal"), tactil = matchMedia("(pointer: coarse)").matches;
+    const movil = tactil && navigator.canShare && (() => { try { return navigator.canShare({ files: [new File([blob], it.archivo, { type: "image/png" })] }); } catch (e) { return false; } })();
+    const conEnlace = Nube.disponible(), envia = tactil && typeof navigator.share === "function", nombre = Enlaces.primerNombre();
+    capa.innerHTML = `<div class="velo" role="dialog" aria-modal="true" aria-labelledby="modalTit"><div class="modal"><h3 id="modalTit">${it.titulo}</h3>
+      <div class="vista-compartir"><img id="imgCompartir" src="${c.toDataURL("image/png")}" alt="Imagen para compartir de Mi Rutina"></div>
+      ${conEnlace && nombre ? `<label class="con-nombre"><input type="checkbox" id="conNombre" ${Enlaces.de(k)?.nombre ? "checked" : ""}>Mostrar mi nombre en el enlace (${esc(nombre)})</label>` : ""}
+      <div class="dos-botones"><button type="button" id="mSi" class="${conEnlace ? "" : "primario"}">${ic(movil ? "compartir" : "descarga")}${movil ? "Compartir imagen" : "Descargar imagen"}</button>
+        ${conEnlace ? `<button type="button" id="mEnlace" class="primario">${ic(envia ? "compartir" : "copy")}${envia ? "Compartir enlace" : "Copiar enlace"}</button>` : ""}</div>
+      <div id="enlaceActivo"></div><p class="error" id="errCompartir" role="alert"></p>
+      <p class="ayuda" style="margin:0">${conEnlace ? "El enlace se abre en cualquier navegador, sin instalar nada" + (it.q === "rutina" ? ", y permite guardar la rutina." : ".") : "Súbela a tus historias de Instagram, a WhatsApp o donde quieras."}</p>
+      <div class="acciones" style="justify-content:flex-end"><button type="button" id="mNo">Cerrar</button></div></div></div>`;
+    const caja = capa.firstElementChild, vigente = () => capa.firstElementChild === caja, err = $("#errCompartir");
     const tecla = (e) => { if (e.key === "Escape") cerrar(); };
-    const cerrar = () => { capa.innerHTML = ""; document.removeEventListener("keydown", tecla); };
+    const cerrar = () => { if (vigente()) capa.innerHTML = ""; document.removeEventListener("keydown", tecla); };
+    const pintarEnlace = () => {
+      const e = Enlaces.de(k), zona = $("#enlaceActivo"); if (!zona) return;
+      zona.innerHTML = e ? `<div class="enlace-activo"><input readonly value="${esc(Enlaces.url(e))}" aria-label="Enlace activo"><button type="button" class="texto chico" id="mDesactivar">Desactivar</button></div>` : "";
+      if (!e) return;
+      zona.querySelector("input").onclick = (x) => x.target.select();
+      $("#mDesactivar").onclick = async (x) => { x.target.disabled = true; err.textContent = ""; try { await Enlaces.desactivar(e); if (vigente()) pintarEnlace(); aviso("Enlace desactivado: ya nadie puede abrirlo."); } catch (z) { x.target.disabled = false; err.textContent = z.message; } };
+    };
+    pintarEnlace();
     document.addEventListener("keydown", tecla);
-    $("#mNo").onclick = cerrar; $(".velo").onclick = (e) => { if (e.target.classList.contains("velo")) cerrar(); };
-    $("#mSi").onclick = async () => { try { const r = await Exportar.entregar(nombre, bytes, "image/png"); if (r) aviso(r.startsWith("Listo") ? "¡Listo para compartir!" : r); cerrar(); } catch (e) { aviso(e && e.message ? e.message : "No se pudo compartir la imagen."); } };
-    $("#mSi").focus();
+    $("#mNo").onclick = cerrar; caja.onclick = (e) => { if (e.target === caja) cerrar(); };
+    $("#mSi").onclick = async () => { try { const r = await Exportar.entregar(it.archivo, bytes, "image/png"); if (r) aviso(r.startsWith("Listo") ? "¡Listo para compartir!" : r); cerrar(); } catch (e) { aviso(e && e.message ? e.message : "No se pudo compartir la imagen."); } };
+    if (conEnlace) $("#mEnlace").onclick = async (ev) => {
+      const b = ev.currentTarget; if (b.disabled) return; b.disabled = true; err.textContent = "";
+      try {
+        const e = await Enlaces.publicar(k, Boolean($("#conNombre")?.checked));
+        if (!vigente()) return;
+        pintarEnlace();
+        if (envia) { try { await navigator.share({ title: "Mi Rutina", text: it.texto, url: Enlaces.url(e) }); } catch (x) { if (x.name !== "AbortError") err.textContent = "Tu enlace está listo: toca «Compartir enlace» otra vez."; } } // el celular pide un toque reciente
+        else copiarEnlace(Enlaces.url(e), $("#enlaceActivo input"));
+      } catch (x) { if (vigente()) err.textContent = x.message; } finally { b.disabled = false; }
+    };
+    $(conEnlace ? "#mEnlace" : "#mSi").focus();
   },
 };
+/** Copia el enlace sin cerrar la ventana; si el navegador no lo permite, lo deja seleccionado para copiarlo a mano. */
+function copiarEnlace(url, campo) {
+  const manual = () => { campo?.focus(); campo?.select(); aviso("Tu enlace está listo: cópialo desde el recuadro."); };
+  if (window.javaApp) { if (String(window.javaApp.copiar(url)) === "ok") aviso("Enlace copiado."); else manual(); return; }
+  try { navigator.clipboard.writeText(url).then(() => aviso("Enlace copiado: pégalo donde quieras."), manual); } catch (e) { manual(); }
+}
+
+// ---------------------------------------------------------------------
+// ENLACES PARA COMPARTIR (gratis, con la cuenta en la nube): una página de solo lectura en mirutinaapp.cl/ver/
+// - La app arma una copia con lo justo (sin peso corporal, altura, correo ni otros registros) y la cifra aquí con una
+//   clave nueva (AES-256-GCM). Al servidor sube solo el texto cifrado; la clave va en el enlace, después de «#», y el
+//   navegador nunca envía esa parte: quien tenga el enlace lo ve, Mi Rutina y Cloudflare no.
+// - Si cambias lo que compartiste, el enlace se pone al día solo; si lo eliminas, se desactiva.
+// estado.enlaces = [{ k, id, clave, titulo, nombre, huella, creado }]
+// ---------------------------------------------------------------------
+const Enlaces = (() => {
+  const TIPO = { rutina: "Rutina", sesion: "Entrenamiento", record: "Récord", resumen: "Resumen" }, ID = /^[\w-]{16}$/, CLAVE_E = /^[\w-]{43}$/;
+  const lista = () => (estado && estado.enlaces) || [];
+  const de = (k) => lista().find((e) => e.k === k) || null;
+  const url = (e) => (Disco.escritorio || !/^https?:$/.test(location.protocol) ? "https://" + DOMINIO : location.origin) + "/ver/#" + e.id + "." + e.clave;
+  const primerNombre = () => String((estado && estado.usuario && estado.usuario.nombre) || "").trim().split(/\s+/)[0].slice(0, 30);
+  /** De la clave (rutina:PIERNAS) a los datos de hoy. null si ya no existe. */
+  function origen(k) {
+    const i = String(k).indexOf(":"), q = String(k).slice(0, i), v = String(k).slice(i + 1);
+    let d = null;
+    if (q === "rutina") d = buscarRutina(v);
+    else if (q === "sesion") d = estado.historial.find((s) => s.id === v);
+    else if (q === "record") d = Records.calcular(estado.historial).get(v);
+    else if (q === "resumen") {
+      const [tipo, clave] = v.split(":");
+      if (tipo === "todo") d = Resumen.calcular("todo");
+      else if (["semana", "mes"].includes(tipo) && /^\d{4}-\d{2}(-\d{2})?$/.test(clave)) {
+        d = Resumen.calcular(tipo, new Date(clave + (tipo === "mes" ? "-01" : "") + "T12:00:00"));
+        if (!d.entrenamientos) d = estado.resumenes.find((r) => r.tipo === tipo && r.clave === clave); // guardado, aunque ya no estén sus entrenamientos
+      }
+      if (d && !d.entrenamientos) d = null;
+    }
+    return d ? { q, d } : null;
+  }
+  /** Lo lee otra persona: «mis» y no «tus». */
+  const tituloResumen = (d) => (d.tipo === "todo" ? "Todos mis entrenamientos" : Resumen.titulo(d.tipo, d));
+  /** Lo que verá quien abra el enlace. */
+  function contenido(k, conNombre) {
+    const o = origen(k); if (!o) return null;
+    const { q, d } = o, base = { v: 1, q, de: conNombre ? primerNombre() : "" };
+    if (q === "rutina") return { ...base, titulo: d.nombre, objetivo: d.objetivo, ejercicios: d.ejercicios.map((e) => (esCardio(e) ? { tipo: "cardio", nombre: e.nombre, minutos: e.minutos } : { grupo: e.grupo, nombre: e.nombre, series: e.series, objetivo: e.objetivo })) };
+    if (q === "record") return { ...base, titulo: d.nombre, grupo: d.grupo || "", kg: d.kg, reps: d.reps, fecha: d.fecha, rm: Math.round(d.rm * 10) / 10, serie: Records.origenRm(d) };
+    if (q === "sesion") {
+      const nuevos = Records.nuevos(d, Records.calcular(estado.historial.filter((h) => h.id !== d.id && h.fecha < d.fecha)));
+      return { ...base, titulo: "Entrenamiento", fecha: d.fecha, series: Ses.series(d), reps: Ses.reps(d), kg: Math.round(Ses.vol(d)), cardio: Ses.cardio(d), records: nuevos.map((r) => ({ nombre: r.nombre, kg: r.kg, reps: r.reps })),
+        rutinas: [...Ses.porRutina(d)].map(([n, regs]) => ({ nombre: nombreDe(d, n), ejercicios: regs.filter(Reg.hecho).map((r) => ({ nombre: r.ej.nombre,
+          detalle: r.cardio ? Cardio.texto(r.cardio) : r.reps.replace(/,/g, " / ") + " reps" + (Reg.pesoMax(r) > 0 ? " · " + Reg.kgTexto(r, " / ") + " kg" : "") })) })).filter((x) => x.ejercicios.length) };
+    }
+    return { ...base, titulo: tituloResumen(d), tipo: d.tipo, entrenamientos: d.entrenamientos, grupos: d.grupos.filter((g) => g.series).map((g) => ({ grupo: g.grupo, series: g.series, reps: g.reps, prom: g.prom })),
+      cardio: { min: d.cardio.min, km: d.cardio.km, ejercicios: d.cardio.ejercicios.map((c) => ({ nombre: c.nombre, min: c.min, km: c.km })) } };
+  }
+  const b64u = (u) => b64(u).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  async function cifrar(texto, clave) {
+    if (window.javaApp && window.javaApp.cifrarEnlace) { const r = JSON.parse(String(window.javaApp.cifrarEnlace(texto, clave || ""))); if (!r.ok) fallo(r.mensaje || "No se pudo crear el enlace."); return r; }
+    const cruda = clave ? deb64u(clave) : crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const llave = await crypto.subtle.importKey("raw", cruda, "AES-GCM", false, ["encrypt"]);
+    return { clave: b64u(cruda), datos: "mr1:n:" + b64(iv) + ":" + b64(new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, llave, new TextEncoder().encode(texto)))) };
+  }
+  const deb64u = (t) => deb64(t.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((t.length + 3) % 4));
+  /** Crea el enlace o lo pone al día si cambió algo. soloActualizar: si se desactivó en otro dispositivo, no lo revive. */
+  async function publicar(k, conNombre, soloActualizar) {
+    if (!Nube.vinculado()) fallo("Para crear un enlace necesitas internet y tu cuenta conectada (se ve en Perfil).");
+    const x = contenido(k, conNombre), perfil = almacen.activo, previo = de(k); if (!x) fallo("Eso ya no está en tus registros.");
+    const texto = JSON.stringify(x), huella = sha256(texto);
+    if (previo && previo.huella === huella) return previo;
+    let c = await cifrar(texto, previo && previo.clave), r;
+    try { r = await Plus.llamar("POST", "/api/enlace", { id: previo ? previo.id : undefined, datos: c.datos }); }
+    catch (e) {
+      if (e.status !== 404 || !previo) throw e;
+      if (soloActualizar) { if (almacen.activo === perfil) { estado.enlaces = lista().filter((y) => y.id !== previo.id); await guardar(); } return null; }
+      c = await cifrar(texto); r = await Plus.llamar("POST", "/api/enlace", { datos: c.datos });
+    }
+    if (almacen.activo !== perfil || !estado) return null; // se cerró la sesión mientras tanto
+    const e = { k, id: r.id, clave: c.clave, titulo: x.titulo, nombre: Boolean(conNombre), huella, creado: previo ? previo.creado : hoy() };
+    estado.enlaces = [...lista().filter((y) => y.k !== k), e]; await guardar();
+    return e;
+  }
+  async function desactivar(e) {
+    if (!Nube.vinculado()) fallo("Para desactivar el enlace necesitas internet y tu cuenta conectada (se ve en Perfil).");
+    await Plus.llamar("POST", "/api/enlace/borrar", { id: e.id });
+    if (estado) { estado.enlaces = lista().filter((y) => y.id !== e.id); await guardar(); }
+  }
+  let espera = null, corriendo = false;
+  /** Después de cada guardado: en unos segundos pone al día los enlaces de lo que cambió. */
+  function cambio() { if (!lista().length || corriendo) return; clearTimeout(espera); espera = setTimeout(alDia, 12000); }
+  async function alDia() {
+    if (corriendo || !lista().length || !Nube.vinculado() || navigator.onLine === false) return;
+    corriendo = true;
+    try { for (const e of [...lista()]) { if (!estado) return; if (origen(e.k)) await publicar(e.k, e.nombre, true); else await desactivar(e); } }
+    catch (e) { /* sin conexión: se intenta con el próximo cambio */ } finally { corriendo = false; }
+  }
+  return {
+    de, url, origen, tituloResumen, contenido, publicar, desactivar, cambio, alDia, primerNombre, lista,
+    limpios: (l) => (Array.isArray(l) ? l.slice(0, 200) : []).filter((e) => e && typeof e === "object" && /^(rutina|sesion|record|resumen):/.test(e.k) && e.k.length <= 140 && ID.test(e.id) && CLAVE_E.test(e.clave))
+      .map((e) => ({ k: e.k, id: e.id, clave: e.clave, titulo: String(e.titulo || "").slice(0, 80), nombre: e.nombre === true, huella: String(e.huella || "").slice(0, 64), creado: String(e.creado || "").slice(0, 10) })),
+    /** La rutina cambió de nombre: conserva su mismo enlace. */
+    renombrar(antes, ahora, titulo) { if (antes !== ahora) estado.enlaces = lista().map((e) => (e.k === antes ? { ...e, k: ahora, titulo } : e)); },
+    /** Perfil: solo aparece si hay enlaces activos. */
+    html() {
+      const l = lista(); if (!l.length) return "";
+      return `<details id="misEnlaces"><summary class="texto" style="cursor:pointer">Mis enlaces compartidos (${l.length})</summary><ul class="enlaces-lista">${[...l].reverse().map((e) => {
+        const q = e.k.split(":")[0], s = q === "sesion" && estado.historial.find((x) => x.id === e.k.slice(7));
+        return `<li><span><b>${esc(s ? fechaCortaIso(s.fecha) : e.titulo)}</b><small>${TIPO[q]}</small></span><span class="acciones"><button type="button" class="texto chico" data-action="enlace-copiar" data-k="${esc(e.k)}" aria-label="Copiar el enlace de ${esc(e.titulo)}">Copiar</button><button type="button" class="texto chico peligro" data-action="enlace-desactivar" data-k="${esc(e.k)}" aria-label="Desactivar el enlace de ${esc(e.titulo)}">Desactivar</button></span></li>`; }).join("")}</ul></details>`;
+    },
+    /** Abre un enlace y devuelve su contenido (sin revisar). */
+    async abrir(id, clave) {
+      const { datos } = await Nube.http("GET", "/api/enlace?id=" + id), [, z, iv, ct] = String(datos).split(":");
+      let bytes = await crypto.subtle.decrypt({ name: "AES-GCM", iv: deb64(iv) }, await crypto.subtle.importKey("raw", deb64u(clave), "AES-GCM", false, ["decrypt"]), deb64(ct));
+      if (z === "z") bytes = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+      return JSON.parse(new TextDecoder().decode(bytes));
+    },
+  };
+})();
+// ---------------------------------------------------------------------
+// AGREGAR UNA RUTINA COMPARTIDA: la página del enlace manda a la app con «#agregar=…». Si no hay sesión, espera a que
+// la persona entre o cree su cuenta. Lo que trae el enlace lo escribió otra persona: pasa por la misma limpieza que un respaldo.
+// ---------------------------------------------------------------------
+const Agregar = (() => {
+  const LUGAR = "mirutina-agregar"; let pend = null, ocupado = false;
+  try { pend = sessionStorage.getItem(LUGAR); } catch (e) { /* sin almacenamiento */ }
+  const valida = (t) => /^([\w-]{16})\.([\w-]{43})$/.exec(t || "");
+  const soltar = () => { pend = null; try { sessionStorage.removeItem(LUGAR); } catch (e) { /* nada */ } };
+  function tomar() {
+    const m = /^#agregar=(.+)$/.exec(location.hash); if (!m) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    if (!valida(m[1])) return;
+    pend = m[1]; try { sessionStorage.setItem(LUGAR, pend); } catch (e) { /* dura mientras la página siga abierta */ }
+  }
+  function rutina(x) {
+    const r = x && x.q === "rutina" ? Respaldo.sanear({ rutinas: [{ nombre: x.titulo, objetivo: x.objetivo, ejercicios: x.ejercicios }] }).rutinas[0] : null; if (!r) return null;
+    const vistos = new Set(); r.ejercicios = r.ejercicios.filter((e) => !vistos.has(Ej.clave(e)) && vistos.add(Ej.clave(e))); if (!r.ejercicios.length) return null;
+    const base = r.nombre.slice(0, 36).trim(); r.nombre = base; r.objetivo = r.objetivo || "GENERAL";
+    for (let n = 2; buscarRutina(r.nombre) || r.nombre.toUpperCase() === LIBRE; n++) r.nombre = base + " " + n;
+    return r;
+  }
+  async function revisar() {
+    if (!pend || !estado || ocupado) return;
+    if (document.querySelector("#capaModal .velo, .tour, .aviso-sesion, [data-tour=saltar]") || ui.creando) { setTimeout(revisar, 1500); return; } // espera a que se cierre lo que esté abierto
+    ocupado = true; const m = valida(pend);
+    try {
+      const r = m && rutina(await Enlaces.abrir(m[1], m[2]).catch((e) => { if (e.status) throw e; if (/conexión/.test(e.message)) throw e; return null; }));
+      soltar();
+      if (!r) { aviso("Ese enlace no trae una rutina que se pueda guardar."); return; }
+      const series = r.ejercicios.reduce((a, e) => a + e.series, 0);
+      if (!(await confirmar({ titulo: "¿Agregar la rutina " + r.nombre + "?", texto: "Trae " + r.ejercicios.length + " ejercicio(s)" + (series ? " y " + series + " series" : "") + ". Quedará en Mis rutinas y podrás cambiarla cuando quieras.", ok: "Agregar rutina" })) || !estado) return;
+      estado.rutinas.push(r); await guardar(); ir("rutinas"); aviso("Rutina " + r.nombre + " agregada.");
+      setTimeout(() => $("#rutina-" + (estado ? estado.rutinas.length - 1 : 0))?.scrollIntoView({ block: "center" }), 80);
+    } catch (e) { if (e.status) soltar(); aviso(e.message); } finally { ocupado = false; }
+  }
+  return { tomar, revisar, pendiente: () => Boolean(pend) };
+})();
 
 const Records = {
   /** Series de un registro de fuerza: [{ kg, reps }] (con peso por repetición, el máximo de la serie). */
@@ -3893,13 +4145,13 @@ const Sync = (() => {
   const cfg = () => (estado && estado.sync) || null;
   function datosDe(e) {
     const u = {}; Object.entries(e.usuario || {}).forEach(([k, v]) => { if (!CONTACTO.includes(k)) u[k] = v === undefined || v === "" ? null : v; });
-    return { usuario: u, rutinas: e.rutinas || [], historial: e.historial || [], resumenes: e.resumenes || [],
+    return { usuario: u, rutinas: e.rutinas || [], historial: e.historial || [], resumenes: e.resumenes || [], enlaces: e.enlaces || [],
       coach: { reco: e.reco || null, recoFecha: e.recoFecha || null, agente: !!e.agente } };
   }
   function aplicar(d) {
     const contacto = {}; CONTACTO.forEach((k) => { if (estado.usuario && estado.usuario[k]) contacto[k] = estado.usuario[k]; });
     estado.usuario = { ...d.usuario, ...contacto };
-    estado.rutinas = d.rutinas; estado.historial = d.historial; estado.resumenes = d.resumenes;
+    estado.rutinas = d.rutinas; estado.historial = d.historial; estado.resumenes = d.resumenes; estado.enlaces = d.enlaces || estado.enlaces;
     estado.reco = d.coach.reco; estado.recoFecha = d.coach.recoFecha; estado.agente = d.coach.agente;
     estado = normalizar(estado);
     if (ui.rutinaActiva && ui.rutinaActiva !== LIBRE && !buscarRutina(ui.rutinaActiva)) ui.rutinaActiva = null;
@@ -3932,6 +4184,8 @@ const Sync = (() => {
       rutinas: lista(hay && bb.rutinas, l.rutinas, r.rutinas, (x) => String(x.nombre || "").toUpperCase()),
       historial: lista(hay && bb.historial, l.historial, r.historial, (x) => x.id),
       resumenes: lista(hay && bb.resumenes, l.resumenes, r.resumenes, (x) => x.id || canon(x)),
+      // Un dispositivo con una versión anterior no conoce los enlaces y sube la copia sin ellos: no es que los haya borrado.
+      enlaces: r.enlaces ? lista(hay && bb.enlaces, l.enlaces || [], r.enlaces, (x) => x.id) : l.enlaces || [],
       coach: tres(bb.coach, l.coach, r.coach, hay) };
   }
   const puede = () => Boolean(cfg() && Nube.vinculado());
@@ -4632,6 +4886,7 @@ function vistaAcceso() {
   let cuerpo;
   if (!a) {
     cuerpo = `<form class="card acceso-card" id="formAcceso" novalidate><p class="eyebrow">Acceso</p><h2>Entra o crea tu perfil</h2>
+        ${Agregar.pendiente() ? `<p><b>Apenas entres, agregamos la rutina que te compartieron.</b></p>` : ""}
         <div class="campo"><label for="acceso">Correo o número de celular</label>
           <input id="acceso" autocomplete="username" inputmode="email" placeholder="nombre@correo.cl  ·  9 1234 5678" maxlength="120" value="${esc(ui.ultimoAcceso || "")}"></div>
         ${error}
@@ -4759,7 +5014,8 @@ function vistaPerfil() {
     Puedes descargar una copia de todos tus datos, corregirlos arriba o eliminarlos. Consultas: ${enlaceSoporte("Privacidad Mi Rutina")}.</p>
     <div class="acciones"><button data-action="descargar-datos">${ic("arrow")}Descargar mis datos</button>
       <button class="texto" data-action="ver-legal" data-doc="privacidad">Política de privacidad</button>
-      <button class="texto" data-action="ver-legal" data-doc="terminos">Términos de uso</button></div></div>
+      <button class="texto" data-action="ver-legal" data-doc="terminos">Términos de uso</button></div>
+    ${Enlaces.html()}</div>
   <div class="card"><h3>¿Cómo se usa?</h3><p class="muted">Repasa en 5 pasos las secciones principales de Mi Rutina.</p>
     <div><button data-action="ver-recorrido">${fierro("bandera", "ic mono")}Ver el recorrido de la app</button></div></div>
   <div class="card"><h3>Eliminar mi perfil</h3><p class="muted">Borra este perfil, su contraseña y todos sus registros de este dispositivo; así también retiras tu consentimiento. Los demás perfiles no se tocan.</p>
@@ -5034,8 +5290,15 @@ const acciones = {
     if (!(await confirmar({ titulo: "¿Quitar este registro de peso?", texto: "Se quitará el peso del " + fechaCortaIso(f) + ".", ok: "Quitar", peligro: true }))) return;
     PesoCorporal.quitar(f); guardar(); render(); aviso("Registro de peso quitado.");
   },
-  "compartir-sesion": (b) => { const s = estado.historial.find((x) => x.id === b.dataset.id); if (s) Compartir.mostrar(Compartir.sesion(s), "mi_rutina_" + s.fecha + ".png"); },
-  "compartir-record": (b) => { const r = Records.calcular(estado.historial).get(String(b.dataset.n || "").toUpperCase()); if (r) Compartir.mostrar(Compartir.record(r), "record_mi_rutina_" + r.fecha + ".png"); },
+  "compartir": (b) => Compartir.abrir(b.dataset.k),
+  "compartir-sesion": (b) => Compartir.abrir("sesion:" + b.dataset.id),
+  "compartir-record": (b) => Compartir.abrir("record:" + String(b.dataset.n || "").toUpperCase()),
+  "enlace-copiar": (b) => { const e = Enlaces.de(b.dataset.k); if (e) copiar(Enlaces.url(e), "enlace"); },
+  "enlace-desactivar": async (b) => {
+    const e = Enlaces.de(b.dataset.k); if (!e) return;
+    if (!(await confirmar({ titulo: "¿Desactivar este enlace?", texto: "Quien ya lo tenga no podrá volver a abrirlo. Si compartes lo mismo otra vez, se crea un enlace nuevo.", ok: "Desactivar", peligro: true }))) return;
+    try { await Enlaces.desactivar(e); render(); aviso("Enlace desactivado."); } catch (x) { aviso(x.message); }
+  },
   "elegir-foto": () => { const i = $("#archivoFoto"); if (i) { i.value = ""; i.click(); } },
   "quitar-foto": async () => {
     if (!(await confirmar({ titulo: "¿Quitar tu foto de perfil?", texto: "Se quitará en todos tus dispositivos. En su lugar se mostrarán tus iniciales.", ok: "Quitar foto", peligro: true }))) return;
@@ -5052,8 +5315,8 @@ const acciones = {
     const pf = almacen.perfiles[almacen.activo];
     const texto = JSON.stringify({ app: "Mi Rutina", exportado: new Date().toISOString(),
       perfil: { tipo: pf.tipo, contacto: estado.usuario?.correo || estado.usuario?.celular || "", creado: pf.creado, consentimiento: pf.consentimiento || null },
-      // Sin secretos: ni la sesión de Plus ni la llave de la sincronización.
-      datos: { ...estado, plus: estado.plus ? { ...estado.plus, token: undefined } : null, sync: estado.sync ? { activa: true, ultima: estado.sync.ultima || null } : undefined } }, null, 2);
+      // Sin secretos: ni la sesión de Plus, ni la llave de la sincronización, ni las claves de tus enlaces.
+      datos: { ...estado, enlaces: (estado.enlaces || []).map((e) => ({ titulo: e.titulo, creado: e.creado })), plus: estado.plus ? { ...estado.plus, token: undefined } : null, sync: estado.sync ? { activa: true, ultima: estado.sync.ultima || null } : undefined } }, null, 2);
     const r = await Seguridad.exportar(texto, "mis_datos_mirutina_" + hoy() + ".json");
     if (!r.copiado) aviso(r.ok ? "Tus datos se guardaron en " + r.ruta : r.mensaje);
   },
@@ -5076,13 +5339,13 @@ const acciones = {
   },
   "desde-cero": async () => {
     if (!(await confirmar({ titulo: "¿Empezar tus registros desde cero?", texto: "Advertencia: al aceptar se elimina cualquier tipo de registro insertado hasta el momento: rutinas, historial de entrenamientos, entrenamiento en curso, informes de mejoras y Mi Coach activo. Solo se conserva tu perfil. Esta acción no se puede deshacer." + (Nube.vinculado() ? " Como tus datos están en tu cuenta, también se borrarán en tus otros dispositivos." : ""), ok: "Aceptar y eliminar todo", peligro: true }))) return;
-    estado = normalizar({ usuario: estado.usuario, rutinas: [], historial: [], reco: null, recoFecha: null, agente: false, borrador: null, plus: estado.plus || null, sync: estado.sync }); guardar();
+    estado = normalizar({ usuario: estado.usuario, rutinas: [], historial: [], reco: null, recoFecha: null, agente: false, borrador: null, plus: estado.plus || null, sync: estado.sync, enlaces: estado.enlaces }); guardar();
     Object.assign(ui, { rutinaActiva: null, abiertos: new Set(), editandoSesion: null, filtroFecha: "", creando: false, editando: null, nuevaRutina: null, seleccion: null, seleccionManual: false, informeNuevo: false });
     aviso("Listo: empiezas desde cero. Tu perfil se mantiene."); ir("inicio");
   },
   reiniciar: async () => {
     if (!(await confirmar({ titulo: "¿Volver a los datos de prueba?", texto: "Se reemplazan tus rutinas, historial y entrenamiento en curso por los datos de prueba. Tu perfil se mantiene.", ok: "Reiniciar", peligro: true }))) return;
-    estado = normalizar(EJEMPLO(estado.usuario)); guardar(); Object.assign(ui, { rutinaActiva: null, abiertos: new Set(), editandoSesion: null, filtroFecha: "", creando: false, seleccion: null, seleccionManual: false, informeNuevo: false });
+    estado = normalizar({ ...EJEMPLO(estado.usuario), enlaces: estado.enlaces }); guardar(); Object.assign(ui, { rutinaActiva: null, abiertos: new Set(), editandoSesion: null, filtroFecha: "", creando: false, seleccion: null, seleccionManual: false, informeNuevo: false });
     aviso("Datos de prueba cargados."); ir("inicio");
   },
 };
@@ -5313,7 +5576,7 @@ const envios = {
         } catch (x) { fallo(pre + x.message); }
       });
       if (anterior) {
-        estado.rutinas[editar] = rutina;
+        estado.rutinas[editar] = rutina; Enlaces.renombrar("rutina:" + anterior.nombre.toUpperCase(), "rutina:" + rutina.nombre.toUpperCase(), rutina.nombre);
         if (ui.rutinaActiva === anterior.nombre) ui.rutinaActiva = rutina.nombre; // si estabas entrenando con ella
         aviso('Cambios guardados en "' + rutina.nombre + '" (' + rutina.ejercicios.length + " ejercicio(s)).");
       } else {
@@ -5397,7 +5660,7 @@ async function restaurarRespaldo(archivo) {
     const antes = JSON.stringify(estado), u = estado.usuario || {};
     const usuario = { ...u }; // el contacto del perfil se conserva; del respaldo solo vienen los datos personales
     for (const k of ["nombre", "apellido", "peso", "altura", "foto", "meta", "descanso", "recordatorio", "pesos"]) if (datos.usuario[k] !== null && datos.usuario[k] !== "") usuario[k] = datos.usuario[k];
-    estado = normalizar({ ...datos, usuario, tour: estado.tour, periodoProgreso: estado.periodoProgreso, ultimoRespaldo: estado.ultimoRespaldo, plus: estado.plus || null, sync: estado.sync });
+    estado = normalizar({ ...datos, usuario, tour: estado.tour, periodoProgreso: estado.periodoProgreso, ultimoRespaldo: estado.ultimoRespaldo, plus: estado.plus || null, sync: estado.sync, enlaces: estado.enlaces });
     if (!(await guardar())) { estado = normalizar(JSON.parse(antes)); await guardar(); fallo("No hay espacio suficiente en este dispositivo para restaurar el respaldo. Tus datos quedaron como estaban."); }
     ui.antesDeRestaurar = antes; ui.rutinaActiva = null; render();
     aviso("Respaldo restaurado: " + Respaldo.resumen(estado) + ".");
@@ -5493,11 +5756,13 @@ const Mudanza = (() => {
 })();
 
 (async () => {
+  Agregar.tomar();
   const id = await Seguridad.restaurar().catch(() => null);
   if (id && almacen.perfiles[id] && !necesitaTerminos(id)) {
     try { await abrirSesion(id); } catch (x) { estado = null; almacen.activo = null; escribirAlmacen(); await Seguridad.salir(); }
   } else if (id) await Seguridad.salir(); // sesión vieja que ya no corresponde: se olvida
   render();
+  if (!estado && Agregar.pendiente()) Portada.irAlFormulario();
 })();
 
 // Estadísticas anónimas de visitas (Cloudflare Web Analytics): sin cookies ni datos personales.

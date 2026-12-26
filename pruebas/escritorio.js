@@ -68,6 +68,20 @@ module.exports = async (BASE) => {
   ok('Entrenar ofrece el entrenamiento libre', await p.evaluate(() => /qué ejercicio estás haciendo|entrenamiento libre/i.test(document.body.innerText)));
   await p.evaluate(() => { estado.borrador = null; estado.rutinas = [{ nombre: 'PC A', objetivo: 'X', ejercicios: [] }]; return guardar(); });
 
+  // Enlaces para compartir: cifra Java, sube el puente y la dirección es la del sitio público
+  const enlace = await p.evaluate(async () => {
+    const antes = { nube: window.javaApp.nube, plus: estado.plus }, pedidos = [];
+    window.javaApp.nube = (id, m, ruta, cuerpo) => { pedidos.push(m + ' ' + ruta + ' ' + cuerpo); setTimeout(() => window.__respuestaNube(id, 201, JSON.stringify({ id: 'AbCdEfGh12345678' })), 0); };
+    window.javaApp.cifrarEnlace = (t, c) => JSON.stringify({ ok: true, clave: c || 'k'.repeat(43), datos: 'mr1:n:AAAAAAAAAAAAAAAA:QUJD' });
+    estado.plus = { token: 'prueba', correo: '' }; almacen.perfiles[almacen.activo].nube = true;
+    estado.rutinas[0].ejercicios = [{ grupo: 'PECHO', nombre: 'PRESS', series: 3, objetivo: '10' }];
+    const url = Enlaces.url(await Enlaces.publicar('rutina:PC A', false));
+    if (antes.nube) window.javaApp.nube = antes.nube; else delete window.javaApp.nube;
+    estado.plus = antes.plus; estado.enlaces = []; delete almacen.perfiles[almacen.activo].nube; await guardar();
+    return { url, pedido: pedidos.find((x) => /enlace/.test(x)) || '' };
+  });
+  ok('Compartir con enlace: cifra Java y la dirección es la del sitio', enlace.url === 'https://mirutinaapp.cl/ver/#AbCdEfGh12345678.' + 'k'.repeat(43) && /^POST \/api\/enlace \{"datos":"mr1:n:/.test(enlace.pedido), enlace.pedido.slice(0, 50));
+
   // Respaldo por el puente de Java
   await p.evaluate(() => { location.hash = 'perfil'; render(); });
   ok('La tarjeta de respaldo habla de la carpeta Descargas', /Descargas/.test(await p.textContent('#tarjetaRespaldo')));
